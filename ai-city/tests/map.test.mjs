@@ -49,6 +49,25 @@ test('same projected marker/label coordinates across A/B, constant CSS font size
  assert.deepEqual(la.map(x=>[x[1][1],x[1][2]]),lb.map(x=>[x[1][1],x[1][2]]));
  assert.ok([...la,...lb].every(x=>x[2].font.includes('12px')));
  assert.equal(la.length,l.labels.length);
- assert.ok([...la,...lb].every(x=>x[1][0].endsWith('명')));
- assert.ok([...la,...lb].some(x=>['#925e0b','#596979','#955636'].includes(x[2].strokeStyle)));
+});
+
+test('ranked labels include person units and color each scenario independently',()=>{
+ const r=selectRecommendationSource(buildPool(regions.regions[0],locations,comparisons,'top'));
+ const {world,a,b}=experiment(r,DEFAULTS);
+ const layout=layoutMap(world.shops,520,426);
+ const colors=['#9b761e','#667481','#986745'];
+ for(const scenario of [a,b]){
+  const calls=[],props={};
+  const ctx=new Proxy({},{get:(_,k)=>(...args)=>calls.push([k,args,{...props}]),set:(_,k,v)=>{props[k]=v;return true}});
+  renderFlowMap(ctx,layout,world,scenario,1);
+  const labels=calls.filter(([name,args])=>name==='fillText'&&args[0].includes('·'));
+  const expected=scenario.counts.map((n,i)=>({n,i})).sort((x,y)=>y.n-x.n||x.i-y.i).slice(0,3);
+  assert.equal(labels.length,layout.labels.length);
+  for(const [rank,{i}] of expected.entries()){
+   const label=labels.find(x=>x[1][0]===String(i+1).padStart(2,'0')+'·'+scenario.counts[i]+'명');
+   assert.ok(label);assert.equal(label[2].strokeStyle,colors[rank]);
+  }
+  assert.equal(labels.filter(x=>colors.includes(x[2].strokeStyle)).length,3);
+  assert.ok(labels.every(x=>x[1][0].endsWith('명')));
+ }
 });

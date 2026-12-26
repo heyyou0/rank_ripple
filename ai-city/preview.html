@@ -43,59 +43,13 @@
  .controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 10px}.controls label{min-width:0;overflow-wrap:anywhere}.controls input[type=range]{min-width:0}.controls output{flex:none}
 }
 
-/* v0.6: the settings scroll independently of the live A/B map area. */
-.mast,main,footer{max-width:1640px}
-.lab{grid-template-columns:270px minmax(0,1fr);gap:18px}
-.controls{display:flex;flex-direction:column;gap:0;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);min-height:0;padding:14px;position:sticky;top:12px}
-.controls h2{flex:none;margin:0 0 8px}
-.control-scroll{min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:0 10px 8px 0;scrollbar-gutter:stable}
-.control-scroll:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
-.controls label{line-height:1.35;margin:14px 0 0;font-size:14px}
-.controls output{white-space:nowrap;font-size:18px}
-.controls .help{margin-top:4px;font-size:12px;line-height:1.5}
-.controls details{margin:14px 0 0}
-.control-actions{flex:none;border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}
-.control-actions button{margin:0;font-size:13px;padding:7px}
-.adoption-track{height:7px;background:var(--green);border-radius:5px;overflow:hidden;margin:3px 0}
-.adoption-track span{display:block;height:100%;width:0;background:var(--orange)}
-.map-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
-.map-switch button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:56px;gap:1px;border:1px solid var(--line);padding:7px 12px;background:var(--panel);color:var(--ink);text-align:left;font:inherit;line-height:1.3}
-.map-switch button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
-.map-switch button span,.map-switch button small{font-size:11px}.map-switch button strong{font-size:15px}
-.maps[data-view="a"],.maps[data-view="b"]{grid-template-columns:minmax(0,1fr)}
-.maps[data-view="a"] #panel-b,.maps[data-view="b"] #panel-a{display:none}
-.maps[data-view="both"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-.map-heading{padding:10px 12px;min-height:83px}
-.map-caption{min-height:0}
-.top-shops{display:grid;gap:4px;margin:0;padding:8px 12px 11px;list-style:none;border-top:1px solid var(--line)}
-.top-shop{display:flex;align-items:baseline;gap:6px;font-size:12px;line-height:1.4}
-.top-name{flex:1;min-width:0;overflow-wrap:anywhere}
-.top-count{white-space:nowrap;font-variant-numeric:tabular-nums}
-.rank{display:inline-block;flex:none;padding:1px 4px;border-radius:3px;color:#fff;font-weight:800;font-size:11px;white-space:nowrap}
-.rank-1{background:#925e0b}.rank-2{background:#596979}.rank-3{background:#955636}
-.barcell .rank{margin-right:5px}
-.delta-wrap{text-align:right;flex-shrink:0}.delta-wrap>span{font-size:11px;color:#d8dfcd}
-.insights{display:grid;gap:6px;padding:13px 15px;background:var(--panel);border:1px solid var(--line);border-top:0;color:var(--muted);font-size:13px}
-.policy-summary{padding:14px 16px;border-bottom:1px solid var(--line);background:#e9efe3}
-.policy-summary h2{font-size:20px}.policy-summary>p:last-child{font-size:14px;font-weight:700;margin-top:10px}
-.policy-bar-row{margin:9px 0}.policy-bar-head{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}
-.policy-track{height:14px;background:#d0d7c6;overflow:hidden;margin-top:4px}.policy-track span{height:100%;display:block;background:var(--green)}
-.policy-bar-row:nth-child(1) .policy-track span{background:#657d8b}.policy-bar-row:nth-child(2) .policy-track span{background:var(--orange)}
-@media(max-width:1000px){
- .map-switch{grid-template-columns:repeat(2,minmax(0,1fr))}
- #view-both{display:none}
- .maps[data-view="both"]{grid-template-columns:minmax(0,1fr)}
- .maps[data-view="both"] #panel-a{display:none}
-}
-@media(max-width:850px){
- .lab{grid-template-columns:minmax(0,1fr)}
- .controls{position:static;max-height:none;padding:12px;gap:4px}
- .control-scroll{max-height:clamp(150px,30vh,260px);max-height:clamp(150px,30dvh,260px)}
- .control-actions{grid-template-columns:1fr 1fr;padding-top:5px}
- .controls .range-ends{display:flex}
- .top-shop{font-size:13px}
-}
-@media(max-width:520px){.finding{flex-wrap:wrap}.delta-wrap{text-align:left}.map-heading{min-height:0}.map-heading h2{font-size:20px}}
+
+/* Rank legend matches the three scenario-specific label colors. */
+.rank-key{display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:2px;border:1px solid;margin:0 3px 0 5px}
+.rank-key:first-child{margin-left:0}
+.rank-key-1{background:#ead7a5;border-color:#9b761e}
+.rank-key-2{background:#d8dee4;border-color:#667481}
+.rank-key-3{background:#e3c5ad;border-color:#986745}
 </style>
 <script type="module">
 // A paired Monte Carlo experiment, not a forecast. No network / DOM dependence.
@@ -317,53 +271,12 @@ export function sensitivity(region,o,repetitions=20){
   unmitigatedMean:mean('unmitigatedTop3'),minDifference:Math.min(...runs.map(r=>r.difference)),maxDifference:Math.max(...runs.map(r=>r.difference)),runs};
 }
 
-// UI-only calculations; simulation inputs and result values are not changed.
-export function topRanks(counts){
- return counts.map((count,index)=>({count,index})).sort((a,b)=>b.count-a.count||a.index-b.index).slice(0,3);
-}
-export function rankByShop(counts){
- return new Map(topRanks(counts).map(({index},i)=>[index,i+1]));
-}
-export const rankColors=['#925e0b','#596979','#955636'];
-const signedCount=d=>(d>0?'+':'')+d+'명';
-const change=d=>d>0?d+'명 늘었어요.':d<0?-d+'명 줄었어요.':'같아요.';
-export function describeControls(o,actualAI,unknownCount){
- return {
-  adoption:'가상 손님 '+o.n+'명 중 이번 시드에서 '+actualAI+'명이 AI를 이용해요. 비율은 기대값입니다.',
-  explore:o.explore===0?'B는 분산 없는 AI 추천을 반영합니다.':o.explore===100?'AI 이용자도 거리·취향만으로 선택하여 A와 선택 결과가 같아요.':'AI 이용자의 선택 확률 중 '+o.explore+'%를 거리·취향 기반 확률로 혼합해요. 사람 수의 비율은 아닙니다.',
-  n:o.n+'명의 가상 손님이 각각 매장 한 곳을 선택해요.',
-  strength:o.strength===0?'AI 언급은 선택 확률에 영향을 주지 않아요.':o.strength<1?'AI 언급에 작은 가중치를 더해요. 거리·취향도 반영됩니다.':o.strength<2?'AI 언급, 거리, 취향을 함께 고려해요.':'AI에서 자주 언급된 매장에 더 큰 가중치를 줘요.',
-  capacity:'매장 선택 '+o.capacity+'명을 가상 기준으로 표시해요. 선택 제한이나 실제 대기 인원은 아닙니다.',
-  unknownRate:unknownCount?'언급 미확인 주변 후보 '+unknownCount+'곳에만 '+o.unknownRate+'%를 가정합니다. 0%도 실제 관측값이 아닙니다.':'현재 후보에 언급 미확인 매장이 없어 이 설정은 사용하지 않습니다.'
- };
-}
-export function describeResults(a,b,unmitigated,{n,explore,geo,comparison}){
- const topNum=s=>topRanks(s.counts).reduce((sum,x)=>sum+x.count,0);
- const topA=topNum(a),topB=topNum(b),topU=topNum(unmitigated);
- const A=comparison?a.metrics.comparisonCount:topA,B=comparison?b.metrics.comparisonCount:topB,U=comparison?unmitigated.metrics.comparisonCount:topU;
- const target=comparison?'주변 비교 매장':'상위 3개 매장';
- const diff=B-A,policyDiff=B-U,rawDistance=b.metrics.meanDistance-a.metrics.meanDistance;
- const d=geo?Math.round(rawDistance*1000):Math.round(rawDistance*100)/100,unit=geo?'m':' 가상 단위';
- const distance=d>0?d+unit+' 늘었어요.':d<0?-d+unit+' 줄었어요.':'표시 정밀도 기준으로 같아요.';
- return {
-  headline:n+'명 중 '+B+'명이 '+target+'을 선택했어요.',
-  detail:'A에서는 '+A+'명, B에서는 '+B+'명으로 '+change(diff)+' '+(comparison?'GenRank 상위 후보 선택 인원은 '+(n-A)+'명 → '+(n-B)+'명입니다.':'나머지 후보 선택 인원은 '+(n-A)+'명 → '+(n-B)+'명입니다.'),
-  delta:diff/n*100,
-  deltaLabel:target+' 선택 비중 · A → B',
-  top:'각 상황에서 선택 인원이 가장 많은 3곳: A '+topA+'명, B '+topB+'명. '+change(topB-topA)+' (상위 매장 구성은 달라질 수 있습니다.)',
-  distance:'평균 '+(geo?'직선거리':'가상 거리')+'가 '+distance,
-  capacity:'가상 수용 기준 초과: '+a.metrics.excess+'명 → '+b.metrics.excess+'명 ('+signedCount(b.metrics.excess-a.metrics.excess)+'). 실제 대기 인원은 아닙니다.',
-  policy:explore===0?'분산 0%: 현재 B와 분산 미적용 결과가 같아요. 분산을 높여 대안을 비교해 보세요.':'같은 AI 이용률에서 '+explore+'% 분산을 적용하자 '+target+' 선택 인원이 '+U+'명 → '+B+'명으로 '+change(policyDiff),
-  rows:[{label:'A · AI 미사용',count:A},{label:'AI 사용 · 분산 0%',count:U},{label:'B · 현재 설정',count:B}]
- };
-}
-
 // Presentation-only geometry. Never changes simulated locations or counts.
 const mapClamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export function mapLabel(shop,index){return (shop.group==='comparison'?'C':'')+String(index+1).padStart(2,'0');}
-export function mapViewport(cssWidth,mobile=false,maxHeight=Infinity){
+export function mapViewport(cssWidth,mobile=false){
  const width=Math.max(180,Math.round(cssWidth||520));
- const height=Math.max(350,Math.min(680,maxHeight,Math.round(width*(mobile?1.02:.82))));
+ const height=Math.max(350,Math.round(width*(mobile?1.02:.82)));
  return {width,height};
 }
 function mapFrame(width,height){
@@ -460,9 +373,14 @@ function mapScale(frame,spanMeters){
  const step=[1,2,5,10].map(n=>n*base).reduce((a,b)=>Math.abs(a-target)<Math.abs(b-target)?a:b);
  return {step,px:step/spanMeters*frame.size};
 }
+// The label rank is based only on the current scenario's simulated counts.
+// Break ties by the existing shop order, without changing selection or layout.
+const rankColors=['#9b761e','#667481','#986745'];
+const rankFills=['#ead7a5','#d8dee4','#e3c5ad'];
 export function renderFlowMap(ctx,layout,world,scenario,progress=1,selected=-1){
  const {width:W,height:H,frame,markers,labels}=layout;
- const geo=world.geometry.mode==='geo',point=p=>mapPoint(frame,p),ranks=rankByShop(scenario.counts);
+ const geo=world.geometry.mode==='geo',point=p=>mapPoint(frame,p);
+ const topThree=new Map(scenario.counts.map((n,i)=>({n,i})).sort((a,b)=>b.n-a.n||a.i-b.i).slice(0,3).map(({i},rank)=>[i,rank]));
  ctx.clearRect(0,0,W,H);ctx.fillStyle='#f8f5eb';ctx.fillRect(0,0,W,H);
  ctx.fillStyle=geo?'#efeddf':'#e6e2cf';ctx.fillRect(frame.left,frame.top,frame.size,frame.size);
  const scale=geo?mapScale(frame,world.geometry.spanMeters):null;
@@ -484,7 +402,6 @@ export function renderFlowMap(ctx,layout,world,scenario,progress=1,selected=-1){
   const n=scenario.counts[m.index],s=world.shops[m.index],r=Math.min(30,7+Math.sqrt(n)*1.8);
   ctx.beginPath();ctx.arc(m.x,m.y,r,0,Math.PI*2);ctx.fillStyle=n>s.capacity?'#df9d7866':'#a8c3a872';ctx.fill();
   if(n>s.capacity){ctx.strokeStyle='#b84b29';ctx.lineWidth=1.6;ctx.stroke();}
-  if(ranks.has(m.index)){ctx.beginPath();ctx.arc(m.x,m.y,r+3,0,Math.PI*2);ctx.strokeStyle=rankColors[ranks.get(m.index)-1];ctx.lineWidth=2.8;ctx.stroke();}
  }
  const ordinal=world.shops.map(()=>0);
  for(const a of scenario.choices){
@@ -507,13 +424,14 @@ export function renderFlowMap(ctx,layout,world,scenario,progress=1,selected=-1){
   else{ctx.beginPath();ctx.arc(m.x,m.y,4.5,0,Math.PI*2);ctx.fill();ctx.stroke();}
  }
  for(const l of labels){
-  const s=world.shops[l.index],n=scenario.counts[l.index],on=l.index===selected,rank=ranks.get(l.index);
-  ctx.fillStyle=on?'#20382d':rank?rankColors[rank-1]:'#fdfbf4';ctx.strokeStyle=rank?rankColors[rank-1]:on?'#20382d':n>s.capacity?'#b84b29':s.group==='comparison'?'#356c8a':'#657469';
-  ctx.lineWidth=on||rank?2:1.1;ctx.fillRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);ctx.strokeRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);
-  ctx.fillStyle=on||rank?'#ffffff':'#20382d';ctx.font='600 12px system-ui';ctx.textAlign='center';
-  ctx.fillText(mapLabel(s,l.index)+'·'+n+'명',l.x,l.y+4,l.w-4);
+  const s=world.shops[l.index],n=scenario.counts[l.index],on=l.index===selected,rank=topThree.get(l.index);
+  ctx.fillStyle=on?'#20382d':rank!==undefined?rankFills[rank]:'#fdfbf4';ctx.strokeStyle=rank!==undefined?rankColors[rank]:on?'#20382d':n>s.capacity?'#b84b29':s.group==='comparison'?'#356c8a':'#657469';
+  ctx.lineWidth=on||rank!==undefined?2:1.1;ctx.fillRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);ctx.strokeRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);
+  ctx.fillStyle=on?'#ffffff':'#20382d';ctx.font='600 12px system-ui';ctx.textAlign='center';
+  ctx.fillText(mapLabel(s,l.index)+'·'+Math.round(n*progress)+'명',l.x,l.y+4,l.w-4);
  }
 }
+
 const $=id=>document.getElementById(id);
 const controls=['adoption','explore','n','strength','capacity','seed','unknownRate'];
 const params=new URLSearchParams(location.search);
@@ -521,10 +439,9 @@ let regions=[], rawRegion, baseRegion, region, locationCatalog={schema:1,locatio
 const percent=x=>(100*x).toFixed(1)+'%';
 const signed=(n,unit='')=>(n>0?'+':'')+n.toFixed(1)+unit;
 const round=n=>Math.round(n);
-let mapView='both',selectedShopId=null;
+let mapView='a',selectedShopId=null;
 const canvasLayouts=new WeakMap();
 const isMobileMap=()=>matchMedia('(max-width: 1000px)').matches;
-const effectiveMapView=()=>mapView==='both'&&isMobileMap()?'b':mapView;
 function setControls(){for(const k of controls)$(k).value=options[k];}
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
 const distanceText=v=>result.world.geometry.mode==='geo'?Math.round(v*1000)+'m':v.toFixed(2)+' (가상 단위)';
@@ -540,27 +457,13 @@ function renderMetrics(){
  ];
  $('metrics').replaceChildren(...rows.map(row=>{const tr=node('tr');row.forEach((x,i)=>{const td=node(i===0?'th':'td',x);if(i===0)td.scope='row';tr.append(td)});return tr;}));
  const comparison=region.comparison_count>0;
- const insight=describeResults(a,b,result.unmitigated,{n:options.n,explore:options.explore,geo:result.world.geometry.mode==='geo',comparison});
- $('delta').textContent=signed(insight.delta,'%p');
- $('delta-label').textContent=insight.deltaLabel;
- $('finding').textContent=insight.headline;
- $('finding-detail').textContent=insight.detail;
- $('top-insight').textContent=insight.top;
- $('distance-insight').textContent=insight.distance;
- $('capacity-insight').textContent=insight.capacity;
- $('policy-target').textContent=(comparison?'주변 비교 매장':'상위 3개 매장')+' 선택 인원 · 같은 소비자·후보·시드';
- $('policy-insight').textContent=insight.policy;
- $('policy-bars').replaceChildren(...insight.rows.map(({label,count})=>{
-  const row=node('div',undefined,'policy-bar-row'),head=node('div',undefined,'policy-bar-head'),track=node('div',undefined,'policy-track'),fill=node('span');
-  head.append(node('span',label),node('strong',count+'명 · '+percent(count/options.n)));
-  fill.style.width=(count/options.n*100)+'%';track.append(fill);row.append(head,track);return row;
- }));
- for(const [id,scenario] of [['a',a],['b',b]])$('top-'+id).replaceChildren(...topRanks(scenario.counts).map(({index,count},i)=>{
-  const li=node('li',undefined,'top-shop'),rank=node('b',(i+1)+'위','rank rank-'+(i+1));
-  li.append(rank,node('span',mapLabel(result.world.shops[index],index)+' · '+result.world.shops[index].name,'top-name'),node('strong',count+'명','top-count'));
-  return li;
- }));
-
+ const delta=(comparison?b.metrics.comparisonShare-a.metrics.comparisonShare:b.metrics.top3-a.metrics.top3)*100;
+ $('delta').textContent=signed(delta,'%p');
+ $('finding').textContent=comparison?(Math.abs(delta)<.05?'추가 비교 매장의 선택 비중이 같아요.':delta>0?'추가 비교 매장에 손님이 더 갔어요.':'추가 비교 매장의 선택 비중이 줄었어요.'):(Math.abs(delta)<.05?'상위 3곳 선택 비중이 같아요.':delta>0?'상위 3곳으로 선택이 더 모였어요.':'상위 3곳 선택 비중이 줄었어요.');
+ let text='동일한 '+options.n+'명의 가상 소비자에서 '+percent(comparison?a.metrics.comparisonShare:a.metrics.top3)+' → '+percent(comparison?b.metrics.comparisonShare:b.metrics.top3)+'. ';
+ if(options.explore>0)text+='분산 전 실험 '+percent(comparison?result.unmitigated.metrics.comparisonShare:result.unmitigated.metrics.top3)+'와 비교 가능.';
+ else text+='추천 분산을 조절해 집중도와 거리의 변화를 확인하세요.';
+ $('finding-detail').textContent=text;
 }
 function renderGroups(){
  const root=$('group-results');root.hidden=!region.comparison_count;
@@ -573,7 +476,7 @@ function renderGroups(){
    const a=node('div',undefined,'group-primary'),b=node('div',undefined,'group-other');
    a.style.width=100*(m/options.n)+'%';b.style.width=100*(n/options.n)+'%';track.append(a,b);el.append(head,track);return el;
  };
- $('group-bars').replaceChildren(bar('A · AI 미사용',result.a),bar('B · 현재 설정',result.b));
+ $('group-bars').replaceChildren(bar('A · AI 미사용',result.a),bar('B · AI 이용',result.b));
  const diff=result.b.metrics.comparisonCount-result.a.metrics.comparisonCount;
  $('group-summary').textContent='추가 비교 매장 '+(diff>0?'+':'')+diff+'명 · '+signed(diff/options.n*100,'%p')+' (가상 선택 변화)';
  const rep=result.sensitivity;
@@ -581,7 +484,6 @@ function renderGroups(){
 }
 function renderShops(){
  const {world,a,b}=result;
- const ranks=[rankByShop(a.counts),rankByShop(b.counts)];
  const trList=world.shops.map((s,i)=>{
   const tr=node('tr'), name=node('td',undefined,'shop-name');
   name.append(node('span',mapLabel(s,i),'shop-id'+(s.group==='comparison'?' comparison':'')),document.createTextNode(s.name));
@@ -596,9 +498,8 @@ function renderShops(){
   }
   tr.append(name);
   tr.append(node('td',s.mentions===null?'미확인 (가정 '+options.unknownRate+'%)':s.mentions+'/'+region.trials));
-  for(const [k,v] of [a,b].entries()){
-   const td=node('td',undefined,'barcell'),bar=node('span',undefined,'mini-bar'+(v===b?' b':'')),fill=node('i');
-   const rank=ranks[k].get(i);if(rank)td.append(node('span',rank+'위','rank rank-'+rank));td.append(node('span',v.counts[i]+'명','shop-count'));
+  for(const v of [a,b]){
+   const td=node('td',v.counts[i]+'명','barcell'),bar=node('span',undefined,'mini-bar'+(v===b?' b':'')),fill=node('i');
    fill.style.width=(v.counts[i]/options.n*100)+'%';bar.append(fill);td.append(bar);tr.append(td);
   }
   const d=b.counts[i]-a.counts[i];tr.append(node('td',(d>0?'+':'')+d+'명',d>0?'pos':d<0?'neg':''));return tr;
@@ -637,16 +538,15 @@ function refreshMapControls(){
  $('tab-b-count').textContent=group?'추가 매장 '+result.b.metrics.comparisonCount+'명':'상위 3곳 '+percent(result.b.metrics.top3);
 }
 function showMap(view,redraw=true){
- mapView=view;const active=effectiveMapView();$('maps').setAttribute('data-view',active);
- for(const id of ['both','a','b'])$('view-'+id).setAttribute('aria-pressed',String(active===id));
+ mapView=view;$('maps').setAttribute('data-view',view);
+ $('view-a').setAttribute('aria-pressed',String(view==='a'));$('view-b').setAttribute('aria-pressed',String(view==='b'));
  if(result&&redraw)draw(false);
 }
 function renderCanvas(canvas,scenario,progress=1){
  // Hidden mobile panel has zero layout width. Do not allocate pixels for it.
  const cssWidth=typeof canvas.clientWidth==='number'?canvas.clientWidth:520;
  if(cssWidth<=0)return;
- const maxHeight=typeof globalThis.innerHeight==='number'&&!isMobileMap()?Math.max(350,Math.round(globalThis.innerHeight*.66)):Infinity;
- const {width,height}=mapViewport(cssWidth,isMobileMap(),maxHeight);
+ const {width,height}=mapViewport(cssWidth,isMobileMap());
  const dpr=Math.max(1,Math.min(3,globalThis.devicePixelRatio||1));
  const backingW=Math.round(width*dpr),backingH=Math.round(height*dpr);
  if(canvas.width!==backingW||canvas.height!==backingH){canvas.width=backingW;canvas.height=backingH;}
@@ -654,9 +554,8 @@ function renderCanvas(canvas,scenario,progress=1){
  const ctx=canvas.getContext('2d');if(!ctx)return;
  ctx.setTransform(backingW/width,0,0,backingH/height,0,0);
  let cached=canvasLayouts.get(canvas);
- const geometryKey=JSON.stringify(result.world.shops.map(s=>[s.id,s.x,s.y]));
- if(!cached||cached.geometryKey!==geometryKey||cached.layout.width!==width||cached.layout.height!==height){
-  cached={geometryKey,layout:layoutMap(result.world.shops,width,height)};canvasLayouts.set(canvas,cached);
+ if(!cached||cached.world!==result.world||cached.layout.width!==width||cached.layout.height!==height){
+  cached={world:result.world,layout:layoutMap(result.world.shops,width,height)};canvasLayouts.set(canvas,cached);
  }
  const selected=result.world.shops.findIndex(s=>s.id===selectedShopId);
  renderFlowMap(ctx,cached.layout,result.world,scenario,progress,selected);
@@ -670,9 +569,8 @@ function draw(animate=false){
  const render=p=>{
   // Mobile uses one visual viewport; the two simulations remain identical
   // in scope/coordinates and are not rerun when switching tabs.
-  const active=effectiveMapView();
-  if(active==='both'||active==='a')renderCanvas($('map-a'),result.a,p);
-  if(active==='both'||active==='b')renderCanvas($('map-b'),result.b,p);
+  if(!isMobileMap()||mapView==='a')renderCanvas($('map-a'),result.a,p);
+  if(!isMobileMap()||mapView==='b')renderCanvas($('map-b'),result.b,p);
  };
  if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){render(1);return;}
  const start=performance.now(),step=t=>{const p=Math.min(Math.max((t-start)/1250,0),1);render(p);if(p<1)frame=requestAnimationFrame(step);};
@@ -690,7 +588,7 @@ function mapClick(canvas,event){
  if(i!==null)selectMapShop(result.world.shops[i].id);
 }
 function bindMapControls(){
- $('view-both').addEventListener('click',()=>showMap('both'));$('view-a').addEventListener('click',()=>showMap('a'));$('view-b').addEventListener('click',()=>showMap('b'));
+ $('view-a').addEventListener('click',()=>showMap('a'));$('view-b').addEventListener('click',()=>showMap('b'));
  $('map-shop').addEventListener('change',()=>selectMapShop($('map-shop').value));
  for(const id of ['map-a','map-b']){const canvas=$(id);canvas.addEventListener('click',event=>mapClick(canvas,event));}
  // Rotation or viewport changes reuse the experiment. Width-only check
@@ -703,7 +601,7 @@ function bindMapControls(){
   });
   observer.observe($('map-a'));observer.observe($('map-b'));
  }
- globalThis.addEventListener?.('resize',()=>showMap(mapView));
+ globalThis.addEventListener?.('resize',()=>draw(false));
 }
 function populateSources(){
  const sources=recommendationSources(baseRegion);
@@ -746,10 +644,6 @@ function update(animate=false){
  $('adoption-val').textContent=options.adoption+'%';$('explore-val').textContent=options.explore+'%';
  $('n-val').textContent=options.n+'명';$('strength-val').textContent=options.strength.toFixed(1);$('capacity-val').textContent=options.capacity+'명';$('unknownRate-val').textContent=options.unknownRate+'%';
  $('scenario-line').textContent='AI 이용 '+options.adoption+'% · 분산 '+options.explore+'%';
- const descriptions=describeControls(options,result.b.aiCount,region.unknown_count);
- for(const k of ['adoption','explore','n','strength','capacity'])$(k+'-help').textContent=descriptions[k];
- $('unknown-note').textContent=descriptions.unknownRate;
- $('adoption-bar').style.width=(result.b.aiCount/options.n*100)+'%';
  renderSource();renderMetrics();renderGroups();renderShops();renderModels(geoBase);refreshMapControls();
  const repeated=result.sensitivity;
  $('sensitivity').textContent='상위 3곳 평균 '+percent(repeated.baselineMean)+' → '+percent(repeated.scenarioMean)+' ('+signed(repeated.meanDifference*100,'%p')+'), 변화 범위 '+signed(repeated.minDifference*100,'%p')+' ~ '+signed(repeated.maxDifference*100,'%p')+(options.explore>0?' · 분산 전 평균 '+percent(repeated.unmitigatedMean):'');
@@ -771,7 +665,7 @@ function report(){
 function rebuildPool(){baseRegion=buildPool(rawRegion,locationCatalog,comparisonCatalog,poolMode);populateSources();}
 function ready(){
  setControls();
- bindMapControls();showMap('both',false);
+ bindMapControls();
  $('region').replaceChildren(...regions.map(r=>{const op=node('option',r.name+' · 카페');op.value=r.id;return op;}));
  rawRegion=regions.find(r=>r.id===params.get('region'))||regions[0];if(params.has('region')&&params.get('region')!==rawRegion.id)shareWarnings.push('공유 지역 이용 불가 → 기본 지역');$('region').value=rawRegion.id;rebuildPool();
  $('region').addEventListener('change',()=>{rawRegion=regions.find(r=>r.id===$('region').value)||regions[0];rebuildPool();update(true);});
@@ -780,7 +674,7 @@ function ready(){
  $('source').addEventListener('change',()=>{sourceId=$('source').value;update(true);});
  for(const k of controls)$(k).addEventListener('input',()=>update(false));
  $('play').addEventListener('click',()=>draw(true));
- $('reset').addEventListener('click',()=>{options={...DEFAULTS};sourceId='all';geometryMode='geo';poolMode='expanded';shareWarnings=[];selectedShopId=null;showMap('both',false);rebuildPool();setControls();update(true);});
+ $('reset').addEventListener('click',()=>{options={...DEFAULTS};sourceId='all';geometryMode='geo';poolMode='expanded';shareWarnings=[];selectedShopId=null;showMap('a',false);rebuildPool();setControls();update(true);});
  $('policy').addEventListener('click',()=>{$('explore').value=50;update(true);$('action-status').textContent='같은 AI 이용 비율에서 분산 50% 실험을 실행했습니다.';});
  $('download').addEventListener('click',report);
  $('share').addEventListener('click',async()=>{const url=scenarioURL();try{await navigator.clipboard.writeText(url);$('action-status').textContent='조건 링크를 복사했습니다.';}catch{const input=node('input');input.value=url;input.readOnly=true;input.setAttribute('aria-label','복사할 실험 링크');$('action-status').replaceChildren(document.createTextNode('아래 링크를 복사하세요. '),input);input.select();}});
@@ -828,34 +722,31 @@ try{
 <div class="notice" id="data-status" role="status">관측 데이터를 불러오는 중 · 출발점·취향·수용 인원은 가정입니다.</div>
 <noscript><p>실험을 실행하려면 JavaScript를 활성화해 주세요. <a href="https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong">성수 카페 원본 데이터</a></p></noscript>
 <section class="lab" aria-label="실험 설정과 비교">
-<aside class="controls" aria-label="실험 설정">
+<aside class="controls">
 <h2>실험 설정</h2>
-<div class="control-scroll" tabindex="0" aria-label="독립 스크롤 실험 조건">
-<label for="adoption">AI 추천 이용률 <output id="adoption-val">60%</output></label><input id="adoption" type="range" min="0" max="100" step="5" value="60" aria-describedby="adoption-help"><div class="adoption-track" aria-hidden="true"><span id="adoption-bar"></span></div><p class="help" id="adoption-help"></p>
-<label for="explore">추천 분산 비율 <output id="explore-val">0%</output></label><input id="explore" type="range" min="0" max="100" step="5" value="0" aria-describedby="explore-help"><div class="range-ends"><span>원래 추천</span><span>거리·취향</span></div><p class="help" id="explore-help"></p>
-<label for="n">가상 손님 수 <output id="n-val">100명</output></label><input id="n" type="range" min="50" max="300" step="10" value="100" aria-describedby="n-help"><p class="help" id="n-help"></p>
 <label for="region">실험 상권</label><select id="region"><option value="seoul-seongdong">성수 · 카페</option><option value="seoul-gangnam">강남 · 카페</option></select>
 <label for="pool">비교 매장 범위</label><select id="pool"><option value="expanded">상위 후보 + 주변 비교 매장</option><option value="top">GenRank 상위 후보만</option></select><p id="pool-status" class="help">비교 후보 확인 중</p>
-<details><summary>상세 설정</summary>
-<label for="strength">AI 추천 영향력 <output id="strength-val">1.6</output></label><input id="strength" type="range" min="0" max="3" step=".1" value="1.6" aria-describedby="strength-help"><p class="help" id="strength-help"></p>
-<label for="capacity">매장별 가상 수용 기준 <output id="capacity-val">15명</output></label><input id="capacity" type="range" min="5" max="50" step="1" value="15" aria-describedby="capacity-help"><p class="help" id="capacity-help"></p>
-<label for="unknownRate">미확인 매장 가정 언급률 <output id="unknownRate-val">0%</output></label><input id="unknownRate" type="range" min="0" max="100" step="5" value="0" aria-describedby="unknown-note"><p class="help" id="unknown-note"></p>
 <label for="geometry">매장 위치</label><select id="geometry"><option value="geo">실제 좌표 도면</option><option value="synthetic">가상 배치</option></select><p class="help" id="geo-status">위치 자료 확인 중</p>
-<label for="source">추천 데이터 출처</label><select id="source"><option value="all">전체 4주 집계</option></select><p class="help">현재 패널 또는 개별 AI 모델의 추천으로 변경합니다.</p>
-<label for="seed">난수 시드</label><input type="number" id="seed" min="0" max="4294967295" value="20261220"><p class="help">같은 시드와 설정에서 같은 결과를 재현합니다.</p>
+<label for="source">추천 데이터 출처</label><select id="source"><option value="all">전체 4주 집계</option></select><p class="help">현재 패널 또는 개별 AI 모델의 추천으로 실험을 바꿉니다.</p>
+<label for="adoption">AI 추천 이용 비율 <output id="adoption-val">60%</output></label><input id="adoption" type="range" min="0" max="100" step="5" value="60"><div class="range-ends"><span>0%</span><span>100%</span></div>
+<label for="explore">AI 추천 분산 비율 <output id="explore-val">0%</output></label><input id="explore" type="range" min="0" max="100" step="5" value="0"><p class="help">AI 기반 선택 확률을 거리·취향 기반 확률과 섞는 가상 실험 정책입니다.</p>
+<label for="unknownRate">미확인 매장 가정 언급률 <output id="unknownRate-val">0%</output></label><input id="unknownRate" type="range" min="0" max="100" step="5" value="0"><p class="help" id="unknown-note">실제 언급 여부가 미확인인 주변 후보에게만 적용합니다. 0%도 실제 측정값이 아니라 가정입니다.</p>
+<details><summary>실험 조건 조절</summary>
+<label for="n">가상 소비자 <output id="n-val">100명</output></label><input id="n" type="range" min="50" max="300" step="10" value="100">
+<label for="strength">AI 선호 강도 <output id="strength-val">1.6</output></label><input id="strength" type="range" min="0" max="3" step=".1" value="1.6">
+<label for="capacity">매장당 선택 수용 기준 <output id="capacity-val">15명</output></label><input id="capacity" type="range" min="5" max="50" step="1" value="15">
+<label for="seed">난수 시드</label><input type="number" id="seed" min="0" max="4294967295" value="20261220">
 </details>
-</div>
-<div class="control-actions"><button id="play" class="primary">발걸음 다시 보기</button><button id="reset" class="secondary">조건 초기화</button></div>
+<button id="play" class="primary">발걸음 다시 보기</button><button id="reset" class="secondary">조건 초기화</button>
 </aside>
 <div class="experiment">
-<div class="map-switch" role="group" aria-label="지도 보기 방식">
-  <button type="button" id="view-both" aria-controls="panel-a panel-b" aria-pressed="true"><strong>나란히 비교</strong></button>
-  <button type="button" id="view-a" aria-controls="panel-a" aria-pressed="false"><span>A · 기준</span><strong>A 확대</strong><small id="tab-a-count">—</small></button>
-  <button type="button" id="view-b" aria-controls="panel-b" aria-pressed="false"><span>B · 실험</span><strong>B 확대</strong><small id="tab-b-count">—</small></button>
+<div class="map-switch" role="group" aria-label="모바일 지도 비교">
+  <button type="button" id="view-a" aria-controls="panel-a" aria-pressed="true"><span>A · 기준</span><strong>AI 미사용</strong><small id="tab-a-count">—</small></button>
+  <button type="button" id="view-b" aria-controls="panel-b" aria-pressed="false"><span>B · 실험</span><strong>AI 이용</strong><small id="tab-b-count">—</small></button>
 </div>
-<div id="maps" class="maps" data-view="both">
-<article id="panel-a" class="map-panel"><div class="map-heading"><span>A / 기준</span><h2>AI를 끈 거리</h2><p>거리와 취향으로 선택</p></div><canvas id="map-a" width="520" height="390" role="img" aria-label="AI 미사용 가상 상권 지도, 아래 매장 선택으로 상세 비교 가능"></canvas><p class="map-caption" id="map-caption-a">AI 이용 0%</p><ol class="top-shops" id="top-a" aria-label="A 상위 3개 매장"></ol></article>
-<article id="panel-b" class="map-panel active"><div class="map-heading"><span>B / 실험</span><h2>AI를 켠 거리</h2><p id="scenario-line">추천 이용 비율 60%</p></div><canvas id="map-b" width="520" height="390" role="img" aria-label="AI 이용 가상 상권 지도, 아래 매장 선택으로 상세 비교 가능"></canvas><p class="map-caption">초록 점: 거리·취향 선택 / 주황 점: AI 이용</p><ol class="top-shops" id="top-b" aria-label="B 상위 3개 매장"></ol></article>
+<div id="maps" class="maps" data-view="a">
+<article id="panel-a" class="map-panel"><div class="map-heading"><span>A / 기준</span><h2>AI를 끈 거리</h2><p>거리와 취향으로 선택</p></div><canvas id="map-a" width="520" height="390" role="img" aria-label="AI 미사용 가상 상권 지도, 아래 매장 선택으로 상세 비교 가능"></canvas><p class="map-caption" id="map-caption-a">AI 이용 0%</p></article>
+<article id="panel-b" class="map-panel active"><div class="map-heading"><span>B / 실험</span><h2>AI를 켠 거리</h2><p id="scenario-line">추천 이용 비율 60%</p></div><canvas id="map-b" width="520" height="390" role="img" aria-label="AI 이용 가상 상권 지도, 아래 매장 선택으로 상세 비교 가능"></canvas><p class="map-caption">초록 점: 거리·취향 선택 / 주황 점: AI 이용</p></article>
 </div>
 <div class="map-tools">
   <label for="map-shop">매장 선택</label><select id="map-shop" aria-label="지도에서 비교할 매장"></select>
@@ -865,14 +756,12 @@ try{
     <div class="selection-counts"><div><span>A · AI 미사용</span><strong id="selected-a">—</strong></div><div><span>B · AI 이용</span><strong id="selected-b">—</strong></div><div><span>차이</span><strong id="selected-delta">—</strong></div></div>
   </div>
 </div>
-<div class="legend"><span><i class="dot organic"></i>거리·취향</span><span><i class="dot ai"></i>AI 이용</span><span><i class="dot overflow"></i>가상 수용 기준 초과</span><span><i class="dot comparison-dot"></i>파란 사각점 C · 추가 비교 매장</span><span><b class="rank rank-1">1위</b> <b class="rank rank-2">2위</b> <b class="rank rank-3">3위</b> · 선택 인원 순위</span><span>번호 · 선택 인원(명), 동률은 매장 번호 순</span><span id="geo-legend">위치 및 소비자 가정 확인 중</span></div>
-<div class="finding" aria-live="polite"><div><p class="kicker">가상 실험 결과</p><h2 id="finding">실험 결과를 계산하고 있습니다.</h2><p id="finding-detail"></p></div><div class="delta-wrap"><div class="delta" id="delta">—</div><span id="delta-label"></span></div></div>
-<div class="insights"><p id="top-insight"></p><p id="distance-insight"></p><p id="capacity-insight"></p></div>
+<div class="legend"><span><i class="dot organic"></i>거리·취향</span><span><i class="dot ai"></i>AI 이용</span><span><i class="dot overflow"></i>가상 수용 기준 초과</span><span><i class="dot comparison-dot"></i>파란 사각점 C · 추가 비교 매장</span><span>번호 · 선택 인원(명)</span><span><i class="rank-key rank-key-1"></i>1위 <i class="rank-key rank-key-2"></i>2위 <i class="rank-key rank-key-3"></i>3위</span><span id="geo-legend">위치 및 소비자 가정 확인 중</span></div>
+<div class="finding" aria-live="polite"><div><p class="kicker">가상 실험 결과</p><h2 id="finding">실험 결과를 계산하고 있습니다.</h2><p id="finding-detail"></p></div><div class="delta" id="delta">—</div></div>
 <section id="group-results" class="group-results" aria-label="후보군 선택 비중">
   <h2>상위 후보 vs 주변 비교 매장</h2><p id="group-desc" class="help"></p>
   <div id="group-bars"></div><p id="group-summary" class="group-summary"></p><p id="group-repeated" class="help"></p>
 </section>
-<section class="policy-summary" aria-label="추천 분산 정책 효과"><h2>분산 정책의 효과</h2><p id="policy-target" class="help"></p><div id="policy-bars"></div><p id="policy-insight"></p></section>
 <div class="metrics-wrap"><table class="metrics"><thead><tr><th>비교 지표</th><th>A · 기준</th><th>B · 실험</th></tr></thead><tbody id="metrics"></tbody></table></div>
 <div class="sensitivity"><strong>20개 난수 시드 반복 실험</strong><p id="sensitivity">계산 중</p><p class="help">가상의 동일 조건에서 난수만 바꾸어 확인한 범위이며 실제 통계적 신뢰구간은 아닙니다.</p></div>
 <div class="actions"><button id="policy" class="secondary">추천 분산 50% 실험</button><button id="download" class="secondary">실험 보고서 저장</button><button id="share" class="secondary">조건 링크 복사</button></div><p id="action-status" role="status"></p>
@@ -892,9 +781,9 @@ try{
 <p><strong>관측과 가정을 분리합니다.</strong> AI의 답변에 이름이 나오는 횟수만 실제 GenRank 측정입니다. 실제 좌표 모드에서는 공개된 매장 위치를 근사값으로 사용하며, 소비자 출발점, 취향, 가상 수용 기준은 가정입니다. 도로망, 이동 경로, 실제 보행시간은 반영하지 않습니다. 최대 20곳의 선택된 후보 집단만 비교하며, 실제 매장 방문자 수·매출·대기시간을 예측하지 않습니다.</p>
 <p><strong>비교 후보의 출처와 가정.</strong> 기본 GenRank 후보는 4주 언급 횟수 상위 최대 10곳입니다. 주변 비교 매장은 소상공인시장진흥공단 CSV에서 기존 후보의 15~250m 안쪽에 있는 카페 중 상호·주소 중복을 제외하여 선정합니다. CSV 후보의 GenRank 언급 여부는 확인되지 않았으므로 표에는 미확인으로 표시하고, 설정한 가정 언급률로만 선택 확률을 계산합니다. 이후 API 전체 집계와 검증된 위치 ID가 함께 확보되면 관측된 하위 후보(실측 0회도 포함)를 추가할 수 있습니다. 두 비교군은 같은 후보 집합을 사용하며, 후보 범위를 변경한 실험 간에 소비자 분포나 지리적 범위가 달라질 수 있습니다.</p>
 <p><strong>동일한 소비자와 난수.</strong> 기준과 실험은 같은 위치와 취향을 가진 사람, 같은 무작위 선택값을 공유합니다. 각 사람의 거리·취향 선택 확률에 AI 언급률을 전체 집계의 답변 수로 환산한 값의 로그 가중치를 더한 뒤 softmax를 적용합니다. 분산 정책은 AI 기반 확률과 원래 거리·취향 확률을 섞습니다. 실제 AI 서비스 변경을 뜻하지 않습니다.</p>
-<p><strong>지표.</strong> 상위 3곳 선택 비중은 시나리오별 최다 선택 3곳의 합계입니다. 집중도(HHI)는 매장 선택 비중 제곱의 합 × 10,000입니다. 수용 기준 초과는 단순 선택 수에서 가정한 매장별 기준을 뺀 양의 값의 합이며 실제 대기 인원은 아닙니다. 실제 좌표 모드의 거리는 지역 근사 투영을 사용한 직선거리(m), 가상 배치의 거리는 가상 도면 단위입니다.</p>
+<p><strong>지표.</strong> 상위 3곳 선택 비중은 시나리오별 최다 선택 3곳의 합계입니다. 지도에서는 선택 인원 순으로 금·은·동색 라벨을 표시하며, 동률은 기존 매장 번호 순으로 구분합니다. 집중도(HHI)는 매장 선택 비중 제곱의 합 × 10,000입니다. 수용 기준 초과는 단순 선택 수에서 가정한 매장별 기준을 뺀 양의 값의 합이며 실제 대기 인원은 아닙니다. 실제 좌표 모드의 거리는 지역 근사 투영을 사용한 직선거리(m), 가상 배치의 거리는 가상 도면 단위입니다.</p>
 <p><strong>위치 출처.</strong> <a href="https://www.data.go.kr/data/15083033/fileData.do" target="_blank" rel="noopener noreferrer">소상공인시장진흥공단 상가(상권)정보</a> 2026-09-30 서울 CSV 및 공개 웹 주소·좌표. 상호·주소 매칭, 동일명 복수기록, 건물 주소만 확인, 웹 좌표를 구분합니다. 실제 주소의 매장/건물 표시점이며 입구 위치나 영업 상태를 검증한 것은 아닙니다.</p>
 <p><a href="https://www.genrank.com/data/api" target="_blank" rel="noopener noreferrer">GenRank API 문서</a> · <a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener noreferrer">공모전</a></p>
 </section>
-</main><footer>RankRipple · 실험용 프로토타입 0.6 <span>출처: GenRank.com</span></footer>
+</main><footer>RankRipple · 실험용 프로토타입 0.5.1 <span>출처: GenRank.com</span></footer>
 </body></html>

@@ -1,10 +1,9 @@
-import {rankByShop,rankColors} from './presentation.mjs';
 // Presentation-only geometry. Never changes simulated locations or counts.
 const mapClamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export function mapLabel(shop,index){return (shop.group==='comparison'?'C':'')+String(index+1).padStart(2,'0');}
-export function mapViewport(cssWidth,mobile=false,maxHeight=Infinity){
+export function mapViewport(cssWidth,mobile=false){
  const width=Math.max(180,Math.round(cssWidth||520));
- const height=Math.max(350,Math.min(680,maxHeight,Math.round(width*(mobile?1.02:.82))));
+ const height=Math.max(350,Math.round(width*(mobile?1.02:.82)));
  return {width,height};
 }
 function mapFrame(width,height){
@@ -101,9 +100,14 @@ function mapScale(frame,spanMeters){
  const step=[1,2,5,10].map(n=>n*base).reduce((a,b)=>Math.abs(a-target)<Math.abs(b-target)?a:b);
  return {step,px:step/spanMeters*frame.size};
 }
+// The label rank is based only on the current scenario's simulated counts.
+// Break ties by the existing shop order, without changing selection or layout.
+const rankColors=['#9b761e','#667481','#986745'];
+const rankFills=['#ead7a5','#d8dee4','#e3c5ad'];
 export function renderFlowMap(ctx,layout,world,scenario,progress=1,selected=-1){
  const {width:W,height:H,frame,markers,labels}=layout;
- const geo=world.geometry.mode==='geo',point=p=>mapPoint(frame,p),ranks=rankByShop(scenario.counts);
+ const geo=world.geometry.mode==='geo',point=p=>mapPoint(frame,p);
+ const topThree=new Map(scenario.counts.map((n,i)=>({n,i})).sort((a,b)=>b.n-a.n||a.i-b.i).slice(0,3).map(({i},rank)=>[i,rank]));
  ctx.clearRect(0,0,W,H);ctx.fillStyle='#f8f5eb';ctx.fillRect(0,0,W,H);
  ctx.fillStyle=geo?'#efeddf':'#e6e2cf';ctx.fillRect(frame.left,frame.top,frame.size,frame.size);
  const scale=geo?mapScale(frame,world.geometry.spanMeters):null;
@@ -125,7 +129,6 @@ export function renderFlowMap(ctx,layout,world,scenario,progress=1,selected=-1){
   const n=scenario.counts[m.index],s=world.shops[m.index],r=Math.min(30,7+Math.sqrt(n)*1.8);
   ctx.beginPath();ctx.arc(m.x,m.y,r,0,Math.PI*2);ctx.fillStyle=n>s.capacity?'#df9d7866':'#a8c3a872';ctx.fill();
   if(n>s.capacity){ctx.strokeStyle='#b84b29';ctx.lineWidth=1.6;ctx.stroke();}
-  if(ranks.has(m.index)){ctx.beginPath();ctx.arc(m.x,m.y,r+3,0,Math.PI*2);ctx.strokeStyle=rankColors[ranks.get(m.index)-1];ctx.lineWidth=2.8;ctx.stroke();}
  }
  const ordinal=world.shops.map(()=>0);
  for(const a of scenario.choices){
@@ -148,10 +151,10 @@ export function renderFlowMap(ctx,layout,world,scenario,progress=1,selected=-1){
   else{ctx.beginPath();ctx.arc(m.x,m.y,4.5,0,Math.PI*2);ctx.fill();ctx.stroke();}
  }
  for(const l of labels){
-  const s=world.shops[l.index],n=scenario.counts[l.index],on=l.index===selected,rank=ranks.get(l.index);
-  ctx.fillStyle=on?'#20382d':rank?rankColors[rank-1]:'#fdfbf4';ctx.strokeStyle=rank?rankColors[rank-1]:on?'#20382d':n>s.capacity?'#b84b29':s.group==='comparison'?'#356c8a':'#657469';
-  ctx.lineWidth=on||rank?2:1.1;ctx.fillRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);ctx.strokeRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);
-  ctx.fillStyle=on||rank?'#ffffff':'#20382d';ctx.font='600 12px system-ui';ctx.textAlign='center';
-  ctx.fillText(mapLabel(s,l.index)+'·'+n+'명',l.x,l.y+4,l.w-4);
+  const s=world.shops[l.index],n=scenario.counts[l.index],on=l.index===selected,rank=topThree.get(l.index);
+  ctx.fillStyle=on?'#20382d':rank!==undefined?rankFills[rank]:'#fdfbf4';ctx.strokeStyle=rank!==undefined?rankColors[rank]:on?'#20382d':n>s.capacity?'#b84b29':s.group==='comparison'?'#356c8a':'#657469';
+  ctx.lineWidth=on||rank!==undefined?2:1.1;ctx.fillRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);ctx.strokeRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);
+  ctx.fillStyle=on?'#ffffff':'#20382d';ctx.font='600 12px system-ui';ctx.textAlign='center';
+  ctx.fillText(mapLabel(s,l.index)+'·'+Math.round(n*progress)+'명',l.x,l.y+4,l.w-4);
  }
 }

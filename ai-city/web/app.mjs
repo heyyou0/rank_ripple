@@ -1,6 +1,5 @@
 import { DEFAULTS,experiment,normalizeOptions,validateStoredRegion,sensitivity,recommendationSources,selectRecommendationSource,compareRecommendationSources,attachLocations,buildPool,validateComparisonCatalog } from './sim.mjs';
 import {mapLabel,mapViewport,layoutMap,pickMapShop,renderFlowMap} from './map.mjs';
-import {topRanks,rankByShop,describeControls,describeResults} from './presentation.mjs';
 const $=id=>document.getElementById(id);
 const controls=['adoption','explore','n','strength','capacity','seed','unknownRate'];
 const params=new URLSearchParams(location.search);
@@ -8,10 +7,9 @@ let regions=[], rawRegion, baseRegion, region, locationCatalog={schema:1,locatio
 const percent=x=>(100*x).toFixed(1)+'%';
 const signed=(n,unit='')=>(n>0?'+':'')+n.toFixed(1)+unit;
 const round=n=>Math.round(n);
-let mapView='both',selectedShopId=null;
+let mapView='a',selectedShopId=null;
 const canvasLayouts=new WeakMap();
 const isMobileMap=()=>matchMedia('(max-width: 1000px)').matches;
-const effectiveMapView=()=>mapView==='both'&&isMobileMap()?'b':mapView;
 function setControls(){for(const k of controls)$(k).value=options[k];}
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
 const distanceText=v=>result.world.geometry.mode==='geo'?Math.round(v*1000)+'m':v.toFixed(2)+' (가상 단위)';
@@ -27,27 +25,13 @@ function renderMetrics(){
  ];
  $('metrics').replaceChildren(...rows.map(row=>{const tr=node('tr');row.forEach((x,i)=>{const td=node(i===0?'th':'td',x);if(i===0)td.scope='row';tr.append(td)});return tr;}));
  const comparison=region.comparison_count>0;
- const insight=describeResults(a,b,result.unmitigated,{n:options.n,explore:options.explore,geo:result.world.geometry.mode==='geo',comparison});
- $('delta').textContent=signed(insight.delta,'%p');
- $('delta-label').textContent=insight.deltaLabel;
- $('finding').textContent=insight.headline;
- $('finding-detail').textContent=insight.detail;
- $('top-insight').textContent=insight.top;
- $('distance-insight').textContent=insight.distance;
- $('capacity-insight').textContent=insight.capacity;
- $('policy-target').textContent=(comparison?'주변 비교 매장':'상위 3개 매장')+' 선택 인원 · 같은 소비자·후보·시드';
- $('policy-insight').textContent=insight.policy;
- $('policy-bars').replaceChildren(...insight.rows.map(({label,count})=>{
-  const row=node('div',undefined,'policy-bar-row'),head=node('div',undefined,'policy-bar-head'),track=node('div',undefined,'policy-track'),fill=node('span');
-  head.append(node('span',label),node('strong',count+'명 · '+percent(count/options.n)));
-  fill.style.width=(count/options.n*100)+'%';track.append(fill);row.append(head,track);return row;
- }));
- for(const [id,scenario] of [['a',a],['b',b]])$('top-'+id).replaceChildren(...topRanks(scenario.counts).map(({index,count},i)=>{
-  const li=node('li',undefined,'top-shop'),rank=node('b',(i+1)+'위','rank rank-'+(i+1));
-  li.append(rank,node('span',mapLabel(result.world.shops[index],index)+' · '+result.world.shops[index].name,'top-name'),node('strong',count+'명','top-count'));
-  return li;
- }));
-
+ const delta=(comparison?b.metrics.comparisonShare-a.metrics.comparisonShare:b.metrics.top3-a.metrics.top3)*100;
+ $('delta').textContent=signed(delta,'%p');
+ $('finding').textContent=comparison?(Math.abs(delta)<.05?'추가 비교 매장의 선택 비중이 같아요.':delta>0?'추가 비교 매장에 손님이 더 갔어요.':'추가 비교 매장의 선택 비중이 줄었어요.'):(Math.abs(delta)<.05?'상위 3곳 선택 비중이 같아요.':delta>0?'상위 3곳으로 선택이 더 모였어요.':'상위 3곳 선택 비중이 줄었어요.');
+ let text='동일한 '+options.n+'명의 가상 소비자에서 '+percent(comparison?a.metrics.comparisonShare:a.metrics.top3)+' → '+percent(comparison?b.metrics.comparisonShare:b.metrics.top3)+'. ';
+ if(options.explore>0)text+='분산 전 실험 '+percent(comparison?result.unmitigated.metrics.comparisonShare:result.unmitigated.metrics.top3)+'와 비교 가능.';
+ else text+='추천 분산을 조절해 집중도와 거리의 변화를 확인하세요.';
+ $('finding-detail').textContent=text;
 }
 function renderGroups(){
  const root=$('group-results');root.hidden=!region.comparison_count;
@@ -60,7 +44,7 @@ function renderGroups(){
    const a=node('div',undefined,'group-primary'),b=node('div',undefined,'group-other');
    a.style.width=100*(m/options.n)+'%';b.style.width=100*(n/options.n)+'%';track.append(a,b);el.append(head,track);return el;
  };
- $('group-bars').replaceChildren(bar('A · AI 미사용',result.a),bar('B · 현재 설정',result.b));
+ $('group-bars').replaceChildren(bar('A · AI 미사용',result.a),bar('B · AI 이용',result.b));
  const diff=result.b.metrics.comparisonCount-result.a.metrics.comparisonCount;
  $('group-summary').textContent='추가 비교 매장 '+(diff>0?'+':'')+diff+'명 · '+signed(diff/options.n*100,'%p')+' (가상 선택 변화)';
  const rep=result.sensitivity;
@@ -68,7 +52,6 @@ function renderGroups(){
 }
 function renderShops(){
  const {world,a,b}=result;
- const ranks=[rankByShop(a.counts),rankByShop(b.counts)];
  const trList=world.shops.map((s,i)=>{
   const tr=node('tr'), name=node('td',undefined,'shop-name');
   name.append(node('span',mapLabel(s,i),'shop-id'+(s.group==='comparison'?' comparison':'')),document.createTextNode(s.name));
@@ -83,9 +66,8 @@ function renderShops(){
   }
   tr.append(name);
   tr.append(node('td',s.mentions===null?'미확인 (가정 '+options.unknownRate+'%)':s.mentions+'/'+region.trials));
-  for(const [k,v] of [a,b].entries()){
-   const td=node('td',undefined,'barcell'),bar=node('span',undefined,'mini-bar'+(v===b?' b':'')),fill=node('i');
-   const rank=ranks[k].get(i);if(rank)td.append(node('span',rank+'위','rank rank-'+rank));td.append(node('span',v.counts[i]+'명','shop-count'));
+  for(const v of [a,b]){
+   const td=node('td',v.counts[i]+'명','barcell'),bar=node('span',undefined,'mini-bar'+(v===b?' b':'')),fill=node('i');
    fill.style.width=(v.counts[i]/options.n*100)+'%';bar.append(fill);td.append(bar);tr.append(td);
   }
   const d=b.counts[i]-a.counts[i];tr.append(node('td',(d>0?'+':'')+d+'명',d>0?'pos':d<0?'neg':''));return tr;
@@ -124,16 +106,15 @@ function refreshMapControls(){
  $('tab-b-count').textContent=group?'추가 매장 '+result.b.metrics.comparisonCount+'명':'상위 3곳 '+percent(result.b.metrics.top3);
 }
 function showMap(view,redraw=true){
- mapView=view;const active=effectiveMapView();$('maps').setAttribute('data-view',active);
- for(const id of ['both','a','b'])$('view-'+id).setAttribute('aria-pressed',String(active===id));
+ mapView=view;$('maps').setAttribute('data-view',view);
+ $('view-a').setAttribute('aria-pressed',String(view==='a'));$('view-b').setAttribute('aria-pressed',String(view==='b'));
  if(result&&redraw)draw(false);
 }
 function renderCanvas(canvas,scenario,progress=1){
  // Hidden mobile panel has zero layout width. Do not allocate pixels for it.
  const cssWidth=typeof canvas.clientWidth==='number'?canvas.clientWidth:520;
  if(cssWidth<=0)return;
- const maxHeight=typeof globalThis.innerHeight==='number'&&!isMobileMap()?Math.max(350,Math.round(globalThis.innerHeight*.66)):Infinity;
- const {width,height}=mapViewport(cssWidth,isMobileMap(),maxHeight);
+ const {width,height}=mapViewport(cssWidth,isMobileMap());
  const dpr=Math.max(1,Math.min(3,globalThis.devicePixelRatio||1));
  const backingW=Math.round(width*dpr),backingH=Math.round(height*dpr);
  if(canvas.width!==backingW||canvas.height!==backingH){canvas.width=backingW;canvas.height=backingH;}
@@ -141,9 +122,8 @@ function renderCanvas(canvas,scenario,progress=1){
  const ctx=canvas.getContext('2d');if(!ctx)return;
  ctx.setTransform(backingW/width,0,0,backingH/height,0,0);
  let cached=canvasLayouts.get(canvas);
- const geometryKey=JSON.stringify(result.world.shops.map(s=>[s.id,s.x,s.y]));
- if(!cached||cached.geometryKey!==geometryKey||cached.layout.width!==width||cached.layout.height!==height){
-  cached={geometryKey,layout:layoutMap(result.world.shops,width,height)};canvasLayouts.set(canvas,cached);
+ if(!cached||cached.world!==result.world||cached.layout.width!==width||cached.layout.height!==height){
+  cached={world:result.world,layout:layoutMap(result.world.shops,width,height)};canvasLayouts.set(canvas,cached);
  }
  const selected=result.world.shops.findIndex(s=>s.id===selectedShopId);
  renderFlowMap(ctx,cached.layout,result.world,scenario,progress,selected);
@@ -157,9 +137,8 @@ function draw(animate=false){
  const render=p=>{
   // Mobile uses one visual viewport; the two simulations remain identical
   // in scope/coordinates and are not rerun when switching tabs.
-  const active=effectiveMapView();
-  if(active==='both'||active==='a')renderCanvas($('map-a'),result.a,p);
-  if(active==='both'||active==='b')renderCanvas($('map-b'),result.b,p);
+  if(!isMobileMap()||mapView==='a')renderCanvas($('map-a'),result.a,p);
+  if(!isMobileMap()||mapView==='b')renderCanvas($('map-b'),result.b,p);
  };
  if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){render(1);return;}
  const start=performance.now(),step=t=>{const p=Math.min(Math.max((t-start)/1250,0),1);render(p);if(p<1)frame=requestAnimationFrame(step);};
@@ -177,7 +156,7 @@ function mapClick(canvas,event){
  if(i!==null)selectMapShop(result.world.shops[i].id);
 }
 function bindMapControls(){
- $('view-both').addEventListener('click',()=>showMap('both'));$('view-a').addEventListener('click',()=>showMap('a'));$('view-b').addEventListener('click',()=>showMap('b'));
+ $('view-a').addEventListener('click',()=>showMap('a'));$('view-b').addEventListener('click',()=>showMap('b'));
  $('map-shop').addEventListener('change',()=>selectMapShop($('map-shop').value));
  for(const id of ['map-a','map-b']){const canvas=$(id);canvas.addEventListener('click',event=>mapClick(canvas,event));}
  // Rotation or viewport changes reuse the experiment. Width-only check
@@ -190,7 +169,7 @@ function bindMapControls(){
   });
   observer.observe($('map-a'));observer.observe($('map-b'));
  }
- globalThis.addEventListener?.('resize',()=>showMap(mapView));
+ globalThis.addEventListener?.('resize',()=>draw(false));
 }
 function populateSources(){
  const sources=recommendationSources(baseRegion);
@@ -233,10 +212,6 @@ function update(animate=false){
  $('adoption-val').textContent=options.adoption+'%';$('explore-val').textContent=options.explore+'%';
  $('n-val').textContent=options.n+'명';$('strength-val').textContent=options.strength.toFixed(1);$('capacity-val').textContent=options.capacity+'명';$('unknownRate-val').textContent=options.unknownRate+'%';
  $('scenario-line').textContent='AI 이용 '+options.adoption+'% · 분산 '+options.explore+'%';
- const descriptions=describeControls(options,result.b.aiCount,region.unknown_count);
- for(const k of ['adoption','explore','n','strength','capacity'])$(k+'-help').textContent=descriptions[k];
- $('unknown-note').textContent=descriptions.unknownRate;
- $('adoption-bar').style.width=(result.b.aiCount/options.n*100)+'%';
  renderSource();renderMetrics();renderGroups();renderShops();renderModels(geoBase);refreshMapControls();
  const repeated=result.sensitivity;
  $('sensitivity').textContent='상위 3곳 평균 '+percent(repeated.baselineMean)+' → '+percent(repeated.scenarioMean)+' ('+signed(repeated.meanDifference*100,'%p')+'), 변화 범위 '+signed(repeated.minDifference*100,'%p')+' ~ '+signed(repeated.maxDifference*100,'%p')+(options.explore>0?' · 분산 전 평균 '+percent(repeated.unmitigatedMean):'');
@@ -258,7 +233,7 @@ function report(){
 function rebuildPool(){baseRegion=buildPool(rawRegion,locationCatalog,comparisonCatalog,poolMode);populateSources();}
 function ready(){
  setControls();
- bindMapControls();showMap('both',false);
+ bindMapControls();
  $('region').replaceChildren(...regions.map(r=>{const op=node('option',r.name+' · 카페');op.value=r.id;return op;}));
  rawRegion=regions.find(r=>r.id===params.get('region'))||regions[0];if(params.has('region')&&params.get('region')!==rawRegion.id)shareWarnings.push('공유 지역 이용 불가 → 기본 지역');$('region').value=rawRegion.id;rebuildPool();
  $('region').addEventListener('change',()=>{rawRegion=regions.find(r=>r.id===$('region').value)||regions[0];rebuildPool();update(true);});
@@ -267,7 +242,7 @@ function ready(){
  $('source').addEventListener('change',()=>{sourceId=$('source').value;update(true);});
  for(const k of controls)$(k).addEventListener('input',()=>update(false));
  $('play').addEventListener('click',()=>draw(true));
- $('reset').addEventListener('click',()=>{options={...DEFAULTS};sourceId='all';geometryMode='geo';poolMode='expanded';shareWarnings=[];selectedShopId=null;showMap('both',false);rebuildPool();setControls();update(true);});
+ $('reset').addEventListener('click',()=>{options={...DEFAULTS};sourceId='all';geometryMode='geo';poolMode='expanded';shareWarnings=[];selectedShopId=null;showMap('a',false);rebuildPool();setControls();update(true);});
  $('policy').addEventListener('click',()=>{$('explore').value=50;update(true);$('action-status').textContent='같은 AI 이용 비율에서 분산 50% 실험을 실행했습니다.';});
  $('download').addEventListener('click',report);
  $('share').addEventListener('click',async()=>{const url=scenarioURL();try{await navigator.clipboard.writeText(url);$('action-status').textContent='조건 링크를 복사했습니다.';}catch{const input=node('input');input.value=url;input.readOnly=true;input.setAttribute('aria-label','복사할 실험 링크');$('action-status').replaceChildren(document.createTextNode('아래 링크를 복사하세요. '),input);input.select();}});

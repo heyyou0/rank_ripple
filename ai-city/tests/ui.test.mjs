@@ -78,8 +78,8 @@ test('shared conditions and report retain unknown measurement distinction',async
 
 test('mobile map tabs reuse the selected store, touch label and DPR backing canvas',async()=>{
  const e=await setup({mobileWidth:326,dpr:3});
- assert.equal(e.maps.attrs['data-view'],'b');
- assert.equal(e['map-b'].width,978);assert.equal(e['map-b'].style.height,'350px');
+ assert.equal(e.maps.attrs['data-view']??'a','a');
+ assert.equal(e['map-a'].width,978);assert.equal(e['map-a'].style.height,'350px');
  const expected=e['map-shop'].children.length;
  assert.ok(expected>=3);const shop=e['map-shop'].children.at(-1);e['map-shop'].value=shop.value;e['map-shop'].events.change();
  const name=e['selected-name'].textContent,a=e['selected-a'].textContent,b=e['selected-b'].textContent;
@@ -100,27 +100,6 @@ test('mobile map tabs reuse the selected store, touch label and DPR backing canv
 test('desktop still renders both same-size maps and supports changing selected shop',async()=>{
  const e=await setup({mobileWidth:480,dpr:2,desktop:true});
  assert.equal(e['map-a'].width,960);assert.equal(e['map-b'].width,960);
- assert.equal(e.maps.attrs['data-view'],'both');
- e['view-b'].events.click();assert.equal(e.maps.attrs['data-view'],'b');
- e['view-both'].events.click();assert.equal(e.maps.attrs['data-view'],'both');
  const option=e['map-shop'].children.at(-1);e['map-shop'].value=option.value;e['map-shop'].events.change();
  assert.equal(e['map-shop'].value,option.value);assert.match(e['selected-name'].textContent,/·/);
-});
-
-
-test('live B conditions update interpretation and policy comparison without a third map',async()=>{
- const e=await setup({desktop:true,query:'?pool=expanded&explore=50'});
- assert.equal(e['map-c'],undefined);
- assert.equal(e['top-a'].children.length,3);assert.equal(e['top-b'].children.length,3);
- assert.equal(e['policy-bars'].children.length,3);
- assert.match(e['explore-help'].textContent,/50%/);
- const baseline=e['metrics'].children[0].children[1].textContent;
- e.explore.value=100;e.explore.events.input();
- assert.match(e['explore-help'].textContent,/A와 선택 결과가 같아요/);
- assert.equal(e.metrics.children[0].children[2].textContent,baseline);
- assert.match(e['unknown-note'].textContent,/실제 관측값이 아닙니다/);
- e.adoption.value=0;e.adoption.events.input();
- assert.match(e['adoption-help'].textContent,/0명이/);
- e.explore.value=0;e.explore.events.input();
- assert.match(e['policy-insight'].textContent,/현재 B와 분산 미적용 결과가 같아요/);
 });
