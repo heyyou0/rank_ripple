@@ -1,0 +1,82 @@
+name: RankRipple - GenRank data validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: genrank-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ai-city
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Test existing API parser and simulation
+        run: |
+          python -m unittest discover -s tests -p 'test_*.py'
+          node --test tests/sim.test.mjs
+
+      - name: Fetch current GenRank edition
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: python scripts/refresh.py
+
+      - name: Validate collected data
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads(Path("web/data/regions.json").read_text(encoding="utf-8"))
+          regions = data["regions"]
+          if data.get("schema") != 1 or {r["id"] for r in regions} != {"seoul-seongdong", "seoul-gangnam"} or len(regions) != 2:
+              raise SystemExit("Unexpected region set")
+          if len({r["week"] for r in regions}) != 1:
+              raise SystemExit("Edition mismatch")
+          summary = ["## GenRank API validation", "", "| Region | Edition | Answers | Selected shops | Models |", "|---|---|---:|---:|---:|"]
+          for r in regions:
+              if r["source_type"] != "genrank_api_v2":
+                  raise SystemExit("Public snapshot cannot pass API validation")
+              if r["trials"] <= 0 or not 3 <= len(r["shops"]) <= 10 or not r["models"]:
+                  raise SystemExit("Insufficient API sample")
+              if any(not 0 < s["mentions"] <= r["trials"] for s in r["shops"]):
+                  raise SystemExit("Invalid mention count")
+              summary.append(f'| {r["id"]} | {r["week"]} | {r["trials"]} | {len(r["shops"])} | {len(r["models"])} |')
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(summary) + "\n")
+          PY
+          node --test tests/sim.test.mjs
+          python scripts/build_preview.py
+
+      - name: Upload validated aggregate and preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rank-ripple-genrank-validation
+          path: |
+            ai-city/web/data/regions.json
+            ai-city/preview.html
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,29 @@
+# RankRipple — 골목의 나비효과
+
+**100명의 손님이 AI를 켜면?**
+
+GenRank의 추천 데이터를 활용해 AI 추천 이용 비율과 추천 분산 정책에 따른 가상 상권 변화를 비교하는 웹 실험 도구입니다. 실제 방문객·매출·혼잡을 예측하는 서비스가 아닙니다.
+
+- [프로젝트 소스 및 실행 안내](ai-city/README.md)
+- [GenRank API 문서](https://www.genrank.com/data/api)
+- [API 데이터 검증 워크플로](.github/workflows/genrank-validate.yml)
+
+## 신규 개발: v0.2 API 연결 검증
+
+현재 저장소의 기본 데이터는 공개 웹 스냅샷(v0.1)입니다. 실제 API 응답을 검증하기 전에는 API 수집이 성공했다고 간주하지 않습니다.
+
+1. 이 저장소의 **Settings → Secrets and variables → Actions → New repository secret**에서 `GENRANK_API_KEY`를 등록합니다.
+2. **Actions → RankRipple - GenRank data validation → Run workflow**에서 main을 선택하고 실행합니다.
+3. 실행 결과의 Summary에서 지역별 집계 주차, 응답 수, 후보 업체 수와 모델 수를 확인합니다.
+4. 성공 시 `rank-ripple-genrank-validation` 아티팩트를 내려받으면 API 집계 `regions.json` 및 `preview.html`이 있습니다. 검토 후 저장소 데이터에 반영합니다.
+
+워크플로는 수동 실행 전용입니다. API 키는 데이터 수집 단계의 환경변수에만 전달되고, 결과 파일에 저장하지 않습니다. 워크플로는 저장소에 쓰기 권한을 요청하지 않으며 자동 커밋·배포하지 않습니다. 실패하면 기본 스냅샷은 그대로 유지됩니다.
+
+## 로컬 실행
+
+```bash
+cd ai-city
+python3 -m http.server 8000 --directory web
+```
+
+브라우저에서 http://localhost:8000 을 엽니다.
