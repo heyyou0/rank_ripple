@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "regions": [
+    {
+      "id": "seoul-seongdong",
+      "name": "성수",
+      "question": "성수 카페 추천해 줘",
+      "week": "2026-12-20",
+      "from_week": "2026-11-29",
+      "source_type": "public_web_snapshot",
+      "source_url": "https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong",
+      "question_url": "https://www.genrank.com/ko-kr/q/places-cafes--seoul-seongdong",
+      "selection": "공개 GenRank 점수 상위 10곳",
+      "trials": 24,
+      "shops": [
+        {
+          "id": "seoul-seongdong-1",
+          "name": "대림창고",
+          "mentions": 13,
+          "score": 35.7,
+          "rank": 1
+        },
+        {
+          "id": "seoul-seongdong-2",
+          "name": "어니언 성수",
+          "mentions": 12,
+          "score": 31.9,
+          "rank": 2
+        },
+        {
+          "id": "seoul-seongdong-3",
+          "name": "브루크 성수",
+          "mentions": 8,
+          "score": 24.0,
+          "rank": 3
+        },
+        {
+          "id": "seoul-seongdong-4",
+          "name": "따우전드 성수점",
+          "mentions": 3,
+          "score": 19.7,
+          "rank": 4
+        },
+        {
+          "id": "seoul-seongdong-5",
+          "name": "브루잉 세레모니",
+          "mentions": 2,
+          "score": 16.5,
+          "rank": 5
+        },
+        {
+          "id": "seoul-seongdong-6",
+          "name": "베통 성수 플래그십",
+          "mentions": 7,
+          "score": 14.7,
+          "rank": 6
+        },
+        {
+          "id": "seoul-seongdong-7",
+          "name": "포레스트",
+          "mentions": 2,
+          "score": 11.2,
+          "rank": 7
+        },
+        {
+          "id": "seoul-seongdong-8",
+          "name": "카페씨떼",
+          "mentions": 2,
+          "score": 10.2,
+          "rank": 8
+        },
+        {
+          "id": "seoul-seongdong-9",
+          "name": "LOOOP 루프 베이커리 카페",
+          "mentions": 3,
+          "score": 9.9,
+          "rank": 9
+        },
+        {
+          "id": "seoul-seongdong-10",
+          "name": "와니타음악감상실 성수",
+          "mentions": 2,
+          "score": 9.5,
+          "rank": 10
+        }
+      ]
+    },
+    {
+      "id": "seoul-gangnam",
+      "name": "강남",
+      "question": "강남 카페 추천해 줘",
+      "week": "2026-12-20",
+      "from_week": "2026-11-29",
+      "source_type": "public_web_snapshot",
+      "source_url": "https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangnam",
+      "question_url": "https://www.genrank.com/ko-kr/q/places-cafes--seoul-gangnam",
+      "selection": "공개 GenRank 점수 상위 10곳",
+      "trials": 24,
+      "shops": [
+        {
+          "id": "seoul-gangnam-1",
+          "name": "어퍼앤언더",
+          "mentions": 15,
+          "score": 54.3,
+          "rank": 1
+        },
+        {
+          "id": "seoul-gangnam-2",
+          "name": "퍼스트커피랩",
+          "mentions": 10,
+          "score": 35.7,
+          "rank": 2
+        },
+        {
+          "id": "seoul-gangnam-3",
+          "name": "셀렉티드닉스",
+          "mentions": 13,
+          "score": 35.5,
+          "rank": 3
+        },
+        {
+          "id": "seoul-gangnam-4",
+          "name": "썸띵어바웃커피",
+          "mentions": 11,
+          "score": 28.4,
+          "rank": 4
+        },
+        {
+          "id": "seoul-gangnam-5",
+          "name": "베이커스트 브라운",
+          "mentions": 7,
+          "score": 16.5,
+          "rank": 5
+        },
+        {
+          "id": "seoul-gangnam-6",
+          "name": "알베르",
+          "mentions": 6,
+          "score": 14.5,
+          "rank": 6
+        },
+        {
+          "id": "seoul-gangnam-7",
+          "name": "카페 정월",
+          "mentions": 4,
+          "score": 12.8,
+          "rank": 7
+        },
+        {
+          "id": "seoul-gangnam-8",
+          "name": "사운즈커피 프리미어 강남",
+          "mentions": 3,
+          "score": 12.4,
+          "rank": 8
+        },
+        {
+          "id": "seoul-gangnam-9",
+          "name": "아임뮤트 로스터리",
+          "mentions": 4,
+          "score": 12.2,
+          "rank": 9
+        },
+        {
+          "id": "seoul-gangnam-10",
+          "name": "트리오드 강남역",
+          "mentions": 2,
+          "score": 11.3,
+          "rank": 10
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"name":"ai-city-genrank","version":"0.1.0","private":true,"type":"module","scripts":{"test":"node --test tests/sim.test.mjs","start":"python3 -m http.server 8000 --directory web","test:api":"python3 -m unittest discover -s tests -p 'test_*.py'","refresh":"python3 scripts/refresh.py"}}

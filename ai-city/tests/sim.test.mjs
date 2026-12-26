@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {experiment,validateRegion,normalizeOptions,DEFAULTS,sensitivity} from '../web/sim.mjs';
+const regions=JSON.parse(readFileSync(new URL('../web/data/regions.json',import.meta.url))).regions;
+const r=regions[0];
+test('dataset shape and source counts',()=>{for(const region of regions)assert.equal(validateRegion(region),region);});
+test('determinism',()=>assert.deepEqual(experiment(r,DEFAULTS),experiment(r,DEFAULTS)));
+test('zero adoption gives identical choices and metrics',()=>{const e=experiment(r,{...DEFAULTS,adoption:0});assert.deepEqual(e.a,e.b);});
+test('full exploration equals baseline distribution under common draws',()=>{const e=experiment(r,{...DEFAULTS,adoption:100,explore:100});assert.deepEqual(e.a.counts,e.b.counts);assert.deepEqual(e.a.metrics,e.b.metrics);});
+test('zero recommendation strength also yields baseline counts',()=>{const e=experiment(r,{...DEFAULTS,adoption:100,strength:0});assert.deepEqual(e.a.counts,e.b.counts);});
+test('all choices conserved and all indicators bounded',()=>{for(const region of regions)for(const adoption of [0,30,100])for(const explore of [0,50,100]){const e=experiment(region,{...DEFAULTS,n:300,adoption,explore});for(const s of [e.a,e.b,e.unmitigated]){assert.equal(s.counts.reduce((a,b)=>a+b,0),300);assert.equal(s.choices.length,300);assert.ok(s.metrics.top3>=0&&s.metrics.top3<=1);assert.ok(s.metrics.hhi>=10000/region.shops.length-1e-8&&s.metrics.hhi<=10000);assert.ok(s.metrics.excess>=0&&s.metrics.excess<=300);}}});
+test('recommendation data matters',()=>{const changed={...r,shops:r.shops.map((s,i)=>({...s,mentions:i===0?0:r.trials}))};const a=experiment(r,{...DEFAULTS,adoption:100}),b=experiment(changed,{...DEFAULTS,adoption:100});assert.deepEqual(a.a.counts,b.a.counts);assert.notDeepEqual(a.b.counts,b.b.counts);});
+test('query values are clamped or rejected',()=>{const o=normalizeOptions({adoption:-50,n:10000,seed:-1,strength:'bad',explore:1000});assert.equal(o.adoption,0);assert.equal(o.n,300);assert.equal(o.seed,0);assert.equal(o.strength,DEFAULTS.strength);assert.equal(o.explore,100);});
+test('bad data rejected',()=>{assert.throws(()=>validateRegion({...r,trials:0}));assert.throws(()=>validateRegion({...r,shops:r.shops.map(s=>({...s,mentions:r.trials+1}))}));});
+
+test("repeated paired experiment is deterministic and zero adoption has zero effect",()=>{const a=sensitivity(r,{...DEFAULTS,adoption:0});assert.equal(a.repetitions,20);assert.equal(a.meanDifference,0);assert.equal(a.minDifference,0);assert.equal(a.maxDifference,0);assert.deepEqual(a,sensitivity(r,{...DEFAULTS,adoption:0}));});

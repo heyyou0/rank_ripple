@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>100명의 손님이 AI를 켜면 — AI City</title>
+<meta name="description" content="실제 GenRank AI 추천 언급 데이터를 바탕으로 가상 소비자 100명의 선택 변화를 비교하고 추천 분산 전략을 실험합니다. 실제 상권 예측이 아닙니다.">
+<meta property="og:title" content="100명의 손님이 AI를 켜면"><meta property="og:description" content="AI 추천이 골목의 발걸음을 어떻게 바꿀 수 있는지 가상의 두 거리에서 실험하세요.">
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header class="mast"><a href="./" class="brand">AI CITY<span>골목 실험실</span></a><a href="#method" class="nav">실험 방법</a></header>
+<main>
+<section class="hero">
+<div><p class="kicker">상권 실험 01 / 카페와 베이커리</p>
+<h1>100명의 손님이<br>AI를 켜면<span class="punct">.</span></h1>
+<p class="lede">같은 사람, 같은 거리. 추천을 사용하는 사람만 늘리면 골목은 어떻게 달라질까?</p></div>
+<div class="source-summary"><p class="kicker">관측 데이터</p><strong id="observation">성수 카페</strong><p id="observed-stat">12월 20일 에디션의 실제 언급 데이터</p><a id="source-link" href="https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong" target="_blank" rel="noopener noreferrer">출처: GenRank.com ↗</a> · <a id="question-link" href="https://www.genrank.com/ko-kr/q/places-cafes--seoul-seongdong" target="_blank" rel="noopener noreferrer">AI 답변 확인 ↗</a></div>
+</section>
+<div class="notice" id="data-status" role="status">공개 웹 스냅샷을 불러오는 중 · 위치·취향·수용 인원은 가정입니다.</div>
+<noscript><p>실험을 실행하려면 JavaScript를 활성화해 주세요. <a href="https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong">성수 카페 원본 데이터</a></p></noscript>
+<section class="lab" aria-label="실험 설정과 비교">
+<aside class="controls">
+<h2>실험 설정</h2>
+<label for="region">실험 상권</label><select id="region"><option value="seoul-seongdong">성수 · 카페</option><option value="seoul-gangnam">강남 · 카페</option></select>
+<label for="adoption">AI 추천 이용 비율 <output id="adoption-val">60%</output></label><input id="adoption" type="range" min="0" max="100" step="5" value="60"><div class="range-ends"><span>0%</span><span>100%</span></div>
+<label for="explore">AI 추천 분산 비율 <output id="explore-val">0%</output></label><input id="explore" type="range" min="0" max="100" step="5" value="0"><p class="help">AI 기반 선택 확률을 거리·취향 기반 확률과 섞는 가상 실험 정책입니다.</p>
+<details><summary>실험 조건 조절</summary>
+<label for="n">가상 소비자 <output id="n-val">100명</output></label><input id="n" type="range" min="50" max="300" step="10" value="100">
+<label for="strength">AI 선호 강도 <output id="strength-val">1.6</output></label><input id="strength" type="range" min="0" max="3" step=".1" value="1.6">
+<label for="capacity">매장당 선택 수용 기준 <output id="capacity-val">15명</output></label><input id="capacity" type="range" min="5" max="50" step="1" value="15">
+<label for="seed">난수 시드</label><input type="number" id="seed" min="0" max="4294967295" value="20261220">
+</details>
+<button id="play" class="primary">발걸음 다시 보기</button><button id="reset" class="secondary">조건 초기화</button>
+</aside>
+<div class="experiment">
+<div class="maps">
+<article class="map-panel"><div class="map-heading"><span>A / 기준</span><h2>AI를 끈 거리</h2><p>거리와 취향으로 선택</p></div><canvas id="map-a" width="520" height="390" aria-label="AI 미사용 가상 상권 지도"></canvas><p class="map-caption">AI 추천 이용 0% · 가상 배치도</p></article>
+<article class="map-panel active"><div class="map-heading"><span>B / 실험</span><h2>AI를 켠 거리</h2><p id="scenario-line">추천 이용 비율 60%</p></div><canvas id="map-b" width="520" height="390" aria-label="AI 이용 가상 상권 지도"></canvas><p class="map-caption">초록 점: 거리·취향 선택 / 주황 점: AI 이용</p></article>
+</div>
+<div class="legend"><span><i class="dot organic"></i>거리·취향</span><span><i class="dot ai"></i>AI 이용</span><span><i class="dot overflow"></i>가상 수용 기준 초과</span><span>실제 매장 위치 및 수용량 아님</span></div>
+<div class="finding" aria-live="polite"><div><p class="kicker">가상 실험 결과</p><h2 id="finding">실험 결과를 계산하고 있습니다.</h2><p id="finding-detail"></p></div><div class="delta" id="delta">—</div></div>
+<div class="metrics-wrap"><table class="metrics"><thead><tr><th>비교 지표</th><th>A · 기준</th><th>B · 실험</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<div class="sensitivity"><strong>20개 난수 시드 반복 실험</strong><p id="sensitivity">계산 중</p><p class="help">가상의 동일 조건에서 난수만 바꾸어 확인한 범위이며 실제 통계적 신뢰구간은 아닙니다.</p></div>
+<div class="actions"><button id="policy" class="secondary">추천 분산 50% 실험</button><button id="download" class="secondary">실험 보고서 저장</button><button id="share" class="secondary">조건 링크 복사</button></div><p id="action-status" role="status"></p>
+</div></section>
+<section class="detail-section">
+<div class="section-top"><div><p class="kicker">가상 선택 분포</p><h2>손님은 어디로 이동했나?</h2></div><p>공개 데이터의 언급 횟수와<br>두 가상 시나리오의 방문 선택 수를 분리해 표시합니다.</p></div>
+<div class="shop-scroll"><table class="shops"><thead><tr><th>매장 / 가상 지도 번호</th><th>관측 언급 수</th><th>기준 A</th><th>실험 B</th><th>변화</th></tr></thead><tbody id="shops"></tbody></table></div>
+<p class="help" id="selection"></p>
+</section>
+<section id="method" class="method">
+<h2>이 실험을 해석하는 법</h2>
+<p><strong>관측과 가정을 분리합니다.</strong> AI의 답변에 이름이 나오는 횟수만 실제 GenRank 측정입니다. 지도, 소비자, 취향, 거리와 가상 수용 기준은 모두 모형의 가정입니다. 10곳 이내 후보 집단만 비교하며, 실제 매장 방문자 수·매출·대기시간을 예측하지 않습니다.</p>
+<p><strong>동일한 소비자와 난수.</strong> 기준과 실험은 같은 위치와 취향을 가진 사람, 같은 무작위 선택값을 공유합니다. 각 사람의 거리·취향 선택 확률에 AI 언급 수의 로그 가중치를 더한 뒤 softmax를 적용합니다. 분산 정책은 AI 기반 확률과 원래 거리·취향 확률을 섞습니다. 실제 AI 서비스 변경을 뜻하지 않습니다.</p>
+<p><strong>지표.</strong> 상위 3곳 선택 비중은 시나리오별 최다 선택 3곳의 합계입니다. 집중도(HHI)는 매장 선택 비중 제곱의 합 × 10,000입니다. 수용 기준 초과는 단순 선택 수에서 가정한 매장별 기준을 뺀 양의 값의 합이며 실제 대기 인원은 아닙니다. 거리는 가상 도면 단위입니다.</p>
+<p><a href="https://www.genrank.com/data/api" target="_blank" rel="noopener noreferrer">GenRank API 문서</a> · <a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener noreferrer">공모전</a></p>
+</section>
+</main><footer>AI CITY · 실험용 프로토타입 0.1 <span>출처: GenRank.com</span></footer>
+</body></html>
