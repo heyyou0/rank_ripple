@@ -56,7 +56,7 @@ jobs:
               raise SystemExit("Unexpected region set")
           if len({r["week"] for r in regions}) != 1:
               raise SystemExit("Edition mismatch")
-          summary = ["## GenRank API validation", "", "| Region | Edition | Answers | Selected shops | Models |", "|---|---|---:|---:|---:|"]
+          summary = ["## GenRank API validation", "", "| Region | Edition | Window trials | Panel trials | Selected shops | Window models | Panel models |", "|---|---|---:|---:|---:|---:|---:|"]
           for r in regions:
               if r["source_type"] != "genrank_api_v2":
                   raise SystemExit("Public snapshot cannot pass API validation")
@@ -64,7 +64,18 @@ jobs:
                   raise SystemExit("Insufficient API sample")
               if any(not 0 < s["mentions"] <= r["trials"] for s in r["shops"]):
                   raise SystemExit("Invalid mention count")
-              summary.append(f'| {r["id"]} | {r["week"]} | {r["trials"]} | {len(r["shops"])} | {len(r["models"])} |')
+              by_model = {m["id"]: m for m in r["models"]}
+              if len(by_model) != len(r["models"]) or sum(m["trials"] for m in r["models"]) != r["trials"]:
+                  raise SystemExit("Invalid model denominator")
+              panel = {m["id"] for m in r["models"] if m["in_question_panel"]}
+              if sum(by_model[mid]["trials"] for mid in panel) != r["panel_trials"]:
+                  raise SystemExit("Invalid panel denominator")
+              for s in r["shops"]:
+                  if any(mid not in by_model or not 0 <= count <= by_model[mid]["trials"] for mid,count in s["model_mentions"].items()):
+                      raise SystemExit("Invalid per-model mention count")
+                  if sum(s["model_mentions"].values()) != s["mentions"] or sum(count for mid,count in s["model_mentions"].items() if mid in panel) != s["panel_mentions"]:
+                      raise SystemExit("Mismatch between per-model and total mentions")
+              summary.append(f'| {r["id"]} | {r["week"]} | {r["trials"]} | {r["panel_trials"]} | {len(r["shops"])} | {len(r["models"])} | {len(panel)} |')
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("\n".join(summary) + "\n")
           PY

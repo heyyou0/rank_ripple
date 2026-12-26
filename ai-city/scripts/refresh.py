@@ -29,10 +29,34 @@ def get(path, params, key):
     except (URLError,TimeoutError) as e:
         raise RuntimeError("GenRank 연결 지연 또는 네트워크 오류") from None
 
-def aggregate(raw, rid, name):
+def model_registry(raw):
+    """Current and retired surfaces, using the regional /models endpoint."""
+    registry={}
+    for section,status in (("models","active"),("retired","retired")):
+        entries=raw[section]
+        if not isinstance(entries,list):
+            raise ValueError("모델 카탈로그 형식 오류")
+        for info in entries:
+            mid=info["model_id"]; label=info["name"]
+            if not isinstance(mid,str) or not mid or not isinstance(label,str) or not label or mid in registry:
+                raise ValueError("모델 카탈로그 식별자/이름/중복 오류")
+            registry[mid]={"name":label,"status":status}
+    if not registry or not raw["models"]:
+        raise ValueError("현재 모델 카탈로그가 비어 있습니다.")
+    return registry
+
+def aggregate(raw, rid, name, registry=None):
     # Documented fields: cells_4w.cells[].entity_id/model_id/mentions/trials;
     # each entity has one row per surface. Trials are per model, not per entity.
-    q=raw["question"]; w=raw["cells_4w"]; models={m["model_id"]:m["name"] for m in raw["models"]}
+    q=raw["question"]; w=raw["cells_4w"]
+    panel={m["model_id"]:m["name"] for m in raw["models"]}
+    if not panel or len(panel)!=len(raw["models"]):
+        raise ValueError("질문 모델 패널이 비어 있거나 중복되었습니다.")
+    # The 4-week cells can contain surfaces retired since the first week.
+    # Resolve those using the official current+retired regional registry.
+    registry=registry or {}
+    models={mid:info["name"] for mid,info in registry.items()}
+    models.update(panel)
     if q["slug"]!=f"places-cafes--{rid}" or q.get("status")!="active":
         raise ValueError("질문 ID 또는 상태가 예상과 다릅니다.")
     if w["to_week"]!=raw["week_start"]:
@@ -48,7 +72,7 @@ def aggregate(raw, rid, name):
     duplicates=sum(count-1 for count in pairs.values() if count>1)
     if unknown_entities or unknown_models or duplicates:
         raise ValueError(
-            f"region={rid} cells={len(cells)} entities={len(entities)} models={len(models)} "
+            f"region={rid} cells={len(cells)} entities={len(entities)} question_panel_models={len(panel)} known_models={len(models)} "
             f"unknown_entity_rows={len(unknown_entities)} "
             f"unknown_entity_positive_rows={sum(isinstance(c['mentions'], int) and c['mentions']>0 for c in unknown_entities)} "
             f"unknown_model_rows={len(unknown_models)} "
@@ -59,27 +83,34 @@ def aggregate(raw, rid, name):
     for c in cells:
         eid,mid=c["entity_id"],c["model_id"]
         m,t=c["mentions"],c["trials"]
-        if not isinstance(t,int) or not isinstance(m,int) or not 0<=m<=t:
+        if type(t) is not int or type(m) is not int or not 0<=m<=t:
             raise ValueError("언급 횟수 검증 실패")
         if mid in model_trials and model_trials[mid]!=t:
-            raise ValueError("모델별 trials 불일치")
+            raise ValueError(f"region={rid} 모델별 trials 불일치: 기존={model_trials[mid]} 신규={t}")
         model_trials[mid]=t
         totals[eid]=totals.get(eid,0)+m
         per.setdefault(eid,{})[mid]=m
     trials=sum(model_trials.values())
-    if trials<=0: raise ValueError("답변 표본 없음")
+    panel_trials=sum(t for mid,t in model_trials.items() if mid in panel)
+    if trials<=0 or panel_trials<=0: raise ValueError("답변 표본 또는 질문 패널 표본 없음")
+    outside_panel=sum(mid not in panel for mid in model_trials)
+    print(f"region={rid} week={w['to_week']} window_models={len(model_trials)} question_panel_models={sum(mid in panel for mid in model_trials)} outside_panel_models={outside_panel} window_trials={trials} panel_trials={panel_trials}")
     selected=sorted((eid for eid in totals if totals[eid]>0),key=lambda eid:(-totals[eid],entities[eid]["name"],eid))[:10]
     if len(selected)<3: raise ValueError("양의 언급이 있는 업체가 3곳 미만입니다.")
     shops=[{"id":eid,"name":entities[eid]["name"],"mentions":totals[eid],
-            "model_mentions":per[eid],"rank":None} for eid in selected]
+            "model_mentions":per[eid],"panel_mentions":sum(m for mid,m in per[eid].items() if mid in panel),"rank":None} for eid in selected]
     return {"id":rid,"name":name,"question":q["text"],"week":raw["week_start"],
             "from_week":w["from_week"],"source_type":"genrank_api_v2",
             "source_url":f"https://www.genrank.com/ko-kr/c/places-cafes/r/{rid}",
             "question_url":f"https://www.genrank.com/ko-kr/q/{q['slug']}",
-            "selection":"API 4주 언급 횟수 상위 최대 10곳 (공식 점수 순위와 다름)",
+            "selection":f"API 4주 전체 {len(model_trials)}개 모델 언급 상위 최대 10곳 (질문 패널 밖 {outside_panel}개 포함, 공식 점수 순위와 다름)",
             "methodology_version":raw.get("methodology_version"),
             "fetched_at":datetime.now(timezone.utc).isoformat(),
-            "trials":trials,"models":[{"id":mid,"name":models[mid],"trials":t} for mid,t in model_trials.items()],
+            "trials":trials,"panel_trials":panel_trials,
+            "question_panel_model_ids":list(panel),
+            "models":[{"id":mid,"name":models[mid],"trials":t,
+                       "in_question_panel":mid in panel,
+                       "registry_status":registry.get(mid,{}).get("status","question_panel_only")} for mid,t in model_trials.items()],
             "shops":shops}
 
 def main():
@@ -89,12 +120,13 @@ def main():
     if not key:
         print("GENRANK_API_KEY 환경변수를 설정하세요. 기존 공개 웹 스냅샷을 변경하지 않았습니다.",file=sys.stderr); return 2
     try:
+        registry=model_registry(get("/models",{"language":"ko","scope":"regional"},key))
         out=[]
         for rid,name in CONFIG:
             params={"language":"ko","region_id":rid}
             if args.week: params["week"]=args.week
             raw=get("/questions/"+quote(f"places-cafes--{rid}")+"/results",params,key)
-            out.append(aggregate(raw,rid,name))
+            out.append(aggregate(raw,rid,name,registry))
         if len({r["week"] for r in out})!=1:
             raise ValueError("지역별 측정 주 불일치; 캐시 유지")
         tmp=DEST.with_suffix(".tmp")

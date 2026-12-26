@@ -26,13 +26,15 @@ python3 scripts/build_preview.py
 ```
 PowerShell에서는 보안 환경변수로 GENRANK_API_KEY를 설정한 후 `python scripts/refresh.py`를 실행한다. 키를 소스나 명령 기록에 남기지 않는다.
 
-실제 API 요청: `GET /api/v2/questions/{slug}/results?language=ko&region_id={region}`, 성수·강남 2건. 기본적으로 최신 완료 주차. 특정 주는 `--week YYYY-MM-DD`로 지정. 공식 API 문서 https://www.genrank.com/data/api .
+실제 API 요청: `GET /api/v2/questions/{slug}/results?language=ko&region_id={region}`, 성수·강남 2건, 모델 카탈로그 `GET /api/v2/models?language=ko&scope=regional` 1건. 기본적으로 최신 완료 주차. 특정 주는 `--week YYYY-MM-DD`로 지정. 공식 API 문서 https://www.genrank.com/data/api .
 - 응답의 `entities`, `models`, `cells_4w.cells`에서 매장별 양의 멘션 합계와 모델별 trials를 계산.
 - 동일 모델의 trials는 매장마다 반복되므로 1회만 합산.
+- 질문의 현재 모델 패널과 4주 집계에 포함된 과거 모델을 공식 regional 모델 카탈로그의 active/retired로 구분한다. 전체 집계는 과거 모델의 언급 및 trials도 포함하며, 질문 패널만의 `panel_trials` 및 `panel_mentions`를 별도로 저장한다. 따라서 공식 순위의 분모나 스냅샷과 다를 수 있다.
+- 카탈로그에도 없는 모델 ID, 누락된 매장 ID, 중복 셀 또는 일관되지 않은 trials는 계속 오류로 처리한다.
 - 4주 언급 횟수 상위 최대 10곳을 선택한다(GenRank 공식 점수 순위와 다른 지표).
 - 15초 타임아웃, HTTP 오류/빈 결과/스키마 불일치/주차 불일치/서버 stale 응답에서 실패를 명시하며 기존 캐시 보존. 모든 지역 성공 때만 파일 교체.
 - API 키와 원문 답변은 저장하지 않고 필요한 집계만 브라우저에 전달.
-- 이번 버전에는 API 실호출을 할 키가 없으므로 **문서 기반 파서 및 합성 응답 테스트만 완료**. 실제 스키마·권한·한도는 발급 후 반드시 검증한다.
+- GitHub Actions에서 API 키 및 응답 수신은 확인되었다. 과거 모델 식별자를 처리하는 수정 후 전체 실데이터 검증은 다음 워크플로에서 수행한다.
 - 공개 스냅샷은 코드의 `scripts/seed.py`에 출처와 함께 전사했으며 API로 수집된 응답이 아니다. API 연동 전 심사 제출 비권장.
 
 ## 3. 데이터 출처

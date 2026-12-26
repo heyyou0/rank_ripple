@@ -41,4 +41,43 @@ class AggregateTests(unittest.TestCase):
         raw["cells_4w"]["cells"][0].update(entity_id="unlisted",mentions=0)
         with self.assertRaisesRegex(ValueError, r"unknown_entity_rows=1.*unknown_entity_positive_rows=0"):
             refresh.aggregate(raw,"seoul-seongdong","성수")
+    def test_retired_window_models_preserved(self):
+        raw=fixture()
+        # Reproduce observed shape of failing actual response with synthetic values:
+        # 95 entities * 8 surface IDs, six question panel IDs, two retired IDs.
+        active=[{"model_id":f"a{i}","name":f"Active {i}"} for i in range(6)]
+        retired=[{"model_id":f"r{i}","name":f"Retired {i}"} for i in range(2)]
+        raw["models"]=active
+        raw["entities"]=[{"id":str(i),"name":f"fixture {i:02}"} for i in range(95)]
+        raw["cells_4w"]["cells"]=[
+          {"entity_id":str(i),"model_id":m["model_id"],"trials":4 if m in active else 1,
+           "mentions":int(i<3)}
+          for i in range(95) for m in active+retired
+        ]
+        self.assertEqual(len(raw["cells_4w"]["cells"]),760)
+        registry=refresh.model_registry({"models":active,"retired":retired})
+        result=refresh.aggregate(raw,"seoul-seongdong","성수",registry)
+        self.assertEqual(result["trials"],26)
+        self.assertEqual(result["panel_trials"],24)
+        self.assertEqual(len(result["models"]),8)
+        self.assertEqual(sum(m["in_question_panel"] for m in result["models"]),6)
+        self.assertEqual(sum(m["registry_status"]=="retired" for m in result["models"]),2)
+        self.assertEqual(sum(s["mentions"] for s in result["shops"]),24)
+        self.assertEqual(sum(s["panel_mentions"] for s in result["shops"]),18)
+        self.assertEqual(sum(s["model_mentions"][m["model_id"]] for s in result["shops"] for m in retired),6)
+    def test_unknown_model_not_in_registry_remains_rejected(self):
+        raw=fixture()
+        raw["cells_4w"]["cells"][0]["model_id"]="not-in-registry"
+        registry=refresh.model_registry({"models":raw["models"],"retired":[]})
+        with self.assertRaisesRegex(ValueError,r"unknown_model_rows=1"):
+            refresh.aggregate(raw,"seoul-seongdong","성수",registry)
+    def test_catalog_duplicate_rejected(self):
+        raw=fixture()
+        with self.assertRaises(ValueError):
+            refresh.model_registry({"models":raw["models"],"retired":[raw["models"][0]]})
+    def test_trials_inconsistent_still_rejected(self):
+        raw=fixture()
+        raw["cells_4w"]["cells"][2]["trials"]=5
+        with self.assertRaisesRegex(ValueError,r"trials 불일치"):
+            refresh.aggregate(raw,"seoul-seongdong","성수")
 if __name__=="__main__":unittest.main()
