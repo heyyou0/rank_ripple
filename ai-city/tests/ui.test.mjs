@@ -1,57 +1,126 @@
-// Lightweight integration smoke test with a mocked DOM/canvas. This is not a real-browser visual test.
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-test('UI initializes, draws all three maps, changes region, source, geometry, and resets',async()=>{
- const html=readFileSync(new URL('../web/index.html',import.meta.url),'utf8');
- class E {
-  constructor(){this.children=[];this.events={};this.style={};this.width=520;this.height=390;this.option=new Proxy({},{});}
-  append(...children){this.children.push(...children);}
-  replaceChildren(...children){this.children=children;}
-  setAttribute(){}
-  querySelector(){return this.option;}
-  addEventListener(event,callback){this.events[event]=callback;}
-  focus(){}
-  getContext(){return new Proxy({},{get:(_target,key)=>typeof key==='string'?()=>{}:undefined,set:()=>true});}
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import {buildPool,experiment,selectRecommendationSource,DEFAULTS} from '../web/sim.mjs';
+import {layoutMap} from '../web/map.mjs';
+const html=readFileSync(new URL('../web/index.html',import.meta.url),'utf8');
+const data=filename=>JSON.parse(readFileSync(new URL('../web/data/'+filename,import.meta.url)));
+let index=0;
+async function setup({missing=[],query='',short=false,corrupt=[],preview=false,mobileWidth=null,dpr=1,desktop=false}={}){
+ class E{
+  constructor(){this.children=[];this.events={};this.style={};this.width=520;this.height=390;this.option={};this.attrs={};}
+  append(...children){this.children.push(...children)}replaceChildren(...children){this.children=children}
+  setAttribute(k,v){this.attrs[k]=v}getBoundingClientRect(){return {left:0,top:0,width:this.clientWidth??520,height:parseInt(this.style.height)||390}}querySelector(){return this.option}addEventListener(e,fn){this.events[e]=fn}focus(){}select(){}click(){}remove(){}
+  getContext(){return new Proxy({},{get:(_t,k)=>typeof k==='string'?()=>{}:undefined,set:()=>true})}
  }
- const elements=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new E()]));
- const data=filename=>JSON.parse(readFileSync(new URL('../web/data/'+filename,import.meta.url)));
- globalThis.document={getElementById:id=>elements[id],createElement:()=>new E(),createTextNode:text=>text,querySelectorAll:()=>[]};
- globalThis.location={search:'',href:'http://localhost:8000/'};
- globalThis.fetch=async path=>({ok:true,json:async()=>data(path.split('/').pop())});
- globalThis.cancelAnimationFrame=()=>{};
- globalThis.requestAnimationFrame=()=>1;
- globalThis.matchMedia=()=>({matches:true});
- await import('../web/app.mjs');
- assert.match(elements['data-status'].textContent,/GenRank API v2/);
- assert.equal(elements['model-rows'].children.length,elements.source.children.length);
- assert.equal(elements['shops'].children.length,10);
- for(const id of ['top-a','top-b','top-c'])assert.equal(elements[id].children.length,3);
- assert.equal(elements['metrics'].children[0].children.length,4);
- assert.match(elements['policy-insight'].textContent,/B와 C의 선택 결과가 같아요/);
- elements.explore.value='100';elements.explore.events.input();
- assert.equal(elements['metrics'].children[0].children[1].textContent,elements['metrics'].children[0].children[3].textContent);
- assert.match(elements['policy-caption'].textContent,/100%/);
- elements.policy.events.click();
- assert.equal(Number(elements.explore.value),50);
- assert.match(elements['policy-insight'].textContent,/50%/);
- elements.source.value=elements.source.children.at(-1).value;elements.source.events.change();
- assert.match(elements['data-status'].textContent,/답변/);
- elements.region.value='seoul-gangnam';elements.region.events.change();
- assert.match(elements.observation.textContent,/강남/);
- elements.geometry.value='synthetic';elements.geometry.events.change();
- assert.match(elements['geo-legend'].textContent,/아님/);
- assert.match(elements['metrics'].children[3].children[1].textContent,/가상 단위/);
- elements.reset.events.click();
- assert.equal(elements.source.value,'all');
- assert.match(elements['data-status'].textContent,/전체 4주 집계/);
- if(elements.geometry.value==='geo')assert.match(elements['metrics'].children[3].children[1].textContent,/m$/);
- // Exercise the generated single-file module with fetch disabled.
- const preview=readFileSync(new URL('../preview.html',import.meta.url),'utf8');
- const embedded=preview.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
- globalThis.fetch=async()=>{throw new Error('Offline preview must not fetch');};
- await import('data:text/javascript;base64,'+Buffer.from(embedded).toString('base64'));
- assert.match(elements['data-status'].textContent,/GenRank API v2/);
- assert.equal(elements['top-c'].children.length,3);
- assert.match(elements['finding'].textContent,/상위 3개 매장/);
+ const e=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new E()]));
+ if(mobileWidth){e['map-a'].clientWidth=mobileWidth;e['map-b'].clientWidth=mobileWidth;}
+ globalThis.devicePixelRatio=dpr;
+ globalThis.document={getElementById:id=>e[id],createElement:()=>new E(),createTextNode:t=>t,querySelectorAll:()=>Object.values(e),body:new E()};
+ globalThis.location={search:query,href:'http://localhost:8000/'+query};
+ globalThis.fetch=async path=>{
+  const f=path.split('/').pop();
+  return{ok:!missing.includes(f),json:async()=>{if(corrupt.includes(f))return {};const x=data(f);if(short&&f==='regions.json'&&x.regions[0].shops.length>3)x.regions[0].shops.pop();return x;}};
+ };
+ globalThis.cancelAnimationFrame=()=>{};globalThis.requestAnimationFrame=()=>1;globalThis.matchMedia=query=>({matches:query.includes('max-width')?!desktop:true});
+ if(preview){
+  globalThis.fetch=()=>{throw new Error('preview must not request network')};
+  const raw=readFileSync(new URL('../preview.html',import.meta.url),'utf8'),module=raw.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+  await import('data:text/javascript;base64,'+Buffer.from(module).toString('base64'));
+ }else await import('../web/app.mjs?test='+(index++));
+ return e;
+}
+test('UI displays variable pool; changes scope, source, region, map, unknown assumption and reset',async()=>{
+ const e=await setup(),r=data('regions.json').regions[0];
+ const expected=buildPool(r,data('locations.json'),data('comparisons.json')).shops.length;
+ assert.match(e['data-status'].textContent,/GenRank API v2/);
+ assert.equal(e.shops.children.length,expected);if(expected>r.shops.length)assert.match(e['group-summary'].textContent,/가상 선택 변화/);
+ e.pool.value='top';e.pool.events.change();assert.equal(e.shops.children.length,r.shops.length);assert.equal(e['group-results'].hidden,true);
+ e.pool.value='expanded';e.pool.events.change();assert.equal(e.shops.children.length,expected);
+ e.unknownRate.value=25;e.unknownRate.events.input();assert.match(e['unknownRate-val'].textContent,/25%/);
+ e.source.value=e.source.children.at(-1).value;e.source.events.change();assert.match(e['data-status'].textContent,/답변/);
+ e.region.value='seoul-gangnam';e.region.events.change();assert.match(e.observation.textContent,/강남/);
+ e.geometry.value='synthetic';e.geometry.events.change();assert.match(e['geo-legend'].textContent,/아님/);
+ assert.match(e.metrics.children[3].children[1].textContent,/가상 단위/);
+ e.reset.events.click();assert.equal(e.source.value,'all');assert.equal(e.unknownRate.value,0);assert.equal(e.pool.value,'expanded');
+});
+test('UI allows fewer than ten ranked stores',async()=>{
+ const e=await setup({short:true,query:'?pool=top'});
+ assert.equal(e.shops.children.length,Math.max(3,data('regions.json').regions[0].shops.length-1));
+});
+test('missing or malformed optional files fall back without disabling experiment',async()=>{
+ for(const config of [{missing:['locations.json']},{corrupt:['locations.json']},{missing:['comparisons.json']},{corrupt:['comparisons.json']}]){
+  const e=await setup(config);assert.match(e['data-status'].textContent,/로드 실패/);assert.ok(e.shops.children.length>=3);assert.equal(e.play.disabled,undefined);
+ }
+});
+test('missing required data disables laboratory and invalid share link reports fallback',async()=>{
+ let e=await setup({missing:['regions.json']});assert.equal(e.play.disabled,true);
+ e=await setup({query:'?region=unknown&source=unknown&week=2026-12-13'});assert.match(e['data-status'].textContent,/공유 지역 이용 불가/);assert.match(e['data-status'].textContent,/선택한 AI 출처 이용 불가/);assert.match(e['data-status'].textContent,/측정 주와 현재 데이터가 다릅니다/);
+});
+test('standalone review preview renders without any network access',async()=>{
+ const e=await setup({preview:true});
+ assert.match(e['data-status'].textContent,/GenRank API v2/);assert.ok(e.shops.children.length>=3);
+});
+test('shared conditions and report retain unknown measurement distinction',async()=>{
+ const e=await setup({query:'?pool=expanded&unknownRate=25'});
+ let copied='',blob;
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{clipboard:{writeText:async x=>{copied=x}}}});
+ const orig=URL.createObjectURL,revoke=URL.revokeObjectURL;
+ URL.createObjectURL=x=>{blob=x;return 'blob:mock'};URL.revokeObjectURL=()=>{};
+ try{
+  await e.share.events.click();const params=new URL(copied).searchParams;
+  assert.equal(params.get('pool'),'expanded');assert.equal(params.get('unknownRate'),'25');
+  await e.download.events.click();
+  const report=JSON.parse(await blob.text());
+  assert.equal(report.pool.unknownRateAssumption,25);
+  assert.equal(report.scenario.counts.reduce((a,b)=>a+b,0),report.options.n);
+  assert.ok(report.shopOrder.filter(s=>s.observation==='unverified').every(s=>s.observedMentions===null));
+ }finally{URL.createObjectURL=orig;URL.revokeObjectURL=revoke;}
+});
+
+test('mobile map tabs reuse the selected store, touch label and DPR backing canvas',async()=>{
+ const e=await setup({mobileWidth:326,dpr:3});
+ assert.equal(e.maps.attrs['data-view'],'b');
+ assert.equal(e['map-b'].width,978);assert.equal(e['map-b'].style.height,'350px');
+ const expected=e['map-shop'].children.length;
+ assert.ok(expected>=3);const shop=e['map-shop'].children.at(-1);e['map-shop'].value=shop.value;e['map-shop'].events.change();
+ const name=e['selected-name'].textContent,a=e['selected-a'].textContent,b=e['selected-b'].textContent;
+ assert.match(name,/·/);
+ e['view-b'].events.click();
+ assert.equal(e.maps.attrs['data-view'],'b');assert.equal(e['view-b'].attrs['aria-pressed'],'true');assert.equal(e['map-b'].width,978);
+ assert.equal(e['selected-name'].textContent,name);assert.equal(e['selected-a'].textContent,a);assert.equal(e['selected-b'].textContent,b);
+ e['view-a'].events.click();assert.equal(e.maps.attrs['data-view'],'a');
+ const region=data('regions.json').regions[0],base=selectRecommendationSource(buildPool(region,data('locations.json'),data('comparisons.json'))),result=experiment(base,DEFAULTS);
+ const layout=layoutMap(result.world.shops,326,350),target=layout.labels.find(l=>l.index===0);
+ assert.ok(target);e['map-a'].events.click({clientX:target.x,clientY:target.y});
+ assert.equal(e['map-shop'].value,result.world.shops[0].id);assert.equal(e['selected-a'].textContent,result.a.counts[0]+'명');
+ assert.equal(e['selected-b'].textContent,result.b.counts[0]+'명');
+ e.region.value='seoul-gangnam';e.region.events.change();assert.ok(e['map-shop'].children.some(x=>x.value===e['map-shop'].value));
+ e.pool.value='top';e.pool.events.change();assert.ok(e['map-shop'].children.some(x=>x.value===e['map-shop'].value));
+});
+
+test('desktop still renders both same-size maps and supports changing selected shop',async()=>{
+ const e=await setup({mobileWidth:480,dpr:2,desktop:true});
+ assert.equal(e['map-a'].width,960);assert.equal(e['map-b'].width,960);
+ assert.equal(e.maps.attrs['data-view'],'both');
+ e['view-b'].events.click();assert.equal(e.maps.attrs['data-view'],'b');
+ e['view-both'].events.click();assert.equal(e.maps.attrs['data-view'],'both');
+ const option=e['map-shop'].children.at(-1);e['map-shop'].value=option.value;e['map-shop'].events.change();
+ assert.equal(e['map-shop'].value,option.value);assert.match(e['selected-name'].textContent,/·/);
+});
+
+
+test('live B conditions update interpretation and policy comparison without a third map',async()=>{
+ const e=await setup({desktop:true,query:'?pool=expanded&explore=50'});
+ assert.equal(e['map-c'],undefined);
+ assert.equal(e['top-a'].children.length,3);assert.equal(e['top-b'].children.length,3);
+ assert.equal(e['policy-bars'].children.length,3);
+ assert.match(e['explore-help'].textContent,/50%/);
+ const baseline=e['metrics'].children[0].children[1].textContent;
+ e.explore.value=100;e.explore.events.input();
+ assert.match(e['explore-help'].textContent,/A와 선택 결과가 같아요/);
+ assert.equal(e.metrics.children[0].children[2].textContent,baseline);
+ assert.match(e['unknown-note'].textContent,/실제 관측값이 아닙니다/);
+ e.adoption.value=0;e.adoption.events.input();
+ assert.match(e['adoption-help'].textContent,/0명이/);
+ e.explore.value=0;e.explore.events.input();
+ assert.match(e['policy-insight'].textContent,/현재 B와 분산 미적용 결과가 같아요/);
 });

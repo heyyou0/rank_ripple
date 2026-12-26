@@ -41,4 +41,10 @@ class Locations(unittest.TestCase):
         item,review=self.evaluate(row(lat=37.6))
         self.assertEqual(review["status"],"ambiguous_or_coordinate_conflict")
         self.assertEqual(item,ITEM)
+    def test_repeated_coordinate_drift_rejected(self):
+        first,_=self.evaluate(row(lat=ITEM["lat"]+.00117,lon=ITEM["lon"]))
+        self.assertEqual(first["anchor_lat"],ITEM["lat"])
+        result,review=match({"locations":[first]},[(road_key(ADDR),row(lat=ITEM["lat"]+.00234,lon=ITEM["lon"]))],"2026-10-01","2026-12-27")
+        self.assertEqual(review[0]["status"],"ambiguous_or_coordinate_conflict")
+        self.assertEqual(result["locations"][0],first)
 if __name__=="__main__":unittest.main()

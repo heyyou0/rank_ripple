@@ -1,0 +1,54 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+import{buildPool,experiment,DEFAULTS,selectRecommendationSource}from'../web/sim.mjs';
+import{mapViewport,layoutMap,mapPoint,pickMapShop,renderFlowMap}from'../web/map.mjs';
+const data=n=>JSON.parse(fs.readFileSync(new URL('../web/data/'+n+'.json',import.meta.url)));
+const regions=data('regions'),locations=data('locations'),comparisons=data('comparisons');
+function assertLayout(l){
+ const {width,height,markers,labels}=l;
+ assert.equal(l.omitted,markers.length-labels.length);
+ assert.equal(new Set(labels.map(x=>x.index)).size,labels.length);
+ for(const [i,p]of labels.entries()){
+  assert.ok(p.x-p.w/2>=0&&p.x+p.w/2<=width&&p.y-p.h/2>=0&&p.y+p.h/2<=height,'label stays inside map');
+  assert.ok(labels.slice(0,i).every(q=>Math.abs(q.x-p.x)>=(q.w+p.w)/2||Math.abs(q.y-p.y)>=(q.h+p.h)/2),'labels never overlap');
+  assert.ok(markers.every(m=>Math.abs(m.x-p.x)>=p.w/2+5||Math.abs(m.y-p.y)>=p.h/2+5),'labels never cover actual marker');
+  assert.equal(pickMapShop(l,p.x,p.y),p.index,'label tap resolves the correct shop');
+ }
+}
+test('responsive layouts have stable, collision-free labels for two regions, two pools, both geometry modes and 12 viewports',()=>{
+ for(const r of regions.regions)for(const pool of ['top','expanded'])for(const geometry_mode of ['geo','synthetic']){
+  const {world}=experiment(selectRecommendationSource({...buildPool(r,locations,comparisons,pool),geometry_mode}),DEFAULTS);
+  for(const screen of [320,360,375,390,430,520,768,850,900,1000,1024,1280]){
+   const cssWidth=screen<=520?screen-34:screen<=850?screen-74:screen<=1000?screen-324:Math.floor((screen-334)/2);
+   const {width,height}=mapViewport(cssWidth,screen<=1000),l=layoutMap(world.shops,width,height);
+   assertLayout(l);
+   assert.deepEqual(l,layoutMap(world.shops,width,height));
+   for(const [i,m]of l.markers.entries())assert.deepEqual([m.x,m.y],mapPoint(l.frame,world.shops[i]));
+   // A later edition may have an even denser set; labels may be skipped, but
+   // omission is explicit and the dropdown still includes every shop.
+   assert.equal(l.markers.length,world.shops.length);
+  }
+ }
+});
+test('dense pathological coordinates: labels do not overlap, every marker remains available',()=>{
+ const shops=Array.from({length:20},()=>({x:.5,y:.5})),l=layoutMap(shops,180,230);
+ assertLayout(l);assert.equal(l.markers.length,20);
+ assert.equal(pickMapShop(l,-100,-100),null);
+});
+test('same projected marker/label coordinates across A/B, constant CSS font size and 300-agent drawing',()=>{
+ const r=selectRecommendationSource(buildPool(regions.regions[0],locations,comparisons));
+ const {world,a,b}=experiment(r,{...DEFAULTS,n:300,adoption:100});
+ const l=layoutMap(world.shops,326,350);
+ const getTrace=scenario=>{
+  const calls=[],props={};
+  const ctx=new Proxy({},{get:(_,k)=>(...args)=>calls.push([k,args,{...props}]),set:(_,k,v)=>{props[k]=v;return true}});
+  renderFlowMap(ctx,l,world,scenario,1,0);return calls;
+ };
+ const ta=getTrace(a),tb=getTrace(b);
+ const labels=t=>t.filter(x=>x[0]==='fillText'&&x[1][0].includes('·'));
+ const la=labels(ta),lb=labels(tb);
+ assert.deepEqual(la.map(x=>[x[1][1],x[1][2]]),lb.map(x=>[x[1][1],x[1][2]]));
+ assert.ok([...la,...lb].every(x=>x[2].font.includes('12px')));
+ assert.equal(la.length,l.labels.length);
+ assert.ok([...la,...lb].every(x=>x[1][0].endsWith('명')));
+ assert.ok([...la,...lb].some(x=>['#925e0b','#596979','#955636'].includes(x[2].strokeStyle)));
+});
