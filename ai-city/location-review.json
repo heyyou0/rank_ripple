@@ -1,0 +1,192 @@
+{
+  "source": "https://www.data.go.kr/data/15083033/fileData.do",
+  "batch": "2026-09-30",
+  "input_sha256": "5fda9fecf73fd9f73a4e507ef34aeaf42e3613cb8a18cc498371b7be924c4723",
+  "matches": 19,
+  "entity_matches": 16,
+  "building_matches": 3,
+  "total": 20,
+  "applied": true,
+  "review": [
+    {
+      "shop_id": "9aa11f2c-e847-4978-afe4-29caa3cf8650",
+      "name": "Daelim Changgo (대림창고)",
+      "address": "서울 성동구 성수이로 78",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 1,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "294ce034-8b14-44e8-a002-3ace4b88fbec",
+      "name": "어니언 성수",
+      "address": "서울 성동구 아차산로9길 8",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 1,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "22f281b6-d271-49c6-8e26-ca9032f4cffc",
+      "name": "브루크 성수",
+      "address": "서울 성동구 뚝섬로15길 29-1",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 5,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "7f8163eb-42c4-40ce-a881-bed8b23d015b",
+      "name": "베통 성수 플래그십",
+      "address": "서울 성동구 연무장7가길 8",
+      "status": "no_address_match",
+      "name_candidate_count": 0,
+      "address_candidate_count": 0,
+      "retained_source": "place_web"
+    },
+    {
+      "shop_id": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
+      "name": "아쿠아산타",
+      "address": "서울 성동구 연무장길 81",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 12,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "7d555fbc-2523-42e7-a161-718942b17a41",
+      "name": "LOOOP 루프 베이커리 카페",
+      "address": "서울 성동구 연무장5길 9-13",
+      "status": "address_only_building",
+      "name_candidate_count": 0,
+      "address_candidate_count": 3,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "993bc6af-83f3-4dcc-af0d-ffa13ea3d2f4",
+      "name": "삼옥",
+      "address": "서울 성동구 아차산로7길 17-1",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 3,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "f6c5c929-d04a-466e-ac72-410777921070",
+      "name": "와이덴 성수",
+      "address": "서울 성동구 성수일로12길 34",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 4,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "a1d7a63a-38be-4d04-9bae-337a9cdb242e",
+      "name": "하이라인 (Highline)",
+      "address": "서울 성동구 성덕정9길 10",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 4,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "b4864416-f831-485f-b715-e9394f8aa5c3",
+      "name": "LCDC Seoul",
+      "address": "서울 성동구 연무장17길 10",
+      "status": "address_only_building",
+      "name_candidate_count": 0,
+      "address_candidate_count": 8,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "c78cffef-ce7d-4dd2-a95e-983485d62ee3",
+      "name": "어퍼앤언더",
+      "address": "서울 강남구 강남대로102길 28",
+      "status": "address_only_building",
+      "name_candidate_count": 0,
+      "address_candidate_count": 1,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "11cab920-ee97-4ca9-8182-badea95e5ecb",
+      "name": "셀렉티드닉스",
+      "address": "서울 강남구 테헤란로4길 37",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 3,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "d439fd3c-5f6d-46bb-9d23-d50fd3cacd36",
+      "name": "썸띵어바웃커피",
+      "address": "서울 강남구 강남대로102길 30",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 1,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "6bc5a618-20ab-4244-b168-bc3e4f5c39c3",
+      "name": "퍼스트커피랩",
+      "address": "서울 강남구 봉은사로6길 39",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 2,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "64d35328-3350-4020-8f90-8e02c67de96d",
+      "name": "베이커스트 브라운",
+      "address": "서울 강남구 강남대로102길 21",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 1,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "b3b24e67-cc8b-48c8-9c90-5486298f045d",
+      "name": "알베르",
+      "address": "서울 강남구 강남대로102길 34",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 1,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "e0975714-8aac-41cf-a2a1-1093692a5210",
+      "name": "가배도 신논현",
+      "address": "서울 강남구 강남대로110길 13",
+      "status": "same_name_address_shared_point",
+      "name_candidate_count": 2,
+      "address_candidate_count": 5,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "9af8b1af-7e6a-4dab-bfe0-0619875f2fd5",
+      "name": "에이비카페 At Bali 강남역",
+      "address": "서울 강남구 강남대로102길 32",
+      "status": "same_name_address_shared_point",
+      "name_candidate_count": 2,
+      "address_candidate_count": 4,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "40cddba0-f09c-48f2-aa00-c866b14fb1ff",
+      "name": "카페 정월",
+      "address": "서울 강남구 강남대로102길 46",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 1,
+      "retained_source": "public_csv"
+    },
+    {
+      "shop_id": "69a552d0-790e-418d-8470-1072fa891f21",
+      "name": "까치화방 카페 강남점",
+      "address": "서울 강남구 봉은사로4길 23",
+      "status": "exact_name_address",
+      "name_candidate_count": 1,
+      "address_candidate_count": 6,
+      "retained_source": "public_csv"
+    }
+  ]
+}

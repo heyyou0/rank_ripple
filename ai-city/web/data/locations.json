@@ -1,0 +1,484 @@
+{
+  "schema": 1,
+  "notes": "GenRank 매장 ID와 공개 주소·좌표 매칭. 소상공인시장진흥공단 제공 202609 서울 CSV 원본에서 16곳 상호·주소 일치, 3곳 동일 건물 주소만 확인. 베통 1곳은 CSV 미등재로 공개 웹 좌표를 유지. 모든 위치는 매장/건물 근사값.",
+  "locations": [
+    {
+      "shop_id": "9aa11f2c-e847-4978-afe4-29caa3cf8650",
+      "region_id": "seoul-seongdong",
+      "name": "Daelim Changgo (대림창고)",
+      "aliases": [
+        "대림창고",
+        "성수동대림창고갤러리",
+        "대림창고갤러리",
+        "Daelim Changgo"
+      ],
+      "address": "서울 성동구 성수이로 78",
+      "lat": 37.54164,
+      "lon": 127.05664,
+      "address_url": "https://korean.visitseoul.net/restaurants/daelimchanggo/KOPf8jiyc",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "성수동대림창고갤러리",
+      "source_record_ids": [
+        "MA010120220812594063"
+      ]
+    },
+    {
+      "shop_id": "294ce034-8b14-44e8-a002-3ace4b88fbec",
+      "region_id": "seoul-seongdong",
+      "name": "어니언 성수",
+      "aliases": [
+        "어니언",
+        "어니언성수",
+        "어니언성수점",
+        "카페어니언",
+        "Cafe Onion",
+        "어니언컴퍼니",
+        "어니언컴퍼니성수점"
+      ],
+      "address": "서울 성동구 아차산로9길 8",
+      "lat": 37.54473,
+      "lon": 127.05812,
+      "address_url": "https://www.diningcode.com/profile.php?rid=gwMOA9twBJDG",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "어니언컴퍼니",
+      "source_record_ids": [
+        "MA0101202502A0074235"
+      ]
+    },
+    {
+      "shop_id": "22f281b6-d271-49c6-8e26-ca9032f4cffc",
+      "region_id": "seoul-seongdong",
+      "name": "브루크 성수",
+      "aliases": [
+        "브루크",
+        "브루크성수",
+        "BREWC"
+      ],
+      "address": "서울 성동구 뚝섬로15길 29-1",
+      "lat": 37.53921,
+      "lon": 127.06185,
+      "address_url": "https://www.diningcode.com/profile.php?rid=EP5163KKaXvW",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "브루크",
+      "source_record_ids": [
+        "MA0101202406A0196479"
+      ]
+    },
+    {
+      "shop_id": "7f8163eb-42c4-40ce-a881-bed8b23d015b",
+      "region_id": "seoul-seongdong",
+      "name": "베통 성수 플래그십",
+      "aliases": [
+        "베통",
+        "베통성수",
+        "베통성수플래그십",
+        "BETON"
+      ],
+      "address": "서울 성동구 연무장7가길 8",
+      "lat": 37.54294,
+      "lon": 127.05522,
+      "address_url": "https://www.diningcode.com/profile.php?rid=aPIjQptglPVI",
+      "coordinate_url": "https://daejeon.ferrorium.com/p/cafe/365858525",
+      "source_type": "place_web",
+      "checked_on": "2026-12-26"
+    },
+    {
+      "shop_id": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
+      "region_id": "seoul-seongdong",
+      "name": "아쿠아산타",
+      "aliases": [
+        "아쿠아산타",
+        "아쿠아산타성수",
+        "아쿠아산타성수카페"
+      ],
+      "address": "서울 성동구 연무장길 81",
+      "lat": 37.5417,
+      "lon": 127.05825,
+      "address_url": "https://www.diningcode.com/profile.php?rid=qXFHJFud3jxK",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "아쿠아산타성수카페",
+      "source_record_ids": [
+        "MA010120220813396182"
+      ]
+    },
+    {
+      "shop_id": "7d555fbc-2523-42e7-a161-718942b17a41",
+      "region_id": "seoul-seongdong",
+      "name": "LOOOP 루프 베이커리 카페",
+      "aliases": [
+        "루프",
+        "LOOOP",
+        "루프베이커리카페"
+      ],
+      "address": "서울 성동구 연무장5길 9-13",
+      "lat": 37.54418,
+      "lon": 127.05211,
+      "address_url": "https://superchart.com/ko/stores/looop/",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "address_only_building",
+      "source_record_count": 3,
+      "source_batch": "2026-09-30"
+    },
+    {
+      "shop_id": "993bc6af-83f3-4dcc-af0d-ffa13ea3d2f4",
+      "region_id": "seoul-seongdong",
+      "name": "삼옥",
+      "aliases": [
+        "삼옥",
+        "Sam-Ok"
+      ],
+      "address": "서울 성동구 아차산로7길 17-1",
+      "lat": 37.54673,
+      "lon": 127.05467,
+      "address_url": "https://www.diningcode.com/profile.php?rid=sLAyfL1BwAnc",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "삼옥",
+      "source_record_ids": [
+        "MA0101202301A0100200"
+      ]
+    },
+    {
+      "shop_id": "f6c5c929-d04a-466e-ac72-410777921070",
+      "region_id": "seoul-seongdong",
+      "name": "와이덴 성수",
+      "aliases": [
+        "와이덴",
+        "와이덴성수",
+        "WHYDEN",
+        "whyden coffee"
+      ],
+      "address": "서울 성동구 성수일로12길 34",
+      "lat": 37.54755,
+      "lon": 127.05445,
+      "address_url": "https://www.diningcode.com/profile.php?rid=FpjAYWQPxuE9",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "와이덴",
+      "source_record_ids": [
+        "MA0101202305A0128635"
+      ]
+    },
+    {
+      "shop_id": "a1d7a63a-38be-4d04-9bae-337a9cdb242e",
+      "region_id": "seoul-seongdong",
+      "name": "하이라인 (Highline)",
+      "aliases": [
+        "하이라인",
+        "하이라인성수카페",
+        "Highline"
+      ],
+      "address": "서울 성동구 성덕정9길 10",
+      "lat": 37.53906,
+      "lon": 127.04994,
+      "address_url": "https://www.diningcode.com/profile.php?rid=DUitnJy4kUKX",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "하이라인",
+      "source_record_ids": [
+        "MA0101202409A0025796"
+      ]
+    },
+    {
+      "shop_id": "b4864416-f831-485f-b715-e9394f8aa5c3",
+      "region_id": "seoul-seongdong",
+      "name": "LCDC Seoul",
+      "aliases": [
+        "LCDC SEOUL",
+        "LCDC",
+        "엘씨디씨서울",
+        "카페이페메라",
+        "이페메라",
+        "카페이페메라X비스퀴테리엠오"
+      ],
+      "address": "서울 성동구 연무장17길 10",
+      "lat": 37.54173,
+      "lon": 127.06156,
+      "address_url": "https://www.lcdc-seoul.com/lcdc/contact.html",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "address_only_building",
+      "source_record_count": 8,
+      "source_batch": "2026-09-30"
+    },
+    {
+      "shop_id": "c78cffef-ce7d-4dd2-a95e-983485d62ee3",
+      "region_id": "seoul-gangnam",
+      "name": "어퍼앤언더",
+      "aliases": [
+        "어퍼앤언더",
+        "UPPER AND UNDER",
+        "어퍼앤언더강남점"
+      ],
+      "address": "서울 강남구 강남대로102길 28",
+      "lat": 37.50273,
+      "lon": 127.02772,
+      "address_url": "https://korean.visitseoul.net/area/UPPER-AND-UNDER/KOP6kb3mg",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "address_only_building",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30"
+    },
+    {
+      "shop_id": "11cab920-ee97-4ca9-8182-badea95e5ecb",
+      "region_id": "seoul-gangnam",
+      "name": "셀렉티드닉스",
+      "aliases": [
+        "셀렉티드닉스",
+        "SELECTED NICKS"
+      ],
+      "address": "서울 강남구 테헤란로4길 37",
+      "lat": 37.49619,
+      "lon": 127.03091,
+      "address_url": "https://korean.visitseoul.net/restaurants/SelectedNicks/KOPbnh01r",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "셀렉티드닉스",
+      "source_record_ids": [
+        "MA0101202406A0556458"
+      ]
+    },
+    {
+      "shop_id": "d439fd3c-5f6d-46bb-9d23-d50fd3cacd36",
+      "region_id": "seoul-gangnam",
+      "name": "썸띵어바웃커피",
+      "aliases": [
+        "썸띵어바웃커피",
+        "썸띵어바웃커피강남점",
+        "Something About Coffee"
+      ],
+      "address": "서울 강남구 강남대로102길 30",
+      "lat": 37.50283,
+      "lon": 127.02781,
+      "address_url": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=34114",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "썸띵어바웃커피",
+      "source_record_ids": [
+        "MA010120220808368663"
+      ]
+    },
+    {
+      "shop_id": "6bc5a618-20ab-4244-b168-bc3e4f5c39c3",
+      "region_id": "seoul-gangnam",
+      "name": "퍼스트커피랩",
+      "aliases": [
+        "퍼스트커피랩",
+        "퍼스트커피랩강남점",
+        "FIRST COFFEE LAB"
+      ],
+      "address": "서울 강남구 봉은사로6길 39",
+      "lat": 37.50268,
+      "lon": 127.02795,
+      "address_url": "https://www.diningcode.com/profile.php?rid=aTiOcIGsNBmb",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "퍼스트커피랩",
+      "source_record_ids": [
+        "MA0101202309A0081427"
+      ]
+    },
+    {
+      "shop_id": "64d35328-3350-4020-8f90-8e02c67de96d",
+      "region_id": "seoul-gangnam",
+      "name": "베이커스트 브라운",
+      "aliases": [
+        "베이커스트브라운",
+        "BAKEST BROWN"
+      ],
+      "address": "서울 강남구 강남대로102길 21",
+      "lat": 37.5025,
+      "lon": 127.02722,
+      "address_url": "https://www.diningcode.com/profile.php?rid=TzhZwyGzQrrh",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "베이커스트브라운",
+      "source_record_ids": [
+        "MA0101202301A0057082"
+      ]
+    },
+    {
+      "shop_id": "b3b24e67-cc8b-48c8-9c90-5486298f045d",
+      "region_id": "seoul-gangnam",
+      "name": "알베르",
+      "aliases": [
+        "알베르",
+        "ALVER"
+      ],
+      "address": "서울 강남구 강남대로102길 34",
+      "lat": 37.50305,
+      "lon": 127.0281,
+      "address_url": "https://www.diningcode.com/profile.php?rid=tQjzQKd3R2jR",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "알베르",
+      "source_record_ids": [
+        "MA010120220806835658"
+      ]
+    },
+    {
+      "shop_id": "e0975714-8aac-41cf-a2a1-1093692a5210",
+      "region_id": "seoul-gangnam",
+      "name": "가배도 신논현",
+      "aliases": [
+        "가배도",
+        "가배도신논현",
+        "가배도신논현점",
+        "주식회사가배도"
+      ],
+      "address": "서울 강남구 강남대로110길 13",
+      "lat": 37.50403,
+      "lon": 127.02593,
+      "address_url": "https://www.diningcode.com/profile.php?rid=gv9ZUFzmqBGy",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "same_name_address_shared_point",
+      "source_record_count": 2,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "가배도",
+      "source_record_ids": [
+        "MA010120220803689944",
+        "MA0106202201A0546451"
+      ]
+    },
+    {
+      "shop_id": "9af8b1af-7e6a-4dab-bfe0-0619875f2fd5",
+      "region_id": "seoul-gangnam",
+      "name": "에이비카페 At Bali 강남역",
+      "aliases": [
+        "에이비카페",
+        "에이비카페강남1호점",
+        "에이비카페AtBali",
+        "ABCAFE",
+        "AB CAFE AT BALI"
+      ],
+      "address": "서울 강남구 강남대로102길 32",
+      "lat": 37.50291,
+      "lon": 127.02793,
+      "address_url": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=215363",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "same_name_address_shared_point",
+      "source_record_count": 2,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "에이비카페",
+      "source_record_ids": [
+        "MA010120220811630916",
+        "MA010120220806905770"
+      ]
+    },
+    {
+      "shop_id": "40cddba0-f09c-48f2-aa00-c866b14fb1ff",
+      "region_id": "seoul-gangnam",
+      "name": "카페 정월",
+      "aliases": [
+        "정월",
+        "카페정월"
+      ],
+      "address": "서울 강남구 강남대로102길 46",
+      "lat": 37.50366,
+      "lon": 127.02864,
+      "address_url": "https://www.diningcode.com/profile.php?rid=mjZZNUQbCDHo",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "정월",
+      "source_record_ids": [
+        "MA010120220803248689"
+      ]
+    },
+    {
+      "shop_id": "69a552d0-790e-418d-8470-1072fa891f21",
+      "region_id": "seoul-gangnam",
+      "name": "까치화방 카페 강남점",
+      "aliases": [
+        "까치화방",
+        "까치화방강남점",
+        "까치화방강남역점"
+      ],
+      "address": "서울 강남구 봉은사로4길 23",
+      "lat": 37.5033,
+      "lon": 127.02671,
+      "address_url": "https://www.diningcode.com/profile.php?rid=z4qkmV1SQKgB",
+      "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+      "source_type": "public_csv",
+      "checked_on": "2026-12-26",
+      "match_method": "exact_name_address",
+      "source_record_count": 1,
+      "source_batch": "2026-09-30",
+      "matched_business_name": "까치화방",
+      "source_record_ids": [
+        "MA0106202201A1036158"
+      ]
+    }
+  ],
+  "public_data": {
+    "source_url": "https://www.data.go.kr/data/15083033/fileData.do",
+    "batch": "2026-09-30",
+    "input_sha256": "5fda9fecf73fd9f73a4e507ef34aeaf42e3613cb8a18cc498371b7be924c4723",
+    "entity_matches": 16,
+    "building_matches": 3
+  }
+}

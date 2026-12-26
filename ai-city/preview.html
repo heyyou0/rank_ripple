@@ -10,6 +10,8 @@
 .sensitivity{border-bottom:1px solid var(--line);padding:14px 4px;color:var(--ink);font-size:13px}.sensitivity strong{font-size:13px}.sensitivity p{margin-top:5px}
 
 .model-link{font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;background:transparent;border:0;padding:4px 0;}.model-link[aria-pressed="true"]{font-weight:800;text-decoration:none;color:#246b51;}.model-link:focus-visible{outline:2px solid #246b51;outline-offset:3px;}
+
+.address-meta{font-size:11px;color:var(--muted);font-weight:400;margin:4px 0 0 32px;line-height:1.55}.address-meta a{color:var(--muted);text-underline-offset:2px}.controls select{min-width:0}.map-caption{min-height:42px}
 </style>
 <script type="module">
 // A paired Monte Carlo experiment, not a forecast. No network / DOM dependence.
@@ -52,30 +54,73 @@ export function compareRecommendationSources(region,o){
     return {...source,mentions:e.observedTotal,top3:e.b.metrics.top3,delta:e.b.metrics.top3-e.a.metrics.top3,hhi:e.b.metrics.hhi};
   });
 }
-// Positions are deliberately synthetic: same simple layout for every region.
+// Attach the independently sourced map positions by stable GenRank ID, region and name.
+const normName=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const geoSources=new Set(['place_web','building_web','complex_web','public_data_mirror','public_csv']);
+export function validLocation(loc){
+ return !!loc&&typeof loc.shop_id==='string'&&typeof loc.name==='string'&&typeof loc.address==='string'&&loc.address.length>0
+   &&Number.isFinite(loc.lat)&&loc.lat>37.4&&loc.lat<37.7&&Number.isFinite(loc.lon)&&loc.lon>126.8&&loc.lon<127.2
+   &&geoSources.has(loc.source_type)
+   && (loc.source_type!=='public_csv'||['exact_name_address','same_name_address_shared_point','address_only_building'].includes(loc.match_method))
+   &&[loc.address_url,loc.coordinate_url].every(u=>typeof u==='string'&&u.startsWith('https://'));
+}
+export function attachLocations(region,catalog){
+ validateRegion(region);
+ if(catalog?.schema!==1||!Array.isArray(catalog.locations))throw new Error('위치 자료 형식 오류');
+ const seen=new Set(),byId=new Map();
+ for(const loc of catalog.locations){
+  if(!validLocation(loc)||seen.has(loc.shop_id))throw new Error('위치 좌표 또는 중복 검증 실패');
+  seen.add(loc.shop_id);byId.set(loc.shop_id,loc);
+ }
+ const shops=region.shops.map(s=>{
+  const loc=byId.get(s.id);
+  if(loc?.region_id!==region.id||normName(loc.name)!==normName(s.name))return {...s};
+  return {...s,location:loc};
+ });
+ const matched=shops.filter(s=>s.location).length;
+ return {...region,shops,geoMatched:matched,geometry_mode:matched===shops.length?'geo':'synthetic'};
+}
+// Locally projected geographic positions; x/y share a common scale in meters.
+export function spatialLayout(region){
+ const useGeo=region.geometry_mode==='geo'&&region.shops.every(s=>validLocation(s.location));
+ if(!useGeo)return {mode:'synthetic',positions:region.shops.map((_,i)=>slots[i]),spanMeters:null};
+ const locs=region.shops.map(s=>s.location),n=locs.length;
+ const lat0=locs.reduce((s,l)=>s+l.lat,0)/n,lon0=locs.reduce((s,l)=>s+l.lon,0)/n;
+ const cos=Math.cos(lat0*Math.PI/180), R=111195;
+ const xy=locs.map(l=>[(l.lon-lon0)*R*cos,(lat0-l.lat)*R]);
+ const minX=Math.min(...xy.map(p=>p[0])),maxX=Math.max(...xy.map(p=>p[0]));
+ const minY=Math.min(...xy.map(p=>p[1])),maxY=Math.max(...xy.map(p=>p[1]));
+ const span=Math.max(maxX-minX,maxY-minY,200)*1.28;
+ const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+ return {mode:'geo',spanMeters:span,centerLat:lat0,centerLon:lon0,positions:xy.map(([x,y])=>[.5+(x-cx)/span,.5+(y-cy)/span])};
+}
+// Synthetic layout remains an explicit fallback. No real and fabricated points are mixed.
 const slots=[[.20,.23],[.40,.23],[.60,.23],[.80,.23],[.20,.50],[.40,.50],[.60,.50],[.80,.50],[.35,.77],[.65,.77]];
 export function setup(region,options) {
   validateRegion(region); const o=normalizeOptions(options), r=rng(o.seed);
-  const s=region.shops.map((shop,i)=>({...shop,x:slots[i][0],y:slots[i][1],capacity:o.capacity,recommendationSignal:shop.mentions*(region.reference_trials??region.trials)/region.trials}));
+  const geometry=spatialLayout(region);
+  const s=region.shops.map((shop,i)=>({...shop,x:geometry.positions[i][0],y:geometry.positions[i][1],capacity:o.capacity,recommendationSignal:shop.mentions*(region.reference_trials??region.trials)/region.trials}));
   const agents=Array.from({length:o.n},(_,i)=>({id:i,x:.05+.90*r(),y:.06+.87*r(),threshold:r(),choice:r(),taste:r(),distanceSensitivity:.8+1.4*r(), preferences:s.map(()=>r())}));
-  return {shops:s,agents,options:o};
+  return {shops:s,agents,options:o,geometry};
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function softmax(values){const max=Math.max(...values);const v=values.map(x=>Math.exp(x-max)),sum=v.reduce((a,b)=>a+b,0);return v.map(x=>x/sum);}
 function sample(p,u){let sum=0;for(let j=0;j<p.length;j++){sum+=p[j];if(u<sum)return j;}return p.length-1;}
 export function run(world,adoption,explore) {
-  const {shops,agents,options:o}=world;
+  const {shops,agents,options:o,geometry}=world;
+  // For the geographic mode use kilometer-scale physical straight-line distances.
+  const distance=(a,b)=>dist(a,b)*(geometry.mode==='geo'?geometry.spanMeters/1000:1);
   const counts=shops.map(()=>0);let totalDistance=0,aiCount=0;
   const choices=agents.map(a=>{
     const usesAI=a.threshold<adoption/100;
     if(usesAI)aiCount++;
-    const raw=shops.map((s,j)=>-3*a.distanceSensitivity*dist(a,s)+1.5*(a.preferences[j]-.5));
+    const raw=shops.map((s,j)=>-3*a.distanceSensitivity*distance(a,s)+1.5*(a.preferences[j]-.5));
     const organic=softmax(raw);
     // The AI-aware distribution weights original local preference by log mentions.
     // Add-one smoothing avoids zero likelihood. This is a hypothetical behavioral coefficient.
     const guided=softmax(raw.map((v,j)=>v+o.strength*Math.log(1+shops[j].recommendationSignal)));
     const p=usesAI?guided.map((g,j)=>(1-explore/100)*g+explore/100*organic[j]):organic;
-    const j=sample(p,a.choice);counts[j]++;totalDistance+=dist(a,shops[j]);
+    const j=sample(p,a.choice);counts[j]++;totalDistance+=distance(a,shops[j]);
     return {id:a.id,x:a.x,y:a.y,shop:j,usesAI};
   });
   const N=agents.length,sorted=[...counts].sort((a,b)=>b-a),shares=counts.map(c=>c/N);
@@ -109,19 +154,20 @@ export function sensitivity(region,o,repetitions=20){
 const $=id=>document.getElementById(id);
 const controls=['adoption','explore','n','strength','capacity','seed'];
 const params=new URLSearchParams(location.search);
-let regions=[], baseRegion, region, sourceId=params.get('source')||'all', options=normalizeOptions(Object.fromEntries(controls.filter(k=>params.has(k)).map(k=>[k,params.get(k)]))), result, frame=0;
+let regions=[], baseRegion, region, sourceId=params.get('source')||'all', geometryMode=params.get('geometry')==='synthetic'?'synthetic':'geo', options=normalizeOptions(Object.fromEntries(controls.filter(k=>params.has(k)).map(k=>[k,params.get(k)]))), result, frame=0;
 const percent=x=>(100*x).toFixed(1)+'%';
 const signed=(n,unit='')=>(n>0?'+':'')+n.toFixed(1)+unit;
 const round=n=>Math.round(n);
 function setControls(){for(const k of controls)$(k).value=options[k];}
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
+const distanceText=v=>result.world.geometry.mode==='geo'?Math.round(v*1000)+'m':v.toFixed(2)+' (가상 단위)';
 function renderMetrics(){
  const {a,b}=result;
  const rows=[
   ['상위 3곳 선택 비중',percent(a.metrics.top3),percent(b.metrics.top3)],
   ['가상 선택 집중도 (HHI)',round(a.metrics.hhi).toLocaleString('ko-KR'),round(b.metrics.hhi).toLocaleString('ko-KR')],
   ['가상 수용 기준 초과',a.metrics.excess+'명',b.metrics.excess+'명'],
-  ['평균 직선거리 (가상 단위)',a.metrics.meanDistance.toFixed(2),b.metrics.meanDistance.toFixed(2)],
+  ['평균 직선거리',distanceText(a.metrics.meanDistance),distanceText(b.metrics.meanDistance)],
   ['AI 추천 이용자',a.aiCount+'명',b.aiCount+'명']
  ];
  $('metrics').replaceChildren(...rows.map(row=>{const tr=node('tr');row.forEach((x,i)=>{const td=node(i===0?'th':'td',x);if(i===0)td.scope='row';tr.append(td)});return tr;}));
@@ -137,7 +183,16 @@ function renderShops(){
  const {world,a,b}=result;
  const trList=world.shops.map((s,i)=>{
   const tr=node('tr'), name=node('td',undefined,'shop-name');
-  name.append(node('span',String(i+1).padStart(2,'0'),'shop-id'),document.createTextNode(s.name));tr.append(name);
+  name.append(node('span',String(i+1).padStart(2,'0'),'shop-id'),document.createTextNode(s.name));
+  if(s.location){
+   const meta=node('div',undefined,'address-meta');
+   const adr=node('a',s.location.address);adr.href='https://www.openstreetmap.org/?mlat='+s.location.lat+'&mlon='+s.location.lon+'#map=18/'+s.location.lat+'/'+s.location.lon;adr.target='_blank';adr.rel='noopener noreferrer';
+   const src=node('a','주소 근거');src.href=s.location.address_url;src.target='_blank';src.rel='noopener noreferrer';
+   const sourceLabel=s.location.source_type!=='public_csv'?'웹 공개 좌표':s.location.match_method==='address_only_building'?'공공 CSV · 건물 주소':s.location.match_method==='same_name_address_shared_point'?'공공 CSV · 동일명 복수기록':'공공 CSV · 상호·주소 일치';
+   const coord=node('a',sourceLabel);coord.href=s.location.coordinate_url;coord.target='_blank';coord.rel='noopener noreferrer';
+   meta.append(adr,document.createTextNode(' · '),src,document.createTextNode(' · '),coord);name.append(meta);
+  }
+  tr.append(name);
   tr.append(node('td',s.mentions+'/'+region.trials));
   for(const v of [a,b]){
    const td=node('td',v.counts[i]+'명','barcell'),bar=node('span',undefined,'mini-bar'+(v===b?' b':'')),fill=node('i');
@@ -154,37 +209,75 @@ function renderSource(){
  $('source-link').href=region.source_url;$('question-link').href=region.question_url;
  const api=region.source_type==='genrank_api_v2';
  const mismatch=params.has('week')&&params.get('week')!==region.week;
- $('data-status').textContent=(api?'GenRank API v2 저장 집계':'공개 웹 스냅샷 · API 호출 미검증')+' / '+region.from_week+'~'+region.week+' · '+region.recommendation_source.name+' '+region.trials+'개 답변 · '+baseRegion.selection+' · 실제 매장 위치·수용량·소비자 행동 아님'+(mismatch?' · 공유 당시 측정 주와 현재 데이터가 다릅니다.':'');
+ $('data-status').textContent=(api?'GenRank API v2 저장 집계':'공개 웹 스냅샷 · API 호출 미검증')+' / '+region.from_week+'~'+region.week+' · '+region.recommendation_source.name+' '+region.trials+'개 답변 · '+baseRegion.selection+' · '+(region.geometry_mode==='geo'?'공개 자료 위치 '+region.geoMatched+'/'+region.shops.length+'곳 · 소비자·수용량 가정':'가상 배치 · 소비자·수용량 가정')+(mismatch?' · 공유 당시 측정 주와 현재 데이터가 다릅니다.':'');
+}
+function renderGeographicGrid(ctx,W,H,geometry){
+ const size=Math.min(W,H)-32, ox=(W-size)/2,oy=(H-size)/2;
+ const step=geometry.spanMeters>1200?250:100, scale=size/geometry.spanMeters;
+ ctx.fillStyle='#f8f5eb';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#d7d8c9';ctx.lineWidth=1;
+ for(let p=0;p<size;p+=step*scale){
+  ctx.beginPath();ctx.moveTo(ox+p,oy);ctx.lineTo(ox+p,oy+size);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ox,oy+p);ctx.lineTo(ox+size,oy+p);ctx.stroke();
+ }
+ ctx.strokeStyle='#b5b8a7';ctx.strokeRect(ox,oy,size,size);
+ ctx.fillStyle='#20382d';ctx.font='bold 12px system-ui';ctx.textAlign='left';ctx.fillText('↑ N',12,20);
+ const bar=step*scale;ctx.lineWidth=2;ctx.strokeStyle='#20382d';ctx.beginPath();ctx.moveTo(12,H-13);ctx.lineTo(12+bar,H-13);ctx.stroke();
+ ctx.fillText(step+'m',12,H-19);
+ return p=>[ox+p.x*size,oy+p.y*size];
 }
 function renderCanvas(canvas,scenario,progress=1){
- const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height,{shops}=result.world;
+ const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height,{shops,geometry}=result.world;
+ const geo=geometry.mode==='geo';
  ctx.clearRect(0,0,W,H);ctx.fillStyle='#eae5d2';ctx.fillRect(0,0,W,H);
- // Editorial map layout; positions are NOT geographical coordinates.
+ let point;
+ if(geo)point=renderGeographicGrid(ctx,W,H,geometry);
+ else{
+ // Editorial map layout; only the fallback uses a fictitious street grid.
+ point=p=>[p.x*W,p.y*H];
  ctx.fillStyle='#dfdac5';
  for(let ix=0;ix<5;ix++)for(let iy=0;iy<4;iy++){const x=ix*104+7,y=iy*97.5+6;ctx.fillRect(x,y,90,85);}
  ctx.strokeStyle='#faf8ec';ctx.lineWidth=13;
  for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(i*104,0);ctx.lineTo(i*104,H);ctx.stroke();}
  for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,i*97.5);ctx.lineTo(W,i*97.5);ctx.stroke();}
+ }
  // Persistently show the destination badge and assumed threshold exceedance.
  for(let j=0;j<shops.length;j++){
-  const s=shops[j],x=s.x*W,y=s.y*H,n=scenario.counts[j],r=15+Math.sqrt(n)*2.0;
+  const s=shops[j],[x,y]=point(s),n=scenario.counts[j],r=(geo?7:15)+Math.sqrt(n)*(geo?1.6:2.0);
   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=n>s.capacity?'#e2a48270':'#a8c3a875';ctx.fill();
   if(n>s.capacity){ctx.strokeStyle='#b84b29';ctx.lineWidth=1.8;ctx.stroke();}
  }
  const ordinal=shops.map(()=>0);
  for(const a of scenario.choices){
   const s=shops[a.shop],j=ordinal[a.shop]++,n=scenario.counts[a.shop],theta=j*2.399963, radius=10+Math.sqrt(j+1)*4.2;
-  const tx=s.x*W+Math.sin(theta)*radius,ty=s.y*H+Math.cos(theta)*radius;
+  const [sx,sy]=point(s),[ax,ay]=point(a);
+  const tx=sx+Math.sin(theta)*radius,ty=sy+Math.cos(theta)*radius;
   const phase=Math.max(0,Math.min(1,(progress-(a.id%14)*.012)/.83));const smooth=phase*phase*(3-2*phase);
-  const x=a.x*W+(tx-a.x*W)*smooth,y=a.y*H+(ty-a.y*H)*smooth;
+  const x=ax+(tx-ax)*smooth,y=ay+(ty-ay)*smooth;
   ctx.beginPath();ctx.arc(x,y,n>70?2:3,0,Math.PI*2);ctx.fillStyle=a.usesAI?'#b84b29':'#246b51';ctx.fill();
  }
+ const labels=[],markers=shops.map(point);
  for(let j=0;j<shops.length;j++){
-  const s=shops[j],x=s.x*W,y=s.y*H,n=scenario.counts[j];
-  ctx.fillStyle='#fdfbf4';ctx.strokeStyle='#20382d';ctx.lineWidth=1.5;ctx.fillRect(x-17,y-12,34,24);ctx.strokeRect(x-17,y-12,34,24);
-  ctx.fillStyle='#20382d';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(String(j+1).padStart(2,'0'),x,y+4);
-  ctx.font='bold 13px system-ui';ctx.fillStyle=n>s.capacity?'#a43920':'#20382d';
-  ctx.fillText(Math.round(n*progress)+'명',x,y+26);
+  const s=shops[j],[x,y]=markers[j],n=scenario.counts[j];
+  let lx=x,ly=y;
+  if(geo){
+   ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fillStyle='#20382d';ctx.fill();
+   const candidates=[];
+   for(const r of [18,32,48,68,88])for(let i=0;i<8;i++){const angle=i*Math.PI/4-Math.PI/2;candidates.push([x+r*Math.cos(angle),y+r*Math.sin(angle)]);}
+   const chosen=candidates.find(([cx,cy])=>cx>26&&cx<W-26&&cy>20&&cy<H-22
+       &&labels.every(([a,b])=>Math.abs(a-cx)>49||Math.abs(b-cy)>21)
+       &&markers.every(([a,b])=>Math.abs(a-cx)>27||Math.abs(b-cy)>11));
+   if(chosen)[lx,ly]=chosen;
+   else {lx=Math.max(26,Math.min(W-26,x));ly=Math.max(20,Math.min(H-22,y-22));}
+   labels.push([lx,ly]);ctx.strokeStyle='#657469';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(lx,ly);ctx.stroke();
+   ctx.fillStyle='#fdfbf4';ctx.strokeStyle=n>s.capacity?'#b84b29':'#20382d';ctx.fillRect(lx-23,ly-10,46,20);ctx.strokeRect(lx-23,ly-10,46,20);
+   ctx.fillStyle='#20382d';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(String(j+1).padStart(2,'0')+'·'+Math.round(n*progress),lx,ly+3);
+  }else{
+   ctx.fillStyle='#fdfbf4';ctx.strokeStyle='#20382d';ctx.lineWidth=1.5;ctx.fillRect(x-17,y-12,34,24);ctx.strokeRect(x-17,y-12,34,24);
+   ctx.fillStyle='#20382d';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(String(j+1).padStart(2,'0'),x,y+4);
+   ctx.font='bold 13px system-ui';ctx.fillStyle=n>s.capacity?'#a43920':'#20382d';
+   ctx.fillText(Math.round(n*progress)+'명',x,y+26);
+  }
  }
 }
 function draw(animate=false){
@@ -199,8 +292,8 @@ function populateSources(){
  $('source').replaceChildren(...sources.map(s=>{const op=node('option',s.name+' · '+s.trials+'개 답변');op.value=s.id;return op;}));
  $('source').value=sourceId;
 }
-function renderModels(){
- const rows=compareRecommendationSources(baseRegion,options);
+function renderModels(geoBase){
+ const rows=compareRecommendationSources(geoBase,options);
  $('model-rows').replaceChildren(...rows.map(row=>{
   const tr=node('tr'), label=node('th');label.scope='row';
   const button=node('button',row.name+(sourceId===row.id?' (선택됨)':''),'model-link');
@@ -212,27 +305,38 @@ function renderModels(){
  $('model-note').textContent=rows.length>1?'같은 후보·소비자·시드에서 추천 출처만 바꿉니다. 모델별 답변 표본이 작아 모델의 성능이나 실제 소비를 평가하지 않습니다. 언급률을 전체 표본 크기로 환산하여 비교합니다.':'공개 스냅샷에는 모델별 집계가 없습니다. API 데이터 갱신 후 확인할 수 있습니다.';
 }
 function update(animate=false){
- region=selectRecommendationSource(baseRegion,sourceId);
+ const canGeo=baseRegion.geoMatched===baseRegion.shops.length;
+ const mode=geometryMode==='geo'&&canGeo?'geo':'synthetic';
+ $('geometry').value=mode;$('geometry').querySelector('option[value="geo"]').disabled=!canGeo;
+ const geoBase={...baseRegion,geometry_mode:mode};
+ region=selectRecommendationSource(geoBase,sourceId);
+ const direct=baseRegion.shops.filter(s=>s.location?.source_type==='public_csv'&&s.location.match_method!=='address_only_building').length;
+ const building=baseRegion.shops.filter(s=>s.location?.source_type==='public_csv'&&s.location.match_method==='address_only_building').length;
+ const web=baseRegion.geoMatched-direct-building;
+ $('geo-status').textContent=canGeo?'좌표 '+baseRegion.geoMatched+'/'+baseRegion.shops.length+'곳 · 공공 CSV 매장 '+direct+', 건물 '+building+', 웹 '+web+' · '+(mode==='geo'?'실제 위치 직선거리':'가상 배치 선택 중'):('위치 매칭 '+(baseRegion.geoMatched??0)+'/'+baseRegion.shops.length+'곳 · 누락 매장이 있어 전체 가상 배치 사용');
+ $('map-caption-a').textContent=mode==='geo'?'AI 이용 0% · 실제 위치 좌표 도면 (도로망 미표시)':'AI 추천 이용 0% · 가상 배치도';
+ $('geo-legend').textContent=mode==='geo'?'실제 매장 위치 근사값 · 소비자 출발점/수용량 가정':'실제 매장 위치 및 수용량 아님';
+
  options=normalizeOptions(Object.fromEntries(controls.map(k=>[k,$(k).value])));
  result=experiment(region,options);
  result.sensitivity=sensitivity(region,options,20);
  $('adoption-val').textContent=options.adoption+'%';$('explore-val').textContent=options.explore+'%';
  $('n-val').textContent=options.n+'명';$('strength-val').textContent=options.strength.toFixed(1);$('capacity-val').textContent=options.capacity+'명';
  $('scenario-line').textContent='AI 이용 '+options.adoption+'% · 분산 '+options.explore+'%';
- renderSource();renderMetrics();renderShops();renderModels();
+ renderSource();renderMetrics();renderShops();renderModels(geoBase);
  const repeated=result.sensitivity;
  $('sensitivity').textContent='상위 3곳 평균 '+percent(repeated.baselineMean)+' → '+percent(repeated.scenarioMean)+' ('+signed(repeated.meanDifference*100,'%p')+'), 변화 범위 '+signed(repeated.minDifference*100,'%p')+' ~ '+signed(repeated.maxDifference*100,'%p')+(options.explore>0?' · 분산 전 평균 '+percent(repeated.unmitigatedMean):'');
  draw(animate);
 }
 function scenarioURL(){
- const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('region',region.id);u.searchParams.set('week',region.week);u.searchParams.set('source',sourceId);
+ const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('region',region.id);u.searchParams.set('week',region.week);u.searchParams.set('source',sourceId);u.searchParams.set('geometry',result.world.geometry.mode);
  for(const k of controls)u.searchParams.set(k,options[k]);return u.href;
 }
 function report(){
  const {a,b,unmitigated,world}=result;
- const pack=s=>({metrics:s.metrics,aiCount:s.aiCount,counts:s.counts});
+ const pack=s=>({metrics:s.metrics,distanceUnit:world.geometry.mode==='geo'?'km':'synthetic-unit',aiCount:s.aiCount,counts:s.counts});
  const data={title:'RankRipple 가상 상권 실험',notice:'가정에 기반한 시뮬레이션. 실제 방문객/매출/대기시간 예측 아님.',
-  source:region,sourceAggregate:baseRegion,sourceComparison:compareRecommendationSources(baseRegion,options),options,observed:{mentions:result.observedTotal,top3MentionShare:result.observedTop3},shopOrder:world.shops.map(s=>({id:s.id,name:s.name,syntheticX:s.x,syntheticY:s.y,assumedCapacity:s.capacity})),baseline:pack(a),scenario:pack(b),unmitigated:pack(unmitigated),sensitivity:result.sensitivity};
+  source:region,sourceAggregate:baseRegion,sourceComparison:compareRecommendationSources({...baseRegion,geometry_mode:region.geometry_mode},options),options,observed:{mentions:result.observedTotal,top3MentionShare:result.observedTop3},geometry:world.geometry,shopOrder:world.shops.map(s=>({id:s.id,name:s.name,layoutX:s.x,layoutY:s.y,location:s.location??null,assumedCapacity:s.capacity})),baseline:pack(a),scenario:pack(b),unmitigated:pack(unmitigated),sensitivity:result.sensitivity};
  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
  const url=URL.createObjectURL(blob),anchor=node('a');anchor.href=url;anchor.download='ai-city-'+region.id+'-'+region.week+'.json';document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  $('action-status').textContent='실험 데이터와 가정, 결과를 JSON으로 저장했습니다.';
@@ -242,10 +346,11 @@ function ready(){
  $('region').replaceChildren(...regions.map(r=>{const op=node('option',r.name+' · 카페');op.value=r.id;return op;}));
  baseRegion=regions.find(r=>r.id===params.get('region'))||regions[0];$('region').value=baseRegion.id;populateSources();
  $('region').addEventListener('change',()=>{baseRegion=regions.find(r=>r.id===$('region').value);populateSources();update(true);});
+ $('geometry').addEventListener('change',()=>{geometryMode=$('geometry').value;update(true);});
  $('source').addEventListener('change',()=>{sourceId=$('source').value;update(true);});
  for(const k of controls)$(k).addEventListener('input',()=>update(false));
  $('play').addEventListener('click',()=>draw(true));
- $('reset').addEventListener('click',()=>{options={...DEFAULTS};sourceId='all';populateSources();setControls();update(true);});
+ $('reset').addEventListener('click',()=>{options={...DEFAULTS};sourceId='all';geometryMode='geo';populateSources();setControls();update(true);});
  $('policy').addEventListener('click',()=>{$('explore').value=50;update(true);$('action-status').textContent='같은 AI 이용 비율에서 분산 50% 실험을 실행했습니다.';});
  $('download').addEventListener('click',report);
  $('share').addEventListener('click',async()=>{const url=scenarioURL();try{await navigator.clipboard.writeText(url);$('action-status').textContent='조건 링크를 복사했습니다.';}catch{const input=node('input');input.value=url;input.readOnly=true;input.setAttribute('aria-label','복사할 실험 링크');$('action-status').replaceChildren(document.createTextNode('아래 링크를 복사하세요. '),input);input.select();}});
@@ -253,7 +358,8 @@ function ready(){
 }
 try{
  const data={"schema": 1, "regions": [{"id": "seoul-seongdong", "name": "성수", "question": "성수 카페 추천해 줘", "week": "2026-12-20", "from_week": "2026-11-29", "source_type": "genrank_api_v2", "source_url": "https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong", "question_url": "https://www.genrank.com/ko-kr/q/places-cafes--seoul-seongdong", "selection": "API 4주 전체 8개 모델 언급 상위 최대 10곳 (질문 패널 밖 2개 포함, 공식 점수 순위와 다름)", "methodology_version": "7.2", "fetched_at": "2026-12-26T07:07:05.546580+00:00", "trials": 26, "panel_trials": 24, "question_panel_model_ids": ["anthropic/claude-haiku-5.5", "google/gemini-3.5-flash-lite", "openai/gpt-6-luna", "serpapi/google-ai-overview", "serpapi/naver-ai-mode", "serpapi/naver-ai-overview"], "models": [{"id": "anthropic/claude-haiku-5.5", "name": "Claude Haiku 5.5", "trials": 4, "in_question_panel": true, "registry_status": "active"}, {"id": "google/gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash-Lite", "trials": 4, "in_question_panel": true, "registry_status": "active"}, {"id": "openai/gpt-6-luna", "name": "GPT-6 Luna", "trials": 4, "in_question_panel": true, "registry_status": "active"}, {"id": "serpapi/bing-copilot", "name": "Microsoft Copilot", "trials": 1, "in_question_panel": false, "registry_status": "retired"}, {"id": "serpapi/google-ai-mode", "name": "Google AI Mode", "trials": 1, "in_question_panel": false, "registry_status": "retired"}, {"id": "serpapi/google-ai-overview", "name": "Google AI Overviews", "trials": 4, "in_question_panel": true, "registry_status": "active"}, {"id": "serpapi/naver-ai-mode", "name": "Naver AI Tab", "trials": 4, "in_question_panel": true, "registry_status": "active"}, {"id": "serpapi/naver-ai-overview", "name": "Naver AI Briefing", "trials": 4, "in_question_panel": true, "registry_status": "active"}], "shops": [{"id": "9aa11f2c-e847-4978-afe4-29caa3cf8650", "name": "Daelim Changgo (대림창고)", "mentions": 13, "model_mentions": {"anthropic/claude-haiku-5.5": 4, "google/gemini-3.5-flash-lite": 4, "openai/gpt-6-luna": 4, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 0, "serpapi/google-ai-overview": 1, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 0}, "panel_mentions": 13, "rank": null}, {"id": "294ce034-8b14-44e8-a002-3ace4b88fbec", "name": "어니언 성수", "mentions": 12, "model_mentions": {"anthropic/claude-haiku-5.5": 4, "google/gemini-3.5-flash-lite": 3, "openai/gpt-6-luna": 4, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 0, "serpapi/google-ai-overview": 1, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 0}, "panel_mentions": 12, "rank": null}, {"id": "22f281b6-d271-49c6-8e26-ca9032f4cffc", "name": "브루크 성수", "mentions": 8, "model_mentions": {"anthropic/claude-haiku-5.5": 0, "google/gemini-3.5-flash-lite": 1, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 0, "serpapi/google-ai-overview": 1, "serpapi/naver-ai-mode": 4, "serpapi/naver-ai-overview": 2}, "panel_mentions": 8, "rank": null}, {"id": "7f8163eb-42c4-40ce-a881-bed8b23d015b", "name": "베통 성수 플래그십", "mentions": 7, "model_mentions": {"anthropic/claude-haiku-5.5": 4, "google/gemini-3.5-flash-lite": 3, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 0, "serpapi/google-ai-overview": 0, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 0}, "panel_mentions": 7, "rank": null}, {"id": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f", "name": "아쿠아산타", "mentions": 5, "model_mentions": {"anthropic/claude-haiku-5.5": 0, "google/gemini-3.5-flash-lite": 0, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 0, "serpapi/google-ai-overview": 2, "serpapi/naver-ai-mode": 3, "serpapi/naver-ai-overview": 0}, "panel_mentions": 5, "rank": null}, {"id": "7d555fbc-2523-42e7-a161-718942b17a41", "name": "LOOOP 루프 베이커리 카페", "mentions": 4, "model_mentions": {"anthropic/claude-haiku-5.5": 1, "google/gemini-3.5-flash-lite": 0, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 1, "serpapi/google-ai-overview": 1, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 1}, "panel_mentions": 3, "rank": null}, {"id": "993bc6af-83f3-4dcc-af0d-ffa13ea3d2f4", "name": "삼옥", "mentions": 4, "model_mentions": {"anthropic/claude-haiku-5.5": 0, "google/gemini-3.5-flash-lite": 0, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 0, "serpapi/google-ai-overview": 1, "serpapi/naver-ai-mode": 3, "serpapi/naver-ai-overview": 0}, "panel_mentions": 4, "rank": null}, {"id": "f6c5c929-d04a-466e-ac72-410777921070", "name": "와이덴 성수", "mentions": 4, "model_mentions": {"anthropic/claude-haiku-5.5": 0, "google/gemini-3.5-flash-lite": 0, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 1, "serpapi/google-ai-overview": 3, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 0}, "panel_mentions": 3, "rank": null}, {"id": "a1d7a63a-38be-4d04-9bae-337a9cdb242e", "name": "하이라인 (Highline)", "mentions": 4, "model_mentions": {"anthropic/claude-haiku-5.5": 0, "google/gemini-3.5-flash-lite": 0, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 1, "serpapi/google-ai-overview": 3, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 0}, "panel_mentions": 3, "rank": null}, {"id": "b4864416-f831-485f-b715-e9394f8aa5c3", "name": "LCDC Seoul", "mentions": 3, "model_mentions": {"anthropic/claude-haiku-5.5": 0, "google/gemini-3.5-flash-lite": 3, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 0, "serpapi/google-ai-overview": 0, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 0}, "panel_mentions": 3, "rank": null}]}, {"id": "seoul-gangnam", "name": "강남", "question": "강남 카페 추천해 줘", "week": "2026-12-20", "from_week": "2026-11-29", "source_type": "genrank_api_v2", "source_url": "https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangnam", "question_url": "https://www.genrank.com/ko-kr/q/places-cafes--seoul-gangnam", "selection": "API 4주 전체 8개 모델 언급 상위 최대 10곳 (질문 패널 밖 2개 포함, 공식 점수 순위와 다름)", "methodology_version": "7.2", "fetched_at": "2026-12-26T07:07:06.204065+00:00", "trials": 26, "panel_trials": 24, "question_panel_model_ids": ["anthropic/claude-haiku-5.5", "google/gemini-3.5-flash-lite", "openai/gpt-6-luna", "serpapi/google-ai-overview", "serpapi/naver-ai-mode", "serpapi/naver-ai-overview"], "models": [{"id": "anthropic/claude-haiku-5.5", "name": "Claude Haiku 5.5", "trials": 4, "in_question_panel": true, "registry_status": "active"}, {"id": "google/gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash-Lite", "trials": 4, "in_question_panel": true, "registry_status": "active"}, {"id": "openai/gpt-6-luna", "name": "GPT-6 Luna", "trials": 4, "in_question_panel": true, "registry_status": "active"}, {"id": "serpapi/bing-copilot", "name": "Microsoft Copilot", "trials": 1, "in_question_panel": false, "registry_status": "retired"}, {"id": "serpapi/google-ai-mode", "name": "Google AI Mode", "trials": 1, "in_question_panel": false, "registry_status": "retired"}, {"id": "serpapi/google-ai-overview", "name": "Google AI Overviews", "trials": 4, "in_question_panel": true, "registry_status": "active"}, {"id": "serpapi/naver-ai-mode", "name": "Naver AI Tab", "trials": 4, "in_question_panel": true, "registry_status": "active"}, {"id": "serpapi/naver-ai-overview", "name": "Naver AI Briefing", "trials": 4, "in_question_panel": true, "registry_status": "active"}], "shops": [{"id": "c78cffef-ce7d-4dd2-a95e-983485d62ee3", "name": "어퍼앤언더", "mentions": 16, "model_mentions": {"anthropic/claude-haiku-5.5": 1, "google/gemini-3.5-flash-lite": 4, "openai/gpt-6-luna": 2, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 1, "serpapi/google-ai-overview": 4, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 4}, "panel_mentions": 15, "rank": null}, {"id": "11cab920-ee97-4ca9-8182-badea95e5ecb", "name": "셀렉티드닉스", "mentions": 14, "model_mentions": {"anthropic/claude-haiku-5.5": 4, "google/gemini-3.5-flash-lite": 1, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 1, "serpapi/google-ai-overview": 4, "serpapi/naver-ai-mode": 2, "serpapi/naver-ai-overview": 2}, "panel_mentions": 13, "rank": null}, {"id": "d439fd3c-5f6d-46bb-9d23-d50fd3cacd36", "name": "썸띵어바웃커피", "mentions": 12, "model_mentions": {"anthropic/claude-haiku-5.5": 4, "google/gemini-3.5-flash-lite": 3, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 1, "serpapi/google-ai-overview": 2, "serpapi/naver-ai-mode": 1, "serpapi/naver-ai-overview": 1}, "panel_mentions": 11, "rank": null}, {"id": "6bc5a618-20ab-4244-b168-bc3e4f5c39c3", "name": "퍼스트커피랩", "mentions": 10, "model_mentions": {"anthropic/claude-haiku-5.5": 0, "google/gemini-3.5-flash-lite": 2, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 0, "serpapi/google-ai-overview": 3, "serpapi/naver-ai-mode": 1, "serpapi/naver-ai-overview": 4}, "panel_mentions": 10, "rank": null}, {"id": "64d35328-3350-4020-8f90-8e02c67de96d", "name": "베이커스트 브라운", "mentions": 7, "model_mentions": {"anthropic/claude-haiku-5.5": 4, "google/gemini-3.5-flash-lite": 0, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 0, "serpapi/google-ai-overview": 2, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 1}, "panel_mentions": 7, "rank": null}, {"id": "b3b24e67-cc8b-48c8-9c90-5486298f045d", "name": "알베르", "mentions": 7, "model_mentions": {"anthropic/claude-haiku-5.5": 1, "google/gemini-3.5-flash-lite": 4, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 1, "serpapi/google-ai-mode": 0, "serpapi/google-ai-overview": 1, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 0}, "panel_mentions": 6, "rank": null}, {"id": "e0975714-8aac-41cf-a2a1-1093692a5210", "name": "가배도 신논현", "mentions": 5, "model_mentions": {"anthropic/claude-haiku-5.5": 3, "google/gemini-3.5-flash-lite": 0, "openai/gpt-6-luna": 2, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 0, "serpapi/google-ai-overview": 0, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 0}, "panel_mentions": 5, "rank": null}, {"id": "9af8b1af-7e6a-4dab-bfe0-0619875f2fd5", "name": "에이비카페 At Bali 강남역", "mentions": 5, "model_mentions": {"anthropic/claude-haiku-5.5": 0, "google/gemini-3.5-flash-lite": 2, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 1, "serpapi/google-ai-overview": 1, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 1}, "panel_mentions": 4, "rank": null}, {"id": "40cddba0-f09c-48f2-aa00-c866b14fb1ff", "name": "카페 정월", "mentions": 5, "model_mentions": {"anthropic/claude-haiku-5.5": 0, "google/gemini-3.5-flash-lite": 2, "openai/gpt-6-luna": 2, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 1, "serpapi/google-ai-overview": 0, "serpapi/naver-ai-mode": 0, "serpapi/naver-ai-overview": 0}, "panel_mentions": 4, "rank": null}, {"id": "69a552d0-790e-418d-8470-1072fa891f21", "name": "까치화방 카페 강남점", "mentions": 4, "model_mentions": {"anthropic/claude-haiku-5.5": 0, "google/gemini-3.5-flash-lite": 0, "openai/gpt-6-luna": 0, "serpapi/bing-copilot": 0, "serpapi/google-ai-mode": 1, "serpapi/google-ai-overview": 2, "serpapi/naver-ai-mode": 1, "serpapi/naver-ai-overview": 0}, "panel_mentions": 3, "rank": null}]}]};if(data.schema!==1||!Array.isArray(data.regions)||!data.regions.length)throw new Error('유효한 지역 자료 없음');
- regions=data.regions.map(validateRegion);ready();
+ const locationCatalog={"schema": 1, "notes": "GenRank 매장 ID와 공개 주소·좌표 매칭. 소상공인시장진흥공단 제공 202609 서울 CSV 원본에서 16곳 상호·주소 일치, 3곳 동일 건물 주소만 확인. 베통 1곳은 CSV 미등재로 공개 웹 좌표를 유지. 모든 위치는 매장/건물 근사값.", "locations": [{"shop_id": "9aa11f2c-e847-4978-afe4-29caa3cf8650", "region_id": "seoul-seongdong", "name": "Daelim Changgo (대림창고)", "aliases": ["대림창고", "성수동대림창고갤러리", "대림창고갤러리", "Daelim Changgo"], "address": "서울 성동구 성수이로 78", "lat": 37.54164, "lon": 127.05664, "address_url": "https://korean.visitseoul.net/restaurants/daelimchanggo/KOPf8jiyc", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "성수동대림창고갤러리", "source_record_ids": ["MA010120220812594063"]}, {"shop_id": "294ce034-8b14-44e8-a002-3ace4b88fbec", "region_id": "seoul-seongdong", "name": "어니언 성수", "aliases": ["어니언", "어니언성수", "어니언성수점", "카페어니언", "Cafe Onion", "어니언컴퍼니", "어니언컴퍼니성수점"], "address": "서울 성동구 아차산로9길 8", "lat": 37.54473, "lon": 127.05812, "address_url": "https://www.diningcode.com/profile.php?rid=gwMOA9twBJDG", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "어니언컴퍼니", "source_record_ids": ["MA0101202502A0074235"]}, {"shop_id": "22f281b6-d271-49c6-8e26-ca9032f4cffc", "region_id": "seoul-seongdong", "name": "브루크 성수", "aliases": ["브루크", "브루크성수", "BREWC"], "address": "서울 성동구 뚝섬로15길 29-1", "lat": 37.53921, "lon": 127.06185, "address_url": "https://www.diningcode.com/profile.php?rid=EP5163KKaXvW", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "브루크", "source_record_ids": ["MA0101202406A0196479"]}, {"shop_id": "7f8163eb-42c4-40ce-a881-bed8b23d015b", "region_id": "seoul-seongdong", "name": "베통 성수 플래그십", "aliases": ["베통", "베통성수", "베통성수플래그십", "BETON"], "address": "서울 성동구 연무장7가길 8", "lat": 37.54294, "lon": 127.05522, "address_url": "https://www.diningcode.com/profile.php?rid=aPIjQptglPVI", "coordinate_url": "https://daejeon.ferrorium.com/p/cafe/365858525", "source_type": "place_web", "checked_on": "2026-12-26"}, {"shop_id": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f", "region_id": "seoul-seongdong", "name": "아쿠아산타", "aliases": ["아쿠아산타", "아쿠아산타성수", "아쿠아산타성수카페"], "address": "서울 성동구 연무장길 81", "lat": 37.5417, "lon": 127.05825, "address_url": "https://www.diningcode.com/profile.php?rid=qXFHJFud3jxK", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "아쿠아산타성수카페", "source_record_ids": ["MA010120220813396182"]}, {"shop_id": "7d555fbc-2523-42e7-a161-718942b17a41", "region_id": "seoul-seongdong", "name": "LOOOP 루프 베이커리 카페", "aliases": ["루프", "LOOOP", "루프베이커리카페"], "address": "서울 성동구 연무장5길 9-13", "lat": 37.54418, "lon": 127.05211, "address_url": "https://superchart.com/ko/stores/looop/", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "address_only_building", "source_record_count": 3, "source_batch": "2026-09-30"}, {"shop_id": "993bc6af-83f3-4dcc-af0d-ffa13ea3d2f4", "region_id": "seoul-seongdong", "name": "삼옥", "aliases": ["삼옥", "Sam-Ok"], "address": "서울 성동구 아차산로7길 17-1", "lat": 37.54673, "lon": 127.05467, "address_url": "https://www.diningcode.com/profile.php?rid=sLAyfL1BwAnc", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "삼옥", "source_record_ids": ["MA0101202301A0100200"]}, {"shop_id": "f6c5c929-d04a-466e-ac72-410777921070", "region_id": "seoul-seongdong", "name": "와이덴 성수", "aliases": ["와이덴", "와이덴성수", "WHYDEN", "whyden coffee"], "address": "서울 성동구 성수일로12길 34", "lat": 37.54755, "lon": 127.05445, "address_url": "https://www.diningcode.com/profile.php?rid=FpjAYWQPxuE9", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "와이덴", "source_record_ids": ["MA0101202305A0128635"]}, {"shop_id": "a1d7a63a-38be-4d04-9bae-337a9cdb242e", "region_id": "seoul-seongdong", "name": "하이라인 (Highline)", "aliases": ["하이라인", "하이라인성수카페", "Highline"], "address": "서울 성동구 성덕정9길 10", "lat": 37.53906, "lon": 127.04994, "address_url": "https://www.diningcode.com/profile.php?rid=DUitnJy4kUKX", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "하이라인", "source_record_ids": ["MA0101202409A0025796"]}, {"shop_id": "b4864416-f831-485f-b715-e9394f8aa5c3", "region_id": "seoul-seongdong", "name": "LCDC Seoul", "aliases": ["LCDC SEOUL", "LCDC", "엘씨디씨서울", "카페이페메라", "이페메라", "카페이페메라X비스퀴테리엠오"], "address": "서울 성동구 연무장17길 10", "lat": 37.54173, "lon": 127.06156, "address_url": "https://www.lcdc-seoul.com/lcdc/contact.html", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "address_only_building", "source_record_count": 8, "source_batch": "2026-09-30"}, {"shop_id": "c78cffef-ce7d-4dd2-a95e-983485d62ee3", "region_id": "seoul-gangnam", "name": "어퍼앤언더", "aliases": ["어퍼앤언더", "UPPER AND UNDER", "어퍼앤언더강남점"], "address": "서울 강남구 강남대로102길 28", "lat": 37.50273, "lon": 127.02772, "address_url": "https://korean.visitseoul.net/area/UPPER-AND-UNDER/KOP6kb3mg", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "address_only_building", "source_record_count": 1, "source_batch": "2026-09-30"}, {"shop_id": "11cab920-ee97-4ca9-8182-badea95e5ecb", "region_id": "seoul-gangnam", "name": "셀렉티드닉스", "aliases": ["셀렉티드닉스", "SELECTED NICKS"], "address": "서울 강남구 테헤란로4길 37", "lat": 37.49619, "lon": 127.03091, "address_url": "https://korean.visitseoul.net/restaurants/SelectedNicks/KOPbnh01r", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "셀렉티드닉스", "source_record_ids": ["MA0101202406A0556458"]}, {"shop_id": "d439fd3c-5f6d-46bb-9d23-d50fd3cacd36", "region_id": "seoul-gangnam", "name": "썸띵어바웃커피", "aliases": ["썸띵어바웃커피", "썸띵어바웃커피강남점", "Something About Coffee"], "address": "서울 강남구 강남대로102길 30", "lat": 37.50283, "lon": 127.02781, "address_url": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=34114", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "썸띵어바웃커피", "source_record_ids": ["MA010120220808368663"]}, {"shop_id": "6bc5a618-20ab-4244-b168-bc3e4f5c39c3", "region_id": "seoul-gangnam", "name": "퍼스트커피랩", "aliases": ["퍼스트커피랩", "퍼스트커피랩강남점", "FIRST COFFEE LAB"], "address": "서울 강남구 봉은사로6길 39", "lat": 37.50268, "lon": 127.02795, "address_url": "https://www.diningcode.com/profile.php?rid=aTiOcIGsNBmb", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "퍼스트커피랩", "source_record_ids": ["MA0101202309A0081427"]}, {"shop_id": "64d35328-3350-4020-8f90-8e02c67de96d", "region_id": "seoul-gangnam", "name": "베이커스트 브라운", "aliases": ["베이커스트브라운", "BAKEST BROWN"], "address": "서울 강남구 강남대로102길 21", "lat": 37.5025, "lon": 127.02722, "address_url": "https://www.diningcode.com/profile.php?rid=TzhZwyGzQrrh", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "베이커스트브라운", "source_record_ids": ["MA0101202301A0057082"]}, {"shop_id": "b3b24e67-cc8b-48c8-9c90-5486298f045d", "region_id": "seoul-gangnam", "name": "알베르", "aliases": ["알베르", "ALVER"], "address": "서울 강남구 강남대로102길 34", "lat": 37.50305, "lon": 127.0281, "address_url": "https://www.diningcode.com/profile.php?rid=tQjzQKd3R2jR", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "알베르", "source_record_ids": ["MA010120220806835658"]}, {"shop_id": "e0975714-8aac-41cf-a2a1-1093692a5210", "region_id": "seoul-gangnam", "name": "가배도 신논현", "aliases": ["가배도", "가배도신논현", "가배도신논현점", "주식회사가배도"], "address": "서울 강남구 강남대로110길 13", "lat": 37.50403, "lon": 127.02593, "address_url": "https://www.diningcode.com/profile.php?rid=gv9ZUFzmqBGy", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "same_name_address_shared_point", "source_record_count": 2, "source_batch": "2026-09-30", "matched_business_name": "가배도", "source_record_ids": ["MA010120220803689944", "MA0106202201A0546451"]}, {"shop_id": "9af8b1af-7e6a-4dab-bfe0-0619875f2fd5", "region_id": "seoul-gangnam", "name": "에이비카페 At Bali 강남역", "aliases": ["에이비카페", "에이비카페강남1호점", "에이비카페AtBali", "ABCAFE", "AB CAFE AT BALI"], "address": "서울 강남구 강남대로102길 32", "lat": 37.50291, "lon": 127.02793, "address_url": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=215363", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "same_name_address_shared_point", "source_record_count": 2, "source_batch": "2026-09-30", "matched_business_name": "에이비카페", "source_record_ids": ["MA010120220811630916", "MA010120220806905770"]}, {"shop_id": "40cddba0-f09c-48f2-aa00-c866b14fb1ff", "region_id": "seoul-gangnam", "name": "카페 정월", "aliases": ["정월", "카페정월"], "address": "서울 강남구 강남대로102길 46", "lat": 37.50366, "lon": 127.02864, "address_url": "https://www.diningcode.com/profile.php?rid=mjZZNUQbCDHo", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "정월", "source_record_ids": ["MA010120220803248689"]}, {"shop_id": "69a552d0-790e-418d-8470-1072fa891f21", "region_id": "seoul-gangnam", "name": "까치화방 카페 강남점", "aliases": ["까치화방", "까치화방강남점", "까치화방강남역점"], "address": "서울 강남구 봉은사로4길 23", "lat": 37.5033, "lon": 127.02671, "address_url": "https://www.diningcode.com/profile.php?rid=z4qkmV1SQKgB", "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do", "source_type": "public_csv", "checked_on": "2026-12-26", "match_method": "exact_name_address", "source_record_count": 1, "source_batch": "2026-09-30", "matched_business_name": "까치화방", "source_record_ids": ["MA0106202201A1036158"]}], "public_data": {"source_url": "https://www.data.go.kr/data/15083033/fileData.do", "batch": "2026-09-30", "input_sha256": "5fda9fecf73fd9f73a4e507ef34aeaf42e3613cb8a18cc498371b7be924c4723", "entity_matches": 16, "building_matches": 3}};
+ regions=data.regions.map(r=>attachLocations(r,locationCatalog));ready();
 }catch(error){
  $('data-status').textContent='실험 데이터 로드 실패: '+error.message+' · 로컬 서버를 실행하거나 캐시를 확인해주세요.';
  $('finding').textContent='실험을 시작할 수 없습니다.';
@@ -270,12 +376,13 @@ try{
 <p class="lede">같은 사람, 같은 거리. 추천을 사용하는 사람만 늘리면 골목은 어떻게 달라질까?</p></div>
 <div class="source-summary"><p class="kicker">관측 데이터</p><strong id="observation">성수 카페</strong><p id="observed-stat">12월 20일 에디션의 실제 언급 데이터</p><a id="source-link" href="https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong" target="_blank" rel="noopener noreferrer">출처: GenRank.com ↗</a> · <a id="question-link" href="https://www.genrank.com/ko-kr/q/places-cafes--seoul-seongdong" target="_blank" rel="noopener noreferrer">AI 답변 확인 ↗</a></div>
 </section>
-<div class="notice" id="data-status" role="status">관측 데이터를 불러오는 중 · 위치·취향·수용 인원은 가정입니다.</div>
+<div class="notice" id="data-status" role="status">관측 데이터를 불러오는 중 · 출발점·취향·수용 인원은 가정입니다.</div>
 <noscript><p>실험을 실행하려면 JavaScript를 활성화해 주세요. <a href="https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong">성수 카페 원본 데이터</a></p></noscript>
 <section class="lab" aria-label="실험 설정과 비교">
 <aside class="controls">
 <h2>실험 설정</h2>
 <label for="region">실험 상권</label><select id="region"><option value="seoul-seongdong">성수 · 카페</option><option value="seoul-gangnam">강남 · 카페</option></select>
+<label for="geometry">매장 위치</label><select id="geometry"><option value="geo">실제 좌표 도면</option><option value="synthetic">가상 배치</option></select><p class="help" id="geo-status">위치 자료 확인 중</p>
 <label for="source">추천 데이터 출처</label><select id="source"><option value="all">전체 4주 집계</option></select><p class="help">현재 패널 또는 개별 AI 모델의 추천으로 실험을 바꿉니다.</p>
 <label for="adoption">AI 추천 이용 비율 <output id="adoption-val">60%</output></label><input id="adoption" type="range" min="0" max="100" step="5" value="60"><div class="range-ends"><span>0%</span><span>100%</span></div>
 <label for="explore">AI 추천 분산 비율 <output id="explore-val">0%</output></label><input id="explore" type="range" min="0" max="100" step="5" value="0"><p class="help">AI 기반 선택 확률을 거리·취향 기반 확률과 섞는 가상 실험 정책입니다.</p>
@@ -289,10 +396,10 @@ try{
 </aside>
 <div class="experiment">
 <div class="maps">
-<article class="map-panel"><div class="map-heading"><span>A / 기준</span><h2>AI를 끈 거리</h2><p>거리와 취향으로 선택</p></div><canvas id="map-a" width="520" height="390" aria-label="AI 미사용 가상 상권 지도"></canvas><p class="map-caption">AI 추천 이용 0% · 가상 배치도</p></article>
+<article class="map-panel"><div class="map-heading"><span>A / 기준</span><h2>AI를 끈 거리</h2><p>거리와 취향으로 선택</p></div><canvas id="map-a" width="520" height="390" aria-label="AI 미사용 가상 상권 지도"></canvas><p class="map-caption" id="map-caption-a">AI 이용 0%</p></article>
 <article class="map-panel active"><div class="map-heading"><span>B / 실험</span><h2>AI를 켠 거리</h2><p id="scenario-line">추천 이용 비율 60%</p></div><canvas id="map-b" width="520" height="390" aria-label="AI 이용 가상 상권 지도"></canvas><p class="map-caption">초록 점: 거리·취향 선택 / 주황 점: AI 이용</p></article>
 </div>
-<div class="legend"><span><i class="dot organic"></i>거리·취향</span><span><i class="dot ai"></i>AI 이용</span><span><i class="dot overflow"></i>가상 수용 기준 초과</span><span>실제 매장 위치 및 수용량 아님</span></div>
+<div class="legend"><span><i class="dot organic"></i>거리·취향</span><span><i class="dot ai"></i>AI 이용</span><span><i class="dot overflow"></i>가상 수용 기준 초과</span><span id="geo-legend">위치 및 소비자 가정 확인 중</span></div>
 <div class="finding" aria-live="polite"><div><p class="kicker">가상 실험 결과</p><h2 id="finding">실험 결과를 계산하고 있습니다.</h2><p id="finding-detail"></p></div><div class="delta" id="delta">—</div></div>
 <div class="metrics-wrap"><table class="metrics"><thead><tr><th>비교 지표</th><th>A · 기준</th><th>B · 실험</th></tr></thead><tbody id="metrics"></tbody></table></div>
 <div class="sensitivity"><strong>20개 난수 시드 반복 실험</strong><p id="sensitivity">계산 중</p><p class="help">가상의 동일 조건에서 난수만 바꾸어 확인한 범위이며 실제 통계적 신뢰구간은 아닙니다.</p></div>
@@ -304,16 +411,17 @@ try{
 <p class="help" id="model-note"></p>
 </section>
 <section class="detail-section">
-<div class="section-top"><div><p class="kicker">가상 선택 분포</p><h2>손님은 어디로 이동했나?</h2></div><p>공개 데이터의 언급 횟수와<br>두 가상 시나리오의 방문 선택 수를 분리해 표시합니다.</p></div>
-<div class="shop-scroll"><table class="shops"><thead><tr><th>매장 / 가상 지도 번호</th><th>관측 언급 수</th><th>기준 A</th><th>실험 B</th><th>변화</th></tr></thead><tbody id="shops"></tbody></table></div>
+<div class="section-top"><div><p class="kicker">가상 선택 분포</p><h2>손님은 어디로 이동했나?</h2></div><p>관측 언급 수와 가상 선택 수를 비교합니다.<br>매장 주소를 누르면 실제 지도를 열 수 있습니다.</p></div>
+<div class="shop-scroll"><table class="shops"><thead><tr><th>매장 / 위치 도면 번호</th><th>관측 언급 수</th><th>기준 A</th><th>실험 B</th><th>변화</th></tr></thead><tbody id="shops"></tbody></table></div>
 <p class="help" id="selection"></p>
 </section>
 <section id="method" class="method">
 <h2>이 실험을 해석하는 법</h2>
-<p><strong>관측과 가정을 분리합니다.</strong> AI의 답변에 이름이 나오는 횟수만 실제 GenRank 측정입니다. 지도, 소비자, 취향, 거리와 가상 수용 기준은 모두 모형의 가정입니다. 10곳 이내 후보 집단만 비교하며, 실제 매장 방문자 수·매출·대기시간을 예측하지 않습니다.</p>
+<p><strong>관측과 가정을 분리합니다.</strong> AI의 답변에 이름이 나오는 횟수만 실제 GenRank 측정입니다. 실제 좌표 모드에서는 공개된 매장 위치를 근사값으로 사용하며, 소비자 출발점, 취향, 가상 수용 기준은 가정입니다. 도로망, 이동 경로, 실제 보행시간은 반영하지 않습니다. 10곳 이내 후보 집단만 비교하며, 실제 매장 방문자 수·매출·대기시간을 예측하지 않습니다.</p>
 <p><strong>동일한 소비자와 난수.</strong> 기준과 실험은 같은 위치와 취향을 가진 사람, 같은 무작위 선택값을 공유합니다. 각 사람의 거리·취향 선택 확률에 AI 언급률을 전체 집계의 답변 수로 환산한 값의 로그 가중치를 더한 뒤 softmax를 적용합니다. 분산 정책은 AI 기반 확률과 원래 거리·취향 확률을 섞습니다. 실제 AI 서비스 변경을 뜻하지 않습니다.</p>
-<p><strong>지표.</strong> 상위 3곳 선택 비중은 시나리오별 최다 선택 3곳의 합계입니다. 집중도(HHI)는 매장 선택 비중 제곱의 합 × 10,000입니다. 수용 기준 초과는 단순 선택 수에서 가정한 매장별 기준을 뺀 양의 값의 합이며 실제 대기 인원은 아닙니다. 거리는 가상 도면 단위입니다.</p>
+<p><strong>지표.</strong> 상위 3곳 선택 비중은 시나리오별 최다 선택 3곳의 합계입니다. 집중도(HHI)는 매장 선택 비중 제곱의 합 × 10,000입니다. 수용 기준 초과는 단순 선택 수에서 가정한 매장별 기준을 뺀 양의 값의 합이며 실제 대기 인원은 아닙니다. 실제 좌표 모드의 거리는 지역 근사 투영을 사용한 직선거리(m), 가상 배치의 거리는 가상 도면 단위입니다.</p>
+<p><strong>위치 출처.</strong> <a href="https://www.data.go.kr/data/15083033/fileData.do" target="_blank" rel="noopener noreferrer">소상공인시장진흥공단 상가(상권)정보</a> 2026-09-30 서울 CSV 및 공개 웹 주소·좌표. 상호·주소 매칭, 동일명 복수기록, 건물 주소만 확인, 웹 좌표를 구분합니다. 실제 주소의 매장/건물 표시점이며 입구 위치나 영업 상태를 검증한 것은 아닙니다.</p>
 <p><a href="https://www.genrank.com/data/api" target="_blank" rel="noopener noreferrer">GenRank API 문서</a> · <a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener noreferrer">공모전</a></p>
 </section>
-</main><footer>RankRipple · 실험용 프로토타입 0.3 <span>출처: GenRank.com</span></footer>
+</main><footer>RankRipple · 실험용 프로토타입 0.4 <span>출처: GenRank.com</span></footer>
 </body></html>

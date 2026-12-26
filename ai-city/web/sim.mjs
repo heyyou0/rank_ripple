@@ -38,30 +38,73 @@ export function compareRecommendationSources(region,o){
     return {...source,mentions:e.observedTotal,top3:e.b.metrics.top3,delta:e.b.metrics.top3-e.a.metrics.top3,hhi:e.b.metrics.hhi};
   });
 }
-// Positions are deliberately synthetic: same simple layout for every region.
+// Attach the independently sourced map positions by stable GenRank ID, region and name.
+const normName=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const geoSources=new Set(['place_web','building_web','complex_web','public_data_mirror','public_csv']);
+export function validLocation(loc){
+ return !!loc&&typeof loc.shop_id==='string'&&typeof loc.name==='string'&&typeof loc.address==='string'&&loc.address.length>0
+   &&Number.isFinite(loc.lat)&&loc.lat>37.4&&loc.lat<37.7&&Number.isFinite(loc.lon)&&loc.lon>126.8&&loc.lon<127.2
+   &&geoSources.has(loc.source_type)
+   && (loc.source_type!=='public_csv'||['exact_name_address','same_name_address_shared_point','address_only_building'].includes(loc.match_method))
+   &&[loc.address_url,loc.coordinate_url].every(u=>typeof u==='string'&&u.startsWith('https://'));
+}
+export function attachLocations(region,catalog){
+ validateRegion(region);
+ if(catalog?.schema!==1||!Array.isArray(catalog.locations))throw new Error('위치 자료 형식 오류');
+ const seen=new Set(),byId=new Map();
+ for(const loc of catalog.locations){
+  if(!validLocation(loc)||seen.has(loc.shop_id))throw new Error('위치 좌표 또는 중복 검증 실패');
+  seen.add(loc.shop_id);byId.set(loc.shop_id,loc);
+ }
+ const shops=region.shops.map(s=>{
+  const loc=byId.get(s.id);
+  if(loc?.region_id!==region.id||normName(loc.name)!==normName(s.name))return {...s};
+  return {...s,location:loc};
+ });
+ const matched=shops.filter(s=>s.location).length;
+ return {...region,shops,geoMatched:matched,geometry_mode:matched===shops.length?'geo':'synthetic'};
+}
+// Locally projected geographic positions; x/y share a common scale in meters.
+export function spatialLayout(region){
+ const useGeo=region.geometry_mode==='geo'&&region.shops.every(s=>validLocation(s.location));
+ if(!useGeo)return {mode:'synthetic',positions:region.shops.map((_,i)=>slots[i]),spanMeters:null};
+ const locs=region.shops.map(s=>s.location),n=locs.length;
+ const lat0=locs.reduce((s,l)=>s+l.lat,0)/n,lon0=locs.reduce((s,l)=>s+l.lon,0)/n;
+ const cos=Math.cos(lat0*Math.PI/180), R=111195;
+ const xy=locs.map(l=>[(l.lon-lon0)*R*cos,(lat0-l.lat)*R]);
+ const minX=Math.min(...xy.map(p=>p[0])),maxX=Math.max(...xy.map(p=>p[0]));
+ const minY=Math.min(...xy.map(p=>p[1])),maxY=Math.max(...xy.map(p=>p[1]));
+ const span=Math.max(maxX-minX,maxY-minY,200)*1.28;
+ const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+ return {mode:'geo',spanMeters:span,centerLat:lat0,centerLon:lon0,positions:xy.map(([x,y])=>[.5+(x-cx)/span,.5+(y-cy)/span])};
+}
+// Synthetic layout remains an explicit fallback. No real and fabricated points are mixed.
 const slots=[[.20,.23],[.40,.23],[.60,.23],[.80,.23],[.20,.50],[.40,.50],[.60,.50],[.80,.50],[.35,.77],[.65,.77]];
 export function setup(region,options) {
   validateRegion(region); const o=normalizeOptions(options), r=rng(o.seed);
-  const s=region.shops.map((shop,i)=>({...shop,x:slots[i][0],y:slots[i][1],capacity:o.capacity,recommendationSignal:shop.mentions*(region.reference_trials??region.trials)/region.trials}));
+  const geometry=spatialLayout(region);
+  const s=region.shops.map((shop,i)=>({...shop,x:geometry.positions[i][0],y:geometry.positions[i][1],capacity:o.capacity,recommendationSignal:shop.mentions*(region.reference_trials??region.trials)/region.trials}));
   const agents=Array.from({length:o.n},(_,i)=>({id:i,x:.05+.90*r(),y:.06+.87*r(),threshold:r(),choice:r(),taste:r(),distanceSensitivity:.8+1.4*r(), preferences:s.map(()=>r())}));
-  return {shops:s,agents,options:o};
+  return {shops:s,agents,options:o,geometry};
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function softmax(values){const max=Math.max(...values);const v=values.map(x=>Math.exp(x-max)),sum=v.reduce((a,b)=>a+b,0);return v.map(x=>x/sum);}
 function sample(p,u){let sum=0;for(let j=0;j<p.length;j++){sum+=p[j];if(u<sum)return j;}return p.length-1;}
 export function run(world,adoption,explore) {
-  const {shops,agents,options:o}=world;
+  const {shops,agents,options:o,geometry}=world;
+  // For the geographic mode use kilometer-scale physical straight-line distances.
+  const distance=(a,b)=>dist(a,b)*(geometry.mode==='geo'?geometry.spanMeters/1000:1);
   const counts=shops.map(()=>0);let totalDistance=0,aiCount=0;
   const choices=agents.map(a=>{
     const usesAI=a.threshold<adoption/100;
     if(usesAI)aiCount++;
-    const raw=shops.map((s,j)=>-3*a.distanceSensitivity*dist(a,s)+1.5*(a.preferences[j]-.5));
+    const raw=shops.map((s,j)=>-3*a.distanceSensitivity*distance(a,s)+1.5*(a.preferences[j]-.5));
     const organic=softmax(raw);
     // The AI-aware distribution weights original local preference by log mentions.
     // Add-one smoothing avoids zero likelihood. This is a hypothetical behavioral coefficient.
     const guided=softmax(raw.map((v,j)=>v+o.strength*Math.log(1+shops[j].recommendationSignal)));
     const p=usesAI?guided.map((g,j)=>(1-explore/100)*g+explore/100*organic[j]):organic;
-    const j=sample(p,a.choice);counts[j]++;totalDistance+=dist(a,shops[j]);
+    const j=sample(p,a.choice);counts[j]++;totalDistance+=distance(a,shops[j]);
     return {id:a.id,x:a.x,y:a.y,shop:j,usesAI};
   });
   const N=agents.length,sorted=[...counts].sort((a,b)=>b-a),shares=counts.map(c=>c/N);

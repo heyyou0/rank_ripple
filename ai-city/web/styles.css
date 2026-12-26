@@ -3,3 +3,5 @@
 .sensitivity{border-bottom:1px solid var(--line);padding:14px 4px;color:var(--ink);font-size:13px}.sensitivity strong{font-size:13px}.sensitivity p{margin-top:5px}
 
 .model-link{font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;background:transparent;border:0;padding:4px 0;}.model-link[aria-pressed="true"]{font-weight:800;text-decoration:none;color:#246b51;}.model-link:focus-visible{outline:2px solid #246b51;outline-offset:3px;}
+
+.address-meta{font-size:11px;color:var(--muted);font-weight:400;margin:4px 0 0 32px;line-height:1.55}.address-meta a{color:var(--muted);text-underline-offset:2px}.controls select{min-width:0}.map-caption{min-height:42px}

@@ -36,7 +36,7 @@ jobs:
       - name: Test existing API parser and simulation
         run: |
           python -m unittest discover -s tests -p 'test_*.py'
-          node --test tests/sim.test.mjs
+          node --test tests/*.test.mjs
 
       - name: Fetch current GenRank edition
         env:
@@ -79,7 +79,7 @@ jobs:
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("\n".join(summary) + "\n")
           PY
-          node --test tests/sim.test.mjs
+          node --test tests/*.test.mjs
           python scripts/build_preview.py
 
       - name: Upload validated aggregate and preview
@@ -88,6 +88,7 @@ jobs:
           name: rank-ripple-genrank-validation
           path: |
             ai-city/web/data/regions.json
+            ai-city/web/data/locations.json
             ai-city/preview.html
           if-no-files-found: error
           retention-days: 14
