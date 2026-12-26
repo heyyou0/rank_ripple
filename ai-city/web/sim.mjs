@@ -11,14 +11,38 @@ export function rng(seed) {
 }
 export function validateRegion(region) {
   if(!region||!Array.isArray(region.shops)||region.shops.length<3||region.shops.length>10||!Number.isInteger(region.trials)||region.trials<=0) throw new Error('유효한 자료가 없습니다.');
-  if(new Set(region.shops.map(s=>s.id)).size!==region.shops.length||region.shops.some(s=>typeof s.id!=='string'||typeof s.name!=='string'||!Number.isInteger(s.mentions)||s.mentions<0||s.mentions>region.trials)||!region.shops.some(s=>s.mentions>0)) throw new Error('언급 집계 오류');
+  if(new Set(region.shops.map(s=>s.id)).size!==region.shops.length||region.shops.some(s=>typeof s.id!=='string'||typeof s.name!=='string'||!Number.isInteger(s.mentions)||s.mentions<0||s.mentions>region.trials)||(!region.recommendation_source&&!region.shops.some(s=>s.mentions>0))) throw new Error('언급 집계 오류');
+  if(region.reference_trials!==undefined&&(!Number.isInteger(region.reference_trials)||region.reference_trials<region.trials))throw new Error('비교 분모 오류');
   return region;
+}
+// All sources use the same candidate order, consumer draws and reference sample size.
+export function recommendationSources(region){
+  validateRegion(region);
+  const out=[{id:'all',name:'전체 4주 집계',trials:region.trials}];
+  if(region.source_type!=='genrank_api_v2'||!Array.isArray(region.models))return out;
+  const panel=region.models.filter(m=>m.in_question_panel);
+  const valid=(trials,counts)=>Number.isInteger(trials)&&trials>0&&counts.every(c=>Number.isInteger(c)&&c>=0&&c<=trials);
+  if(valid(region.panel_trials,region.shops.map(s=>s.panel_mentions)))out.push({id:'panel',name:'현재 질문 패널',trials:region.panel_trials});
+  for(const m of panel)if(valid(m.trials,region.shops.map(s=>s.model_mentions?.[m.id])))out.push({id:m.id,name:m.name,trials:m.trials});
+  return out;
+}
+export function selectRecommendationSource(region,id='all'){
+  const source=recommendationSources(region).find(s=>s.id===id);
+  if(!source)throw new Error('선택한 추천 출처를 사용할 수 없습니다.');
+  const shops=region.shops.map(s=>({...s,mentions:id==='all'?s.mentions:id==='panel'?s.panel_mentions:s.model_mentions[id]}));
+  return validateRegion({...region,shops,trials:source.trials,reference_trials:region.trials,recommendation_source:source});
+}
+export function compareRecommendationSources(region,o){
+  return recommendationSources(region).map(source=>{
+    const e=experiment(selectRecommendationSource(region,source.id),o);
+    return {...source,mentions:e.observedTotal,top3:e.b.metrics.top3,delta:e.b.metrics.top3-e.a.metrics.top3,hhi:e.b.metrics.hhi};
+  });
 }
 // Positions are deliberately synthetic: same simple layout for every region.
 const slots=[[.20,.23],[.40,.23],[.60,.23],[.80,.23],[.20,.50],[.40,.50],[.60,.50],[.80,.50],[.35,.77],[.65,.77]];
 export function setup(region,options) {
   validateRegion(region); const o=normalizeOptions(options), r=rng(o.seed);
-  const s=region.shops.map((shop,i)=>({...shop,x:slots[i][0],y:slots[i][1],capacity:o.capacity}));
+  const s=region.shops.map((shop,i)=>({...shop,x:slots[i][0],y:slots[i][1],capacity:o.capacity,recommendationSignal:shop.mentions*(region.reference_trials??region.trials)/region.trials}));
   const agents=Array.from({length:o.n},(_,i)=>({id:i,x:.05+.90*r(),y:.06+.87*r(),threshold:r(),choice:r(),taste:r(),distanceSensitivity:.8+1.4*r(), preferences:s.map(()=>r())}));
   return {shops:s,agents,options:o};
 }
@@ -35,7 +59,7 @@ export function run(world,adoption,explore) {
     const organic=softmax(raw);
     // The AI-aware distribution weights original local preference by log mentions.
     // Add-one smoothing avoids zero likelihood. This is a hypothetical behavioral coefficient.
-    const guided=softmax(raw.map((v,j)=>v+o.strength*Math.log(1+shops[j].mentions)));
+    const guided=softmax(raw.map((v,j)=>v+o.strength*Math.log(1+shops[j].recommendationSignal)));
     const p=usesAI?guided.map((g,j)=>(1-explore/100)*g+explore/100*organic[j]):organic;
     const j=sample(p,a.choice);counts[j]++;totalDistance+=dist(a,shops[j]);
     return {id:a.id,x:a.x,y:a.y,shop:j,usesAI};
@@ -50,7 +74,7 @@ export function experiment(region,o){
   const world=setup(region,o);const a=run(world,0,0),b=run(world,world.options.adoption,world.options.explore);
   const unmitigated=run(world,world.options.adoption,0);
   const observedTotal=world.shops.reduce((n,s)=>n+s.mentions,0);
-  const observedTop3=[...world.shops].sort((a,b)=>b.mentions-a.mentions).slice(0,3).reduce((n,s)=>n+s.mentions,0)/observedTotal;
+  const observedTop3=[...world.shops].sort((a,b)=>b.mentions-a.mentions).slice(0,3).reduce((n,s)=>n+s.mentions,0)/(observedTotal||1);
   return {world,a,b,unmitigated,observedTotal,observedTop3};
 }
 // Same paired worlds across repeated seeds; range is not a statistical CI.

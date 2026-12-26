@@ -7,81 +7,250 @@
       "question": "성수 카페 추천해 줘",
       "week": "2026-12-20",
       "from_week": "2026-11-29",
-      "source_type": "public_web_snapshot",
+      "source_type": "genrank_api_v2",
       "source_url": "https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong",
       "question_url": "https://www.genrank.com/ko-kr/q/places-cafes--seoul-seongdong",
-      "selection": "공개 GenRank 점수 상위 10곳",
-      "trials": 24,
+      "selection": "API 4주 전체 8개 모델 언급 상위 최대 10곳 (질문 패널 밖 2개 포함, 공식 점수 순위와 다름)",
+      "methodology_version": "7.2",
+      "fetched_at": "2026-12-26T07:07:05.546580+00:00",
+      "trials": 26,
+      "panel_trials": 24,
+      "question_panel_model_ids": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite",
+        "openai/gpt-6-luna",
+        "serpapi/google-ai-overview",
+        "serpapi/naver-ai-mode",
+        "serpapi/naver-ai-overview"
+      ],
+      "models": [
+        {
+          "id": "anthropic/claude-haiku-5.5",
+          "name": "Claude Haiku 5.5",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        },
+        {
+          "id": "google/gemini-3.5-flash-lite",
+          "name": "Gemini 3.5 Flash-Lite",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        },
+        {
+          "id": "openai/gpt-6-luna",
+          "name": "GPT-6 Luna",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        },
+        {
+          "id": "serpapi/bing-copilot",
+          "name": "Microsoft Copilot",
+          "trials": 1,
+          "in_question_panel": false,
+          "registry_status": "retired"
+        },
+        {
+          "id": "serpapi/google-ai-mode",
+          "name": "Google AI Mode",
+          "trials": 1,
+          "in_question_panel": false,
+          "registry_status": "retired"
+        },
+        {
+          "id": "serpapi/google-ai-overview",
+          "name": "Google AI Overviews",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        },
+        {
+          "id": "serpapi/naver-ai-mode",
+          "name": "Naver AI Tab",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        },
+        {
+          "id": "serpapi/naver-ai-overview",
+          "name": "Naver AI Briefing",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        }
+      ],
       "shops": [
         {
-          "id": "seoul-seongdong-1",
-          "name": "대림창고",
+          "id": "9aa11f2c-e847-4978-afe4-29caa3cf8650",
+          "name": "Daelim Changgo (대림창고)",
           "mentions": 13,
-          "score": 35.7,
-          "rank": 1
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 4,
+            "google/gemini-3.5-flash-lite": 4,
+            "openai/gpt-6-luna": 4,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 0,
+            "serpapi/google-ai-overview": 1,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 13,
+          "rank": null
         },
         {
-          "id": "seoul-seongdong-2",
+          "id": "294ce034-8b14-44e8-a002-3ace4b88fbec",
           "name": "어니언 성수",
           "mentions": 12,
-          "score": 31.9,
-          "rank": 2
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 4,
+            "google/gemini-3.5-flash-lite": 3,
+            "openai/gpt-6-luna": 4,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 0,
+            "serpapi/google-ai-overview": 1,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 12,
+          "rank": null
         },
         {
-          "id": "seoul-seongdong-3",
+          "id": "22f281b6-d271-49c6-8e26-ca9032f4cffc",
           "name": "브루크 성수",
           "mentions": 8,
-          "score": 24.0,
-          "rank": 3
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 0,
+            "google/gemini-3.5-flash-lite": 1,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 0,
+            "serpapi/google-ai-overview": 1,
+            "serpapi/naver-ai-mode": 4,
+            "serpapi/naver-ai-overview": 2
+          },
+          "panel_mentions": 8,
+          "rank": null
         },
         {
-          "id": "seoul-seongdong-4",
-          "name": "따우전드 성수점",
-          "mentions": 3,
-          "score": 19.7,
-          "rank": 4
-        },
-        {
-          "id": "seoul-seongdong-5",
-          "name": "브루잉 세레모니",
-          "mentions": 2,
-          "score": 16.5,
-          "rank": 5
-        },
-        {
-          "id": "seoul-seongdong-6",
+          "id": "7f8163eb-42c4-40ce-a881-bed8b23d015b",
           "name": "베통 성수 플래그십",
           "mentions": 7,
-          "score": 14.7,
-          "rank": 6
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 4,
+            "google/gemini-3.5-flash-lite": 3,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 0,
+            "serpapi/google-ai-overview": 0,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 7,
+          "rank": null
         },
         {
-          "id": "seoul-seongdong-7",
-          "name": "포레스트",
-          "mentions": 2,
-          "score": 11.2,
-          "rank": 7
+          "id": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
+          "name": "아쿠아산타",
+          "mentions": 5,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 0,
+            "google/gemini-3.5-flash-lite": 0,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 0,
+            "serpapi/google-ai-overview": 2,
+            "serpapi/naver-ai-mode": 3,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 5,
+          "rank": null
         },
         {
-          "id": "seoul-seongdong-8",
-          "name": "카페씨떼",
-          "mentions": 2,
-          "score": 10.2,
-          "rank": 8
-        },
-        {
-          "id": "seoul-seongdong-9",
+          "id": "7d555fbc-2523-42e7-a161-718942b17a41",
           "name": "LOOOP 루프 베이커리 카페",
-          "mentions": 3,
-          "score": 9.9,
-          "rank": 9
+          "mentions": 4,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 1,
+            "google/gemini-3.5-flash-lite": 0,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 1,
+            "serpapi/google-ai-overview": 1,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 1
+          },
+          "panel_mentions": 3,
+          "rank": null
         },
         {
-          "id": "seoul-seongdong-10",
-          "name": "와니타음악감상실 성수",
-          "mentions": 2,
-          "score": 9.5,
-          "rank": 10
+          "id": "993bc6af-83f3-4dcc-af0d-ffa13ea3d2f4",
+          "name": "삼옥",
+          "mentions": 4,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 0,
+            "google/gemini-3.5-flash-lite": 0,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 0,
+            "serpapi/google-ai-overview": 1,
+            "serpapi/naver-ai-mode": 3,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 4,
+          "rank": null
+        },
+        {
+          "id": "f6c5c929-d04a-466e-ac72-410777921070",
+          "name": "와이덴 성수",
+          "mentions": 4,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 0,
+            "google/gemini-3.5-flash-lite": 0,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 1,
+            "serpapi/google-ai-overview": 3,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 3,
+          "rank": null
+        },
+        {
+          "id": "a1d7a63a-38be-4d04-9bae-337a9cdb242e",
+          "name": "하이라인 (Highline)",
+          "mentions": 4,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 0,
+            "google/gemini-3.5-flash-lite": 0,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 1,
+            "serpapi/google-ai-overview": 3,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 3,
+          "rank": null
+        },
+        {
+          "id": "b4864416-f831-485f-b715-e9394f8aa5c3",
+          "name": "LCDC Seoul",
+          "mentions": 3,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 0,
+            "google/gemini-3.5-flash-lite": 3,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 0,
+            "serpapi/google-ai-overview": 0,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 3,
+          "rank": null
         }
       ]
     },
@@ -91,81 +260,250 @@
       "question": "강남 카페 추천해 줘",
       "week": "2026-12-20",
       "from_week": "2026-11-29",
-      "source_type": "public_web_snapshot",
+      "source_type": "genrank_api_v2",
       "source_url": "https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangnam",
       "question_url": "https://www.genrank.com/ko-kr/q/places-cafes--seoul-gangnam",
-      "selection": "공개 GenRank 점수 상위 10곳",
-      "trials": 24,
+      "selection": "API 4주 전체 8개 모델 언급 상위 최대 10곳 (질문 패널 밖 2개 포함, 공식 점수 순위와 다름)",
+      "methodology_version": "7.2",
+      "fetched_at": "2026-12-26T07:07:06.204065+00:00",
+      "trials": 26,
+      "panel_trials": 24,
+      "question_panel_model_ids": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite",
+        "openai/gpt-6-luna",
+        "serpapi/google-ai-overview",
+        "serpapi/naver-ai-mode",
+        "serpapi/naver-ai-overview"
+      ],
+      "models": [
+        {
+          "id": "anthropic/claude-haiku-5.5",
+          "name": "Claude Haiku 5.5",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        },
+        {
+          "id": "google/gemini-3.5-flash-lite",
+          "name": "Gemini 3.5 Flash-Lite",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        },
+        {
+          "id": "openai/gpt-6-luna",
+          "name": "GPT-6 Luna",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        },
+        {
+          "id": "serpapi/bing-copilot",
+          "name": "Microsoft Copilot",
+          "trials": 1,
+          "in_question_panel": false,
+          "registry_status": "retired"
+        },
+        {
+          "id": "serpapi/google-ai-mode",
+          "name": "Google AI Mode",
+          "trials": 1,
+          "in_question_panel": false,
+          "registry_status": "retired"
+        },
+        {
+          "id": "serpapi/google-ai-overview",
+          "name": "Google AI Overviews",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        },
+        {
+          "id": "serpapi/naver-ai-mode",
+          "name": "Naver AI Tab",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        },
+        {
+          "id": "serpapi/naver-ai-overview",
+          "name": "Naver AI Briefing",
+          "trials": 4,
+          "in_question_panel": true,
+          "registry_status": "active"
+        }
+      ],
       "shops": [
         {
-          "id": "seoul-gangnam-1",
+          "id": "c78cffef-ce7d-4dd2-a95e-983485d62ee3",
           "name": "어퍼앤언더",
-          "mentions": 15,
-          "score": 54.3,
-          "rank": 1
+          "mentions": 16,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 1,
+            "google/gemini-3.5-flash-lite": 4,
+            "openai/gpt-6-luna": 2,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 1,
+            "serpapi/google-ai-overview": 4,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 4
+          },
+          "panel_mentions": 15,
+          "rank": null
         },
         {
-          "id": "seoul-gangnam-2",
+          "id": "11cab920-ee97-4ca9-8182-badea95e5ecb",
+          "name": "셀렉티드닉스",
+          "mentions": 14,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 4,
+            "google/gemini-3.5-flash-lite": 1,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 1,
+            "serpapi/google-ai-overview": 4,
+            "serpapi/naver-ai-mode": 2,
+            "serpapi/naver-ai-overview": 2
+          },
+          "panel_mentions": 13,
+          "rank": null
+        },
+        {
+          "id": "d439fd3c-5f6d-46bb-9d23-d50fd3cacd36",
+          "name": "썸띵어바웃커피",
+          "mentions": 12,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 4,
+            "google/gemini-3.5-flash-lite": 3,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 1,
+            "serpapi/google-ai-overview": 2,
+            "serpapi/naver-ai-mode": 1,
+            "serpapi/naver-ai-overview": 1
+          },
+          "panel_mentions": 11,
+          "rank": null
+        },
+        {
+          "id": "6bc5a618-20ab-4244-b168-bc3e4f5c39c3",
           "name": "퍼스트커피랩",
           "mentions": 10,
-          "score": 35.7,
-          "rank": 2
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 0,
+            "google/gemini-3.5-flash-lite": 2,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 0,
+            "serpapi/google-ai-overview": 3,
+            "serpapi/naver-ai-mode": 1,
+            "serpapi/naver-ai-overview": 4
+          },
+          "panel_mentions": 10,
+          "rank": null
         },
         {
-          "id": "seoul-gangnam-3",
-          "name": "셀렉티드닉스",
-          "mentions": 13,
-          "score": 35.5,
-          "rank": 3
-        },
-        {
-          "id": "seoul-gangnam-4",
-          "name": "썸띵어바웃커피",
-          "mentions": 11,
-          "score": 28.4,
-          "rank": 4
-        },
-        {
-          "id": "seoul-gangnam-5",
+          "id": "64d35328-3350-4020-8f90-8e02c67de96d",
           "name": "베이커스트 브라운",
           "mentions": 7,
-          "score": 16.5,
-          "rank": 5
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 4,
+            "google/gemini-3.5-flash-lite": 0,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 0,
+            "serpapi/google-ai-overview": 2,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 1
+          },
+          "panel_mentions": 7,
+          "rank": null
         },
         {
-          "id": "seoul-gangnam-6",
+          "id": "b3b24e67-cc8b-48c8-9c90-5486298f045d",
           "name": "알베르",
-          "mentions": 6,
-          "score": 14.5,
-          "rank": 6
+          "mentions": 7,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 1,
+            "google/gemini-3.5-flash-lite": 4,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 1,
+            "serpapi/google-ai-mode": 0,
+            "serpapi/google-ai-overview": 1,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 6,
+          "rank": null
         },
         {
-          "id": "seoul-gangnam-7",
+          "id": "e0975714-8aac-41cf-a2a1-1093692a5210",
+          "name": "가배도 신논현",
+          "mentions": 5,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 3,
+            "google/gemini-3.5-flash-lite": 0,
+            "openai/gpt-6-luna": 2,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 0,
+            "serpapi/google-ai-overview": 0,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 5,
+          "rank": null
+        },
+        {
+          "id": "9af8b1af-7e6a-4dab-bfe0-0619875f2fd5",
+          "name": "에이비카페 At Bali 강남역",
+          "mentions": 5,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 0,
+            "google/gemini-3.5-flash-lite": 2,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 1,
+            "serpapi/google-ai-overview": 1,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 1
+          },
+          "panel_mentions": 4,
+          "rank": null
+        },
+        {
+          "id": "40cddba0-f09c-48f2-aa00-c866b14fb1ff",
           "name": "카페 정월",
+          "mentions": 5,
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 0,
+            "google/gemini-3.5-flash-lite": 2,
+            "openai/gpt-6-luna": 2,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 1,
+            "serpapi/google-ai-overview": 0,
+            "serpapi/naver-ai-mode": 0,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 4,
+          "rank": null
+        },
+        {
+          "id": "69a552d0-790e-418d-8470-1072fa891f21",
+          "name": "까치화방 카페 강남점",
           "mentions": 4,
-          "score": 12.8,
-          "rank": 7
-        },
-        {
-          "id": "seoul-gangnam-8",
-          "name": "사운즈커피 프리미어 강남",
-          "mentions": 3,
-          "score": 12.4,
-          "rank": 8
-        },
-        {
-          "id": "seoul-gangnam-9",
-          "name": "아임뮤트 로스터리",
-          "mentions": 4,
-          "score": 12.2,
-          "rank": 9
-        },
-        {
-          "id": "seoul-gangnam-10",
-          "name": "트리오드 강남역",
-          "mentions": 2,
-          "score": 11.3,
-          "rank": 10
+          "model_mentions": {
+            "anthropic/claude-haiku-5.5": 0,
+            "google/gemini-3.5-flash-lite": 0,
+            "openai/gpt-6-luna": 0,
+            "serpapi/bing-copilot": 0,
+            "serpapi/google-ai-mode": 1,
+            "serpapi/google-ai-overview": 2,
+            "serpapi/naver-ai-mode": 1,
+            "serpapi/naver-ai-overview": 0
+          },
+          "panel_mentions": 3,
+          "rank": null
         }
       ]
     }

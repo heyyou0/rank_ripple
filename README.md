@@ -8,16 +8,18 @@ GenRank의 추천 데이터를 활용해 AI 추천 이용 비율과 추천 분�
 - [GenRank API 문서](https://www.genrank.com/data/api)
 - [API 데이터 검증 워크플로](.github/workflows/genrank-validate.yml)
 
-## 신규 개발: v0.2 API 연결 검증
+## v0.3 — 검증된 API 집계 및 모델별 실험
 
-현재 저장소의 기본 데이터는 공개 웹 스냅샷(v0.1)입니다. 실제 API 응답을 검증하기 전에는 API 수집이 성공했다고 간주하지 않습니다.
+[실제 API 수집 및 검증 성공](https://github.com/heyyou0/rank_ripple/actions/runs/51913275899): 2026-12-20 에디션 성수·강남 각각 4주 26답변, 현재 패널 24답변, 종료 모델 2답변, 언급 상위 10개 매장. 검증된 API 아티팩트를 기본 데이터로 반영했습니다. 전체 집계, 현재 질문 패널, 개별 현재 모델을 동일 시드와 후보에서 비교합니다. 가상 실험은 실제 방문·매출을 예측하지 않습니다.
+
+### 향후 데이터 갱신
 
 1. 이 저장소의 **Settings → Secrets and variables → Actions → New repository secret**에서 `GENRANK_API_KEY`를 등록합니다.
 2. **Actions → RankRipple - GenRank data validation → Run workflow**에서 main을 선택하고 실행합니다.
 3. 실행 결과의 Summary에서 지역별 집계 주차, 응답 수, 후보 업체 수와 모델 수를 확인합니다.
 4. 성공 시 `rank-ripple-genrank-validation` 아티팩트를 내려받으면 API 집계 `regions.json` 및 `preview.html`이 있습니다. 검토 후 저장소 데이터에 반영합니다.
 
-워크플로는 수동 실행 전용입니다. API 키는 데이터 수집 단계의 환경변수에만 전달되고, 결과 파일에 저장하지 않습니다. 워크플로는 저장소에 쓰기 권한을 요청하지 않으며 자동 커밋·배포하지 않습니다. 실패하면 기본 스냅샷은 그대로 유지됩니다.
+워크플로는 수동 실행 전용입니다. API 키는 데이터 수집 단계의 환경변수에만 전달되고, 결과 파일에 저장하지 않습니다. 워크플로는 저장소에 쓰기 권한을 요청하지 않으며 자동 커밋·배포하지 않습니다. 실패하면 기존 검증 데이터는 그대로 유지됩니다.
 
 ## 로컬 실행
 

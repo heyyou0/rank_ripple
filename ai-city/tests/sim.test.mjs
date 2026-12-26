@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {experiment,validateRegion,normalizeOptions,DEFAULTS,sensitivity} from '../web/sim.mjs';
+import {experiment,validateRegion,normalizeOptions,DEFAULTS,sensitivity,recommendationSources,selectRecommendationSource,compareRecommendationSources} from '../web/sim.mjs';
 const regions=JSON.parse(readFileSync(new URL('../web/data/regions.json',import.meta.url))).regions;
 const r=regions[0];
 test('dataset shape and source counts',()=>{for(const region of regions)assert.equal(validateRegion(region),region);});
@@ -15,3 +15,44 @@ test('query values are clamped or rejected',()=>{const o=normalizeOptions({adopt
 test('bad data rejected',()=>{assert.throws(()=>validateRegion({...r,trials:0}));assert.throws(()=>validateRegion({...r,shops:r.shops.map(s=>({...s,mentions:r.trials+1}))}));});
 
 test("repeated paired experiment is deterministic and zero adoption has zero effect",()=>{const a=sensitivity(r,{...DEFAULTS,adoption:0});assert.equal(a.repetitions,20);assert.equal(a.meanDifference,0);assert.equal(a.minDifference,0);assert.equal(a.maxDifference,0);assert.deepEqual(a,sensitivity(r,{...DEFAULTS,adoption:0}));});
+
+
+test('pooled source preserves original simulation; source selection never mutates base data',()=>{
+  for(const region of regions){
+    const original=JSON.stringify(region);
+    const pooled=selectRecommendationSource(region,'all');
+    assert.deepEqual(experiment(pooled,DEFAULTS).b,experiment(region,DEFAULTS).b);
+    for(const source of recommendationSources(region))selectRecommendationSource(region,source.id);
+    assert.equal(JSON.stringify(region),original);
+  }
+});
+test('API panel and individual model signals use the same fixed candidates and normalized mention rates',()=>{
+  for(const region of regions){
+    if(region.source_type!=='genrank_api_v2')continue;
+    const sources=recommendationSources(region);
+    const current=region.models.filter(m=>m.in_question_panel&&m.trials>0);
+    assert.deepEqual(sources.slice(2).map(s=>s.id),current.map(m=>m.id));
+    assert.equal(sources[1].trials,region.panel_trials);
+    for(const source of sources){
+      const selected=selectRecommendationSource(region,source.id);
+      const expected=region.shops.map(s=>source.id==='all'?s.mentions:source.id==='panel'?s.panel_mentions:s.model_mentions[source.id]);
+      assert.deepEqual(selected.shops.map(s=>s.mentions),expected);
+      assert.deepEqual(selected.shops.map(s=>s.id),region.shops.map(s=>s.id));
+      assert.deepEqual(experiment(selected,DEFAULTS).world.shops.map(s=>s.recommendationSignal),expected.map(c=>c*region.trials/source.trials));
+    }
+  }
+});
+test('baseline stays unchanged for all models and sources; same conditions are reproducible',()=>{
+  for(const region of regions){
+    const comparison=compareRecommendationSources(region,DEFAULTS);
+    assert.deepEqual(comparison,compareRecommendationSources(region,DEFAULTS));
+    for(const row of compareRecommendationSources(region,{...DEFAULTS,adoption:0}))assert.equal(row.delta,0);
+    for(const source of recommendationSources(region))assert.deepEqual(experiment(selectRecommendationSource(region,source.id),DEFAULTS).a,experiment(region,DEFAULTS).a);
+    assert.throws(()=>selectRecommendationSource(region,'unknown-model'));
+  }
+});
+test('a source with no candidate mentions shows zero observed share and no recommendation effect',()=>{
+  const base={...r,source_type:'genrank_api_v2',panel_trials:4,models:[{id:'test',name:'Test',trials:4,in_question_panel:true}],shops:r.shops.map(s=>({...s,panel_mentions:0,model_mentions:{test:0}}))};
+  const e=experiment(selectRecommendationSource(base,'test'),{...DEFAULTS,adoption:100});
+  assert.equal(e.observedTotal,0);assert.equal(e.observedTop3,0);assert.deepEqual(e.a.counts,e.b.counts);
+});
