@@ -21,4 +21,24 @@ class AggregateTests(unittest.TestCase):
     def test_empty_raises(self):
         raw=fixture();raw["cells_4w"]["cells"]=[]
         with self.assertRaises(ValueError):refresh.aggregate(raw,"seoul-seongdong","성수")
+    def test_unknown_entity_diagnostic(self):
+        raw=fixture()
+        raw["cells_4w"]["cells"][0]["entity_id"]="unlisted"
+        with self.assertRaisesRegex(ValueError, r"region=seoul-seongdong.*unknown_entity_rows=1.*unknown_entity_positive_rows=1"):
+            refresh.aggregate(raw,"seoul-seongdong","성수")
+    def test_unknown_model_diagnostic(self):
+        raw=fixture()
+        raw["cells_4w"]["cells"][0]["model_id"]="unlisted"
+        with self.assertRaisesRegex(ValueError, r"unknown_model_rows=1.*unknown_model_positive_rows=1"):
+            refresh.aggregate(raw,"seoul-seongdong","성수")
+    def test_duplicate_diagnostic(self):
+        raw=fixture()
+        raw["cells_4w"]["cells"].append(raw["cells_4w"]["cells"][0])
+        with self.assertRaisesRegex(ValueError, r"duplicate_rows=1"):
+            refresh.aggregate(raw,"seoul-seongdong","성수")
+    def test_unknown_zero_mention_diagnostic(self):
+        raw=fixture()
+        raw["cells_4w"]["cells"][0].update(entity_id="unlisted",mentions=0)
+        with self.assertRaisesRegex(ValueError, r"unknown_entity_rows=1.*unknown_entity_positive_rows=0"):
+            refresh.aggregate(raw,"seoul-seongdong","성수")
 if __name__=="__main__":unittest.main()

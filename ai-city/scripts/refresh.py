@@ -2,6 +2,7 @@
 No API key is written to disk or returned to the client. Atomic all-region refresh.
 """
 import argparse
+from collections import Counter
 import json
 import os
 import sys
@@ -39,17 +40,30 @@ def aggregate(raw, rid, name):
     if not w["cells"]:
         raise ValueError("집계 데이터가 비어 있습니다.")
     entities={e["id"]:e for e in raw["entities"]}
-    totals={}; model_trials={}; per={}; seen=set()
-    for c in w["cells"]:
+    # Validate references with counts only; never print the API key or raw answers.
+    cells=w["cells"]
+    pairs=Counter((c["entity_id"], c["model_id"]) for c in cells)
+    unknown_entities=[c for c in cells if c["entity_id"] not in entities]
+    unknown_models=[c for c in cells if c["model_id"] not in models]
+    duplicates=sum(count-1 for count in pairs.values() if count>1)
+    if unknown_entities or unknown_models or duplicates:
+        raise ValueError(
+            f"region={rid} cells={len(cells)} entities={len(entities)} models={len(models)} "
+            f"unknown_entity_rows={len(unknown_entities)} "
+            f"unknown_entity_positive_rows={sum(isinstance(c['mentions'], int) and c['mentions']>0 for c in unknown_entities)} "
+            f"unknown_model_rows={len(unknown_models)} "
+            f"unknown_model_positive_rows={sum(isinstance(c['mentions'], int) and c['mentions']>0 for c in unknown_models)} "
+            f"duplicate_rows={duplicates}"
+        )
+    totals={}; model_trials={}; per={}
+    for c in cells:
         eid,mid=c["entity_id"],c["model_id"]
         m,t=c["mentions"],c["trials"]
-        if eid not in entities or mid not in models or (eid,mid) in seen:
-            raise ValueError("셀의 모델·업체 식별자 또는 중복 확인 필요")
         if not isinstance(t,int) or not isinstance(m,int) or not 0<=m<=t:
             raise ValueError("언급 횟수 검증 실패")
         if mid in model_trials and model_trials[mid]!=t:
             raise ValueError("모델별 trials 불일치")
-        seen.add((eid,mid)); model_trials[mid]=t
+        model_trials[mid]=t
         totals[eid]=totals.get(eid,0)+m
         per.setdefault(eid,{})[mid]=m
     trials=sum(model_trials.values())
