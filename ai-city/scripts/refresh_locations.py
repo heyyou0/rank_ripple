@@ -74,7 +74,7 @@ def match(data,rows,batch,checked_on):
                 try: lat,lon=float(row["위도"]),float(row["경도"])
                 except (ValueError,TypeError): continue
                 if not (math.isfinite(lat) and math.isfinite(lon) and 37.4<lat<37.7 and 126.8<lon<127.2): continue
-                if distance_m((item["lat"],item["lon"]),(lat,lon))>150: continue
+                if distance_m((item.get("anchor_lat",item["lat"]),item.get("anchor_lon",item["lon"])),(lat,lon))>150: continue
                 if not str(row.get("상가업소번호","")).strip(): continue
                 result.append((row,lat,lon))
             return result
@@ -85,7 +85,7 @@ def match(data,rows,batch,checked_on):
         if shared:
             lat,lon=good[0][1:]
             method=("exact_name_address" if len(found)==1 else "same_name_address_shared_point") if found else "address_only_building"
-            current={**item,"lat":round(lat,5),"lon":round(lon,5),"source_type":"public_csv",
+            current={**item,"anchor_lat":item.get("anchor_lat",item["lat"]),"anchor_lon":item.get("anchor_lon",item["lon"]),"lat":round(lat,5),"lon":round(lon,5),"source_type":"public_csv",
                 "coordinate_url":SOURCE,"match_method":method,"source_record_count":len(good),
                 "source_batch":batch,"checked_on":checked_on}
             # Do not imply that arbitrary neighboring businesses were entity matched.
@@ -121,7 +121,13 @@ def main():
     report={"source":SOURCE,"batch":args.batch,"input_sha256":digest,"matches":sum(r["status"] in {"exact_name_address","same_name_address_shared_point","address_only_building"} for r in review),"entity_matches":sum(r["status"] in {"exact_name_address","same_name_address_shared_point"} for r in review),"building_matches":sum(r["status"]=="address_only_building" for r in review),"total":len(review),"applied":args.apply,"review":review}
     args.report.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     if args.apply:
-        updated["public_data"]={"source_url":SOURCE,"batch":args.batch,"input_sha256":digest,"entity_matches":report["entity_matches"],"building_matches":report["building_matches"]}
+        # Keep retained legacy records honest: totals describe the stored catalog,
+        # while current-batch counts describe this import only.
+        csv_locations=[x for x in updated["locations"] if x["source_type"]=="public_csv"]
+        updated["public_data"]={"source_url":SOURCE,"batch":args.batch,"input_sha256":digest,
+            "entity_matches":sum(x.get("match_method")!="address_only_building" for x in csv_locations),
+            "building_matches":sum(x.get("match_method")=="address_only_building" for x in csv_locations),
+            "current_batch_entity_matches":report["entity_matches"],"current_batch_building_matches":report["building_matches"]}
         tmp=DEST.with_suffix(".tmp");tmp.write_text(json.dumps(updated,ensure_ascii=False,indent=2)+"\n",encoding="utf-8");tmp.replace(DEST)
     print(f"좌표 확인 {report['matches']}/{report['total']} (매장 {report['entity_matches']} / 건물 {report['building_matches']}) · {'반영 완료' if args.apply else '검토만 수행'} · 보고서 {args.report}")
 

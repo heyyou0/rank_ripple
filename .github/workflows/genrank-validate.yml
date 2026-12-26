@@ -70,7 +70,15 @@ jobs:
               panel = {m["id"] for m in r["models"] if m["in_question_panel"]}
               if sum(by_model[mid]["trials"] for mid in panel) != r["panel_trials"]:
                   raise SystemExit("Invalid panel denominator")
-              for s in r["shops"]:
+              all_entities = r.get("observed_entities", [])
+              if not all_entities or len({s["id"] for s in all_entities}) != len(all_entities):
+                  raise SystemExit("Missing or duplicate observed entity IDs")
+              observed_by_id = {s["id"]: s for s in all_entities}
+              if any(s["id"] not in observed_by_id or observed_by_id[s["id"]]["mentions"] != s["mentions"] for s in r["shops"]):
+                  raise SystemExit("Selected candidate not consistent with full aggregate")
+              for s in all_entities:
+                  if set(s["model_mentions"]) != set(by_model):
+                      raise SystemExit("Incomplete entity x model matrix")
                   if any(mid not in by_model or not 0 <= count <= by_model[mid]["trials"] for mid,count in s["model_mentions"].items()):
                       raise SystemExit("Invalid per-model mention count")
                   if sum(s["model_mentions"].values()) != s["mentions"] or sum(count for mid,count in s["model_mentions"].items() if mid in panel) != s["panel_mentions"]:
@@ -79,8 +87,8 @@ jobs:
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("\n".join(summary) + "\n")
           PY
-          node --test tests/*.test.mjs
           python scripts/build_preview.py
+          node --test tests/*.test.mjs
 
       - name: Upload validated aggregate and preview
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -89,6 +97,7 @@ jobs:
           path: |
             ai-city/web/data/regions.json
             ai-city/web/data/locations.json
+            ai-city/web/data/comparisons.json
             ai-city/preview.html
           if-no-files-found: error
           retention-days: 14
