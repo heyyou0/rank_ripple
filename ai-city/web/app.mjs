@@ -1,4 +1,5 @@
 import { DEFAULTS,experiment,normalizeOptions,validateRegion,sensitivity,recommendationSources,selectRecommendationSource,compareRecommendationSources,attachLocations } from './sim.mjs';
+import { topRanks,rankByShop,describeControls,describeResults } from './presentation.mjs';
 const $=id=>document.getElementById(id);
 const controls=['adoption','explore','n','strength','capacity','seed'];
 const params=new URLSearchParams(location.search);
@@ -9,26 +10,43 @@ const round=n=>Math.round(n);
 function setControls(){for(const k of controls)$(k).value=options[k];}
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
 const distanceText=v=>result.world.geometry.mode==='geo'?Math.round(v*1000)+'m':v.toFixed(2)+' (가상 단위)';
+const scenarioEntries=()=>[['a',result.a],['b',result.unmitigated],['c',result.b]];
+const rankColors=['#a66d13','#687786','#995b38'];
 function renderMetrics(){
- const {a,b}=result;
+ const {a,b:c,unmitigated:b}=result;
  const rows=[
-  ['상위 3곳 선택 비중',percent(a.metrics.top3),percent(b.metrics.top3)],
-  ['가상 선택 집중도 (HHI)',round(a.metrics.hhi).toLocaleString('ko-KR'),round(b.metrics.hhi).toLocaleString('ko-KR')],
-  ['가상 수용 기준 초과',a.metrics.excess+'명',b.metrics.excess+'명'],
-  ['평균 직선거리',distanceText(a.metrics.meanDistance),distanceText(b.metrics.meanDistance)],
-  ['AI 추천 이용자',a.aiCount+'명',b.aiCount+'명']
+  ['상위 3곳 선택 비중',... [a,b,c].map(v=>percent(v.metrics.top3))],
+  ['가상 선택 집중도 (HHI)',... [a,b,c].map(v=>round(v.metrics.hhi).toLocaleString('ko-KR'))],
+  ['가상 수용 기준 초과',... [a,b,c].map(v=>v.metrics.excess+'명')],
+  ['평균 직선거리',... [a,b,c].map(v=>distanceText(v.metrics.meanDistance))],
+  ['AI 추천 이용자',... [a,b,c].map(v=>v.aiCount+'명')]
  ];
  $('metrics').replaceChildren(...rows.map(row=>{const tr=node('tr');row.forEach((x,i)=>{const td=node(i===0?'th':'td',x);if(i===0)td.scope='row';tr.append(td)});return tr;}));
- const delta=(b.metrics.top3-a.metrics.top3)*100;
- $('delta').textContent=signed(delta,'%p');
- $('finding').textContent=Math.abs(delta)<.05?'상위 3곳 선택 비중이 같아요.':delta>0?'상위 3곳으로 선택이 더 모였어요.':'상위 3곳 선택 비중이 줄었어요.';
- let text='동일한 '+options.n+'명의 가상 소비자에서 '+percent(a.metrics.top3)+' → '+percent(b.metrics.top3)+'. ';
- if(options.explore>0)text+='분산 전 실험 '+percent(result.unmitigated.metrics.top3)+'와 비교 가능.';
- else text+='추천 분산을 조절해 집중도와 거리의 변화를 확인하세요.';
- $('finding-detail').textContent=text;
+ const insight=describeResults(a,b,c,{n:options.n,explore:options.explore,geo:result.world.geometry.mode==='geo'});
+ $('delta').textContent=signed(insight.delta,'%p');
+ $('finding-label').textContent='가상 실험 · '+insight.concentration;
+ $('finding').textContent=insight.headline;
+ $('finding-detail').textContent=insight.detail;
+ $('distance-insight').textContent=insight.distance;
+ $('capacity-insight').textContent=insight.capacity;
+ $('policy-insight').textContent=insight.policy;
+ $('policy-delta').textContent=signed(insight.policyDelta,'%p');
+ for(const [id,v] of scenarioEntries()){
+  $('top-'+id).replaceChildren(...topRanks(v.counts).map(({index,count},i)=>{
+   const li=node('li',undefined,'top-shop');
+   li.append(node('span',(i+1)+'위','rank rank-'+(i+1)),node('span',String(index+1).padStart(2,'0')+' · '+result.world.shops[index].name,'top-name'),node('strong',count+'명','top-count'));
+   return li;
+  }));
+ }
+}
+function renderControls(){
+ const descriptions=describeControls(options,result.unmitigated.aiCount);
+ for(const [key,description] of Object.entries(descriptions))$(key+'-help').textContent=description;
+ $('adoption-bar').style.width=(result.unmitigated.aiCount/options.n*100)+'%';
 }
 function renderShops(){
- const {world,a,b}=result;
+ const {world,a,b:c,unmitigated:b}=result;
+ const scenarios=[a,b,c], ranks=scenarios.map(v=>rankByShop(v.counts));
  const trList=world.shops.map((s,i)=>{
   const tr=node('tr'), name=node('td',undefined,'shop-name');
   name.append(node('span',String(i+1).padStart(2,'0'),'shop-id'),document.createTextNode(s.name));
@@ -42,11 +60,15 @@ function renderShops(){
   }
   tr.append(name);
   tr.append(node('td',s.mentions+'/'+region.trials));
-  for(const v of [a,b]){
-   const td=node('td',v.counts[i]+'명','barcell'),bar=node('span',undefined,'mini-bar'+(v===b?' b':'')),fill=node('i');
+  for(const [k,v] of scenarios.entries()){
+   const td=node('td',undefined,'barcell'),bar=node('span',undefined,'mini-bar '+['a','b','c'][k]),fill=node('i');
+   const rank=ranks[k].get(i);
+   if(rank)td.append(node('span',rank+'위','rank rank-'+rank));
+   td.append(node('span',v.counts[i]+'명','shop-count'));
    fill.style.width=(v.counts[i]/options.n*100)+'%';bar.append(fill);td.append(bar);tr.append(td);
   }
-  const d=b.counts[i]-a.counts[i];tr.append(node('td',(d>0?'+':'')+d+'명',d>0?'pos':d<0?'neg':''));return tr;
+  for(const d of [b.counts[i]-a.counts[i],c.counts[i]-b.counts[i]])tr.append(node('td',(d>0?'+':'')+d+'명',d>0?'pos':d<0?'neg':''));
+  return tr;
  });
  $('shops').replaceChildren(...trList);
  $('selection').textContent=region.selection+' · 언급 수는 답변에 나온 횟수이며, 한 답변에 여러 매장이 함께 등장할 수 있습니다. 관측 언급 분모 '+region.trials+'건. 매장별 실험 수치는 실제 방문 수가 아닙니다.';
@@ -76,7 +98,7 @@ function renderGeographicGrid(ctx,W,H,geometry){
 }
 function renderCanvas(canvas,scenario,progress=1){
  const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height,{shops,geometry}=result.world;
- const geo=geometry.mode==='geo';
+ const geo=geometry.mode==='geo', ranks=rankByShop(scenario.counts);
  ctx.clearRect(0,0,W,H);ctx.fillStyle='#eae5d2';ctx.fillRect(0,0,W,H);
  let point;
  if(geo)point=renderGeographicGrid(ctx,W,H,geometry);
@@ -94,6 +116,7 @@ function renderCanvas(canvas,scenario,progress=1){
   const s=shops[j],[x,y]=point(s),n=scenario.counts[j],r=(geo?7:15)+Math.sqrt(n)*(geo?1.6:2.0);
   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=n>s.capacity?'#e2a48270':'#a8c3a875';ctx.fill();
   if(n>s.capacity){ctx.strokeStyle='#b84b29';ctx.lineWidth=1.8;ctx.stroke();}
+  if(ranks.has(j)){ctx.beginPath();ctx.arc(x,y,r+4,0,Math.PI*2);ctx.strokeStyle=rankColors[ranks.get(j)-1];ctx.lineWidth=3;ctx.stroke();}
  }
  const ordinal=shops.map(()=>0);
  for(const a of scenario.choices){
@@ -105,34 +128,41 @@ function renderCanvas(canvas,scenario,progress=1){
   ctx.beginPath();ctx.arc(x,y,n>70?2:3,0,Math.PI*2);ctx.fillStyle=a.usesAI?'#b84b29':'#246b51';ctx.fill();
  }
  const labels=[],markers=shops.map(point);
- for(let j=0;j<shops.length;j++){
-  const s=shops[j],[x,y]=markers[j],n=scenario.counts[j];
-  let lx=x,ly=y;
-  if(geo){
-   ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fillStyle='#20382d';ctx.fill();
-   const candidates=[];
-   for(const r of [18,32,48,68,88])for(let i=0;i<8;i++){const angle=i*Math.PI/4-Math.PI/2;candidates.push([x+r*Math.cos(angle),y+r*Math.sin(angle)]);}
-   const chosen=candidates.find(([cx,cy])=>cx>26&&cx<W-26&&cy>20&&cy<H-22
-       &&labels.every(([a,b])=>Math.abs(a-cx)>49||Math.abs(b-cy)>21)
-       &&markers.every(([a,b])=>Math.abs(a-cx)>27||Math.abs(b-cy)>11));
-   if(chosen)[lx,ly]=chosen;
-   else {lx=Math.max(26,Math.min(W-26,x));ly=Math.max(20,Math.min(H-22,y-22));}
-   labels.push([lx,ly]);ctx.strokeStyle='#657469';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(lx,ly);ctx.stroke();
-   ctx.fillStyle='#fdfbf4';ctx.strokeStyle=n>s.capacity?'#b84b29':'#20382d';ctx.fillRect(lx-23,ly-10,46,20);ctx.strokeRect(lx-23,ly-10,46,20);
-   ctx.fillStyle='#20382d';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(String(j+1).padStart(2,'0')+'·'+Math.round(n*progress),lx,ly+3);
-  }else{
-   ctx.fillStyle='#fdfbf4';ctx.strokeStyle='#20382d';ctx.lineWidth=1.5;ctx.fillRect(x-17,y-12,34,24);ctx.strokeRect(x-17,y-12,34,24);
-   ctx.fillStyle='#20382d';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(String(j+1).padStart(2,'0'),x,y+4);
-   ctx.font='bold 13px system-ui';ctx.fillStyle=n>s.capacity?'#a43920':'#20382d';
-   ctx.fillText(Math.round(n*progress)+'명',x,y+26);
+ // Prioritize the top three when placing labels, then use same-width labels for everyone.
+ const order=shops.map((_,j)=>j).sort((a,b)=>(ranks.get(a)??4)-(ranks.get(b)??4)||a-b);
+ for(const j of order){
+  const [x,y]=markers[j],n=scenario.counts[j],rank=ranks.get(j),w=88,h=26;
+  const candidates=[];
+  for(const r of [24,38,54,74,96,120])for(let i=0;i<8;i++){
+   const angle=i*Math.PI/4-Math.PI/2;candidates.push([x+r*Math.cos(angle),y+r*Math.sin(angle)]);
   }
+  const fits=([cx,cy])=>cx>=w/2+3&&cx<=W-w/2-3&&cy>=h/2+29&&cy<=H-h/2-26
+    &&labels.every(([a,b])=>Math.abs(a-cx)>=w+4||Math.abs(b-cy)>=h+21)
+    &&markers.every(([a,b])=>Math.abs(a-cx)>w/2+6||Math.abs(b-cy)>h/2+6);
+  let chosen=candidates.find(fits);
+  if(!chosen){
+   const fallback=[];
+   for(let cx=w/2+4;cx<=W-w/2-4;cx+=12)for(let cy=h/2+24;cy<=H-h/2-26;cy+=12)fallback.push([cx,cy]);
+   chosen=fallback.filter(fits).sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))[0];
+  }
+  const [lx,ly]=chosen??[Math.max(w/2+3,Math.min(W-w/2-3,x)),Math.max(h/2+24,Math.min(H-h/2-26,y-26))];
+  labels.push([lx,ly]);ctx.strokeStyle=rank?rankColors[rank-1]:'#657469';ctx.lineWidth=rank?1.9:1;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(lx,ly);ctx.stroke();
+  ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fillStyle='#20382d';ctx.fill();
+  ctx.fillStyle=rank?rankColors[rank-1]:'#fdfbf4';ctx.strokeStyle=rank?rankColors[rank-1]:'#20382d';ctx.lineWidth=rank?2:1;
+  ctx.fillRect(lx-w/2,ly-h/2,w,h);ctx.strokeRect(lx-w/2,ly-h/2,w,h);
+  ctx.fillStyle=rank?'#fff':'#20382d';ctx.font='bold 14px system-ui';ctx.textAlign='center';
+  ctx.fillText(String(j+1).padStart(2,'0')+' · '+n+'명',lx,ly+4);
+  if(rank){ctx.fillStyle=rankColors[rank-1];ctx.fillRect(lx-w/2,ly-h/2-17,29,17);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.fillText(rank+'위',lx-w/2+14.5,ly-h/2-5);}
  }
+
 }
 function draw(animate=false){
  cancelAnimationFrame(frame);
- if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){renderCanvas($('map-a'),result.a,1);renderCanvas($('map-b'),result.b,1);return;}
+ const render=p=>{for(const [id,scenario] of scenarioEntries())renderCanvas($('map-'+id),scenario,p);};
+ if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){render(1);return;}
  const start=performance.now();
- const step=t=>{const p=Math.min((t-start)/1250,1);renderCanvas($('map-a'),result.a,p);renderCanvas($('map-b'),result.b,p);if(p<1)frame=requestAnimationFrame(step);};frame=requestAnimationFrame(step);
+ const step=t=>{const p=Math.min((t-start)/1250,1);render(p);if(p<1)frame=requestAnimationFrame(step);};frame=requestAnimationFrame(step);
 }
 function populateSources(){
  const sources=recommendationSources(baseRegion);
@@ -150,7 +180,7 @@ function renderModels(geoBase){
   label.append(button);tr.append(label,node('td',String(row.trials)),node('td',String(row.mentions)),node('td',percent(row.top3)),node('td',signed(row.delta*100,'%p')),node('td',round(row.hhi).toLocaleString('ko-KR')));
   return tr;
  }));
- $('model-note').textContent=rows.length>1?'같은 후보·소비자·시드에서 추천 출처만 바꿉니다. 모델별 답변 표본이 작아 모델의 성능이나 실제 소비를 평가하지 않습니다. 언급률을 전체 표본 크기로 환산하여 비교합니다.':'공개 스냅샷에는 모델별 집계가 없습니다. API 데이터 갱신 후 확인할 수 있습니다.';
+ $('model-note').textContent=rows.length>1?'같은 후보·소비자·시드에서 추천 출처만 바꿉니다. 표의 결과는 C(현재 분산 설정) 기준입니다. 모델별 답변 표본이 작아 모델의 성능이나 실제 소비를 평가하지 않습니다. 언급률을 전체 표본 크기로 환산하여 비교합니다.':'공개 스냅샷에는 모델별 집계가 없습니다. API 데이터 갱신 후 확인할 수 있습니다.';
 }
 function update(animate=false){
  const canGeo=baseRegion.geoMatched===baseRegion.shops.length;
@@ -170,10 +200,13 @@ function update(animate=false){
  result.sensitivity=sensitivity(region,options,20);
  $('adoption-val').textContent=options.adoption+'%';$('explore-val').textContent=options.explore+'%';
  $('n-val').textContent=options.n+'명';$('strength-val').textContent=options.strength.toFixed(1);$('capacity-val').textContent=options.capacity+'명';
+ $('recommendation-line').textContent='AI 이용 '+options.adoption+'% · 분산 0%';
  $('scenario-line').textContent='AI 이용 '+options.adoption+'% · 분산 '+options.explore+'%';
+ $('policy-caption').textContent=options.explore===0?'분산 강도 0%: B와 동일':'같은 AI 이용률 · 분산 '+options.explore+'%';
+ renderControls();
  renderSource();renderMetrics();renderShops();renderModels(geoBase);
  const repeated=result.sensitivity;
- $('sensitivity').textContent='상위 3곳 평균 '+percent(repeated.baselineMean)+' → '+percent(repeated.scenarioMean)+' ('+signed(repeated.meanDifference*100,'%p')+'), 변화 범위 '+signed(repeated.minDifference*100,'%p')+' ~ '+signed(repeated.maxDifference*100,'%p')+(options.explore>0?' · 분산 전 평균 '+percent(repeated.unmitigatedMean):'');
+ $('sensitivity').textContent='상위 3곳 평균: A '+percent(repeated.baselineMean)+' · B '+percent(repeated.unmitigatedMean)+' · C '+percent(repeated.scenarioMean)+' / C − A 변화 범위 '+signed(repeated.minDifference*100,'%p')+' ~ '+signed(repeated.maxDifference*100,'%p');
  draw(animate);
 }
 function scenarioURL(){
@@ -184,7 +217,7 @@ function report(){
  const {a,b,unmitigated,world}=result;
  const pack=s=>({metrics:s.metrics,distanceUnit:world.geometry.mode==='geo'?'km':'synthetic-unit',aiCount:s.aiCount,counts:s.counts});
  const data={title:'RankRipple 가상 상권 실험',notice:'가정에 기반한 시뮬레이션. 실제 방문객/매출/대기시간 예측 아님.',
-  source:region,sourceAggregate:baseRegion,sourceComparison:compareRecommendationSources({...baseRegion,geometry_mode:region.geometry_mode},options),options,observed:{mentions:result.observedTotal,top3MentionShare:result.observedTop3},geometry:world.geometry,shopOrder:world.shops.map(s=>({id:s.id,name:s.name,layoutX:s.x,layoutY:s.y,location:s.location??null,assumedCapacity:s.capacity})),baseline:pack(a),scenario:pack(b),unmitigated:pack(unmitigated),sensitivity:result.sensitivity};
+  displayScenarios:{A:'baseline',B:'unmitigated',C:'scenario'},source:region,sourceAggregate:baseRegion,sourceComparison:compareRecommendationSources({...baseRegion,geometry_mode:region.geometry_mode},options),options,observed:{mentions:result.observedTotal,top3MentionShare:result.observedTop3},geometry:world.geometry,shopOrder:world.shops.map(s=>({id:s.id,name:s.name,layoutX:s.x,layoutY:s.y,location:s.location??null,assumedCapacity:s.capacity})),baseline:pack(a),scenario:pack(b),unmitigated:pack(unmitigated),sensitivity:result.sensitivity};
  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
  const url=URL.createObjectURL(blob),anchor=node('a');anchor.href=url;anchor.download='ai-city-'+region.id+'-'+region.week+'.json';document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  $('action-status').textContent='실험 데이터와 가정, 결과를 JSON으로 저장했습니다.';

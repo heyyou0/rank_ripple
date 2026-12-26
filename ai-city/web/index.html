@@ -25,24 +25,29 @@
 <label for="region">실험 상권</label><select id="region"><option value="seoul-seongdong">성수 · 카페</option><option value="seoul-gangnam">강남 · 카페</option></select>
 <label for="geometry">매장 위치</label><select id="geometry"><option value="geo">실제 좌표 도면</option><option value="synthetic">가상 배치</option></select><p class="help" id="geo-status">위치 자료 확인 중</p>
 <label for="source">추천 데이터 출처</label><select id="source"><option value="all">전체 4주 집계</option></select><p class="help">현재 패널 또는 개별 AI 모델의 추천으로 실험을 바꿉니다.</p>
-<label for="adoption">AI 추천 이용 비율 <output id="adoption-val">60%</output></label><input id="adoption" type="range" min="0" max="100" step="5" value="60"><div class="range-ends"><span>0%</span><span>100%</span></div>
-<label for="explore">AI 추천 분산 비율 <output id="explore-val">0%</output></label><input id="explore" type="range" min="0" max="100" step="5" value="0"><p class="help">AI 기반 선택 확률을 거리·취향 기반 확률과 섞는 가상 실험 정책입니다.</p>
-<details><summary>실험 조건 조절</summary>
-<label for="n">가상 소비자 <output id="n-val">100명</output></label><input id="n" type="range" min="50" max="300" step="10" value="100">
-<label for="strength">AI 선호 강도 <output id="strength-val">1.6</output></label><input id="strength" type="range" min="0" max="3" step=".1" value="1.6">
-<label for="capacity">매장당 선택 수용 기준 <output id="capacity-val">15명</output></label><input id="capacity" type="range" min="5" max="50" step="1" value="15">
-<label for="seed">난수 시드</label><input type="number" id="seed" min="0" max="4294967295" value="20261220">
-</details>
+<label for="adoption">AI 추천 이용률 <output id="adoption-val">60%</output></label><input id="adoption" type="range" min="0" max="100" step="5" value="60" aria-describedby="adoption-help"><div class="range-ends"><span>직접 탐색</span><span>AI 이용</span></div>
+<div class="adoption-track" aria-hidden="true"><span id="adoption-bar"></span></div><p class="help control-help" id="adoption-help"></p>
+<label for="explore">추천 분산 강도 <output id="explore-val">0%</output></label><input id="explore" type="range" min="0" max="100" step="5" value="0" aria-describedby="explore-help"><div class="range-ends"><span>원래 추천</span><span>거리·취향</span></div><p class="help control-help" id="explore-help"></p>
+<label for="n">가상 손님 수 <output id="n-val">100명</output></label><input id="n" type="range" min="50" max="300" step="10" value="100" aria-describedby="n-help"><p class="help control-help" id="n-help"></p>
+<label for="strength">AI 추천 영향력 <output id="strength-val">1.6</output></label><input id="strength" type="range" min="0" max="3" step=".1" value="1.6" aria-describedby="strength-help"><div class="range-ends"><span>영향 없음</span><span>영향 큼</span></div><p class="help control-help" id="strength-help"></p>
+<label for="capacity">매장별 가상 수용 기준 <output id="capacity-val">15명</output></label><input id="capacity" type="range" min="5" max="50" step="1" value="15" aria-describedby="capacity-help"><p class="help control-help" id="capacity-help"></p>
+<details><summary>고급 설정</summary><label for="seed">난수 시드</label><input type="number" id="seed" min="0" max="4294967295" value="20261220" aria-describedby="seed-help"><p class="help" id="seed-help">같은 시드와 설정을 사용하면 같은 결과를 재현합니다.</p></details>
 <button id="play" class="primary">발걸음 다시 보기</button><button id="reset" class="secondary">조건 초기화</button>
 </aside>
 <div class="experiment">
 <div class="maps">
-<article class="map-panel"><div class="map-heading"><span>A / 기준</span><h2>AI를 끈 거리</h2><p>거리와 취향으로 선택</p></div><canvas id="map-a" width="520" height="390" aria-label="AI 미사용 가상 상권 지도"></canvas><p class="map-caption" id="map-caption-a">AI 이용 0%</p></article>
-<article class="map-panel active"><div class="map-heading"><span>B / 실험</span><h2>AI를 켠 거리</h2><p id="scenario-line">추천 이용 비율 60%</p></div><canvas id="map-b" width="520" height="390" aria-label="AI 이용 가상 상권 지도"></canvas><p class="map-caption">초록 점: 거리·취향 선택 / 주황 점: AI 이용</p></article>
+<article class="map-panel"><div class="map-heading"><span>A / 기준</span><h2>AI 미사용</h2><p>거리와 취향으로 선택</p></div><canvas id="map-a" width="520" height="390" aria-label="AI 미사용 가상 상권 지도" aria-describedby="top-a"></canvas><p class="map-caption" id="map-caption-a">AI 이용 0%</p><ol class="top-shops" id="top-a" aria-label="A 상위 3개 매장"></ol></article>
+<article class="map-panel active"><div class="map-heading"><span>B / 추천</span><h2>AI 사용</h2><p id="recommendation-line">분산 정책 미적용</p></div><canvas id="map-b" width="520" height="390" aria-label="AI 사용 가상 상권 지도" aria-describedby="top-b"></canvas><p class="map-caption">분산 정책 미적용 · AI 언급 반영</p><ol class="top-shops" id="top-b" aria-label="B 상위 3개 매장"></ol></article>
+<article class="map-panel policy-panel"><div class="map-heading"><span>C / 정책</span><h2>분산 정책 적용</h2><p id="scenario-line">AI 이용 60% · 분산 0%</p></div><canvas id="map-c" width="520" height="390" aria-label="추천 분산 정책 가상 상권 지도" aria-describedby="top-c"></canvas><p class="map-caption" id="policy-caption">분산 강도 0%: B와 동일</p><ol class="top-shops" id="top-c" aria-label="C 상위 3개 매장"></ol></article>
 </div>
-<div class="legend"><span><i class="dot organic"></i>거리·취향</span><span><i class="dot ai"></i>AI 이용</span><span><i class="dot overflow"></i>가상 수용 기준 초과</span><span id="geo-legend">위치 및 소비자 가정 확인 중</span></div>
-<div class="finding" aria-live="polite"><div><p class="kicker">가상 실험 결과</p><h2 id="finding">실험 결과를 계산하고 있습니다.</h2><p id="finding-detail"></p></div><div class="delta" id="delta">—</div></div>
-<div class="metrics-wrap"><table class="metrics"><thead><tr><th>비교 지표</th><th>A · 기준</th><th>B · 실험</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<div class="legend"><span><i class="dot organic"></i>거리·취향</span><span><i class="dot ai"></i>AI 이용</span><span><i class="dot overflow"></i>가상 수용 기준 초과</span><span><b class="rank rank-1">1위</b> <b class="rank rank-2">2위</b> <b class="rank rank-3">3위</b></span><span>지도 표기: 매장 번호 · 선택 인원(명)</span><span>동률은 매장 번호가 작은 순서로 표시</span><span id="geo-legend">위치 및 소비자 가정 확인 중</span></div>
+<div class="finding" aria-live="polite"><div><p class="kicker" id="finding-label">가상 실험 결과</p><h2 id="finding">실험 결과를 계산하고 있습니다.</h2><p id="finding-detail"></p></div><div class="delta-wrap"><div class="delta" id="delta">—</div><span>A → B 상위 3곳 비중</span></div></div>
+<div class="insights" aria-label="실험 결과 해석">
+ <div><strong>이동 거리 · A → B</strong><p id="distance-insight"></p></div>
+ <div><strong>가상 수용 기준 · A → B</strong><p id="capacity-insight"></p></div>
+ <div class="policy-insight"><strong>분산 효과 · B → C <span id="policy-delta"></span></strong><p id="policy-insight"></p></div>
+</div>
+<div class="metrics-wrap"><table class="metrics"><thead><tr><th>비교 지표</th><th>A · 미사용</th><th>B · AI 사용</th><th>C · 분산</th></tr></thead><tbody id="metrics"></tbody></table></div>
 <div class="sensitivity"><strong>20개 난수 시드 반복 실험</strong><p id="sensitivity">계산 중</p><p class="help">가상의 동일 조건에서 난수만 바꾸어 확인한 범위이며 실제 통계적 신뢰구간은 아닙니다.</p></div>
 <div class="actions"><button id="policy" class="secondary">추천 분산 50% 실험</button><button id="download" class="secondary">실험 보고서 저장</button><button id="share" class="secondary">조건 링크 복사</button></div><p id="action-status" role="status"></p>
 </div></section>
@@ -53,16 +58,16 @@
 </section>
 <section class="detail-section">
 <div class="section-top"><div><p class="kicker">가상 선택 분포</p><h2>손님은 어디로 이동했나?</h2></div><p>관측 언급 수와 가상 선택 수를 비교합니다.<br>매장 주소를 누르면 실제 지도를 열 수 있습니다.</p></div>
-<div class="shop-scroll"><table class="shops"><thead><tr><th>매장 / 위치 도면 번호</th><th>관측 언급 수</th><th>기준 A</th><th>실험 B</th><th>변화</th></tr></thead><tbody id="shops"></tbody></table></div>
+<div class="shop-scroll"><table class="shops"><thead><tr><th>매장 / 위치 도면 번호</th><th>관측 언급 수</th><th>A · 미사용</th><th>B · AI 사용</th><th>C · 분산</th><th>B − A</th><th>C − B</th></tr></thead><tbody id="shops"></tbody></table></div>
 <p class="help" id="selection"></p>
 </section>
 <section id="method" class="method">
 <h2>이 실험을 해석하는 법</h2>
 <p><strong>관측과 가정을 분리합니다.</strong> AI의 답변에 이름이 나오는 횟수만 실제 GenRank 측정입니다. 실제 좌표 모드에서는 공개된 매장 위치를 근사값으로 사용하며, 소비자 출발점, 취향, 가상 수용 기준은 가정입니다. 도로망, 이동 경로, 실제 보행시간은 반영하지 않습니다. 10곳 이내 후보 집단만 비교하며, 실제 매장 방문자 수·매출·대기시간을 예측하지 않습니다.</p>
 <p><strong>동일한 소비자와 난수.</strong> 기준과 실험은 같은 위치와 취향을 가진 사람, 같은 무작위 선택값을 공유합니다. 각 사람의 거리·취향 선택 확률에 AI 언급률을 전체 집계의 답변 수로 환산한 값의 로그 가중치를 더한 뒤 softmax를 적용합니다. 분산 정책은 AI 기반 확률과 원래 거리·취향 확률을 섞습니다. 실제 AI 서비스 변경을 뜻하지 않습니다.</p>
-<p><strong>지표.</strong> 상위 3곳 선택 비중은 시나리오별 최다 선택 3곳의 합계입니다. 집중도(HHI)는 매장 선택 비중 제곱의 합 × 10,000입니다. 수용 기준 초과는 단순 선택 수에서 가정한 매장별 기준을 뺀 양의 값의 합이며 실제 대기 인원은 아닙니다. 실제 좌표 모드의 거리는 지역 근사 투영을 사용한 직선거리(m), 가상 배치의 거리는 가상 도면 단위입니다.</p>
+<p><strong>지표.</strong> 상위 3곳 선택 비중은 시나리오별 최다 선택 3곳의 합계입니다. A는 AI 미사용, B는 분산 없는 AI 사용, C는 같은 AI 이용률에 분산 정책을 적용한 결과입니다. 상위 세 매장은 시나리오별로 다를 수 있으며 동률이면 매장 번호 순으로 표시합니다. 집중도(HHI)는 매장 선택 비중 제곱의 합 × 10,000입니다. 수용 기준 초과는 단순 선택 수에서 가정한 매장별 기준을 뺀 양의 값의 합이며 실제 대기 인원은 아닙니다. 실제 좌표 모드의 거리는 지역 근사 투영을 사용한 직선거리(m), 가상 배치의 거리는 가상 도면 단위입니다.</p>
 <p><strong>위치 출처.</strong> <a href="https://www.data.go.kr/data/15083033/fileData.do" target="_blank" rel="noopener noreferrer">소상공인시장진흥공단 상가(상권)정보</a> 2026-09-30 서울 CSV 및 공개 웹 주소·좌표. 상호·주소 매칭, 동일명 복수기록, 건물 주소만 확인, 웹 좌표를 구분합니다. 실제 주소의 매장/건물 표시점이며 입구 위치나 영업 상태를 검증한 것은 아닙니다.</p>
 <p><a href="https://www.genrank.com/data/api" target="_blank" rel="noopener noreferrer">GenRank API 문서</a> · <a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener noreferrer">공모전</a></p>
 </section>
-</main><footer>RankRipple · 실험용 프로토타입 0.4 <span>출처: GenRank.com</span></footer>
+</main><footer>RankRipple · 실험용 프로토타입 0.5 <span>출처: GenRank.com</span></footer>
 </body></html>
