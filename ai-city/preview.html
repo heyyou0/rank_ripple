@@ -42,6 +42,14 @@
  .selection-counts span{font-size:12px}.selection-counts strong{font-size:21px}.map-switch button{padding:9px 10px}
  .controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 10px}.controls label{min-width:0;overflow-wrap:anywhere}.controls input[type=range]{min-width:0}.controls output{flex:none}
 }
+
+
+/* Rank legend matches the three scenario-specific label colors. */
+.rank-key{display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:2px;border:1px solid;margin:0 3px 0 5px}
+.rank-key:first-child{margin-left:0}
+.rank-key-1{background:#ead7a5;border-color:#9b761e}
+.rank-key-2{background:#d8dee4;border-color:#667481}
+.rank-key-3{background:#e3c5ad;border-color:#986745}
 </style>
 <script type="module">
 // A paired Monte Carlo experiment, not a forecast. No network / DOM dependence.
@@ -276,7 +284,7 @@ function mapFrame(width,height){
  return {size,left,top,right:left+size,bottom:top+size};
 }
 export function mapPoint(frame,p){return [frame.left+p.x*frame.size,frame.top+p.y*frame.size];}
-const labelWidth=58,labelHeight=23,labelGap=3;
+const labelWidth=68,labelHeight=23,labelGap=3;
 const overlaps=(a,b,gap=0)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+gap&&Math.abs(a.y-b.y)<(a.h+b.h)/2+gap;
 function labelSlot(x,y){return{x,y,w:labelWidth,h:labelHeight};}
 function cost(p,l){return (p.x-l.x)**2+(p.y-l.y)**2;}
@@ -365,9 +373,14 @@ function mapScale(frame,spanMeters){
  const step=[1,2,5,10].map(n=>n*base).reduce((a,b)=>Math.abs(a-target)<Math.abs(b-target)?a:b);
  return {step,px:step/spanMeters*frame.size};
 }
+// The label rank is based only on the current scenario's simulated counts.
+// Break ties by the existing shop order, without changing selection or layout.
+const rankColors=['#9b761e','#667481','#986745'];
+const rankFills=['#ead7a5','#d8dee4','#e3c5ad'];
 export function renderFlowMap(ctx,layout,world,scenario,progress=1,selected=-1){
  const {width:W,height:H,frame,markers,labels}=layout;
  const geo=world.geometry.mode==='geo',point=p=>mapPoint(frame,p);
+ const topThree=new Map(scenario.counts.map((n,i)=>({n,i})).sort((a,b)=>b.n-a.n||a.i-b.i).slice(0,3).map(({i},rank)=>[i,rank]));
  ctx.clearRect(0,0,W,H);ctx.fillStyle='#f8f5eb';ctx.fillRect(0,0,W,H);
  ctx.fillStyle=geo?'#efeddf':'#e6e2cf';ctx.fillRect(frame.left,frame.top,frame.size,frame.size);
  const scale=geo?mapScale(frame,world.geometry.spanMeters):null;
@@ -411,11 +424,11 @@ export function renderFlowMap(ctx,layout,world,scenario,progress=1,selected=-1){
   else{ctx.beginPath();ctx.arc(m.x,m.y,4.5,0,Math.PI*2);ctx.fill();ctx.stroke();}
  }
  for(const l of labels){
-  const s=world.shops[l.index],n=scenario.counts[l.index],on=l.index===selected;
-  ctx.fillStyle=on?'#20382d':'#fdfbf4';ctx.strokeStyle=on?'#20382d':n>s.capacity?'#b84b29':s.group==='comparison'?'#356c8a':'#657469';
-  ctx.lineWidth=on?2:1.1;ctx.fillRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);ctx.strokeRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);
+  const s=world.shops[l.index],n=scenario.counts[l.index],on=l.index===selected,rank=topThree.get(l.index);
+  ctx.fillStyle=on?'#20382d':rank!==undefined?rankFills[rank]:'#fdfbf4';ctx.strokeStyle=rank!==undefined?rankColors[rank]:on?'#20382d':n>s.capacity?'#b84b29':s.group==='comparison'?'#356c8a':'#657469';
+  ctx.lineWidth=on||rank!==undefined?2:1.1;ctx.fillRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);ctx.strokeRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);
   ctx.fillStyle=on?'#ffffff':'#20382d';ctx.font='600 12px system-ui';ctx.textAlign='center';
-  ctx.fillText(mapLabel(s,l.index)+'·'+Math.round(n*progress),l.x,l.y+4);
+  ctx.fillText(mapLabel(s,l.index)+'·'+Math.round(n*progress)+'명',l.x,l.y+4,l.w-4);
  }
 }
 
@@ -743,7 +756,7 @@ try{
     <div class="selection-counts"><div><span>A · AI 미사용</span><strong id="selected-a">—</strong></div><div><span>B · AI 이용</span><strong id="selected-b">—</strong></div><div><span>차이</span><strong id="selected-delta">—</strong></div></div>
   </div>
 </div>
-<div class="legend"><span><i class="dot organic"></i>거리·취향</span><span><i class="dot ai"></i>AI 이용</span><span><i class="dot overflow"></i>가상 수용 기준 초과</span><span><i class="dot comparison-dot"></i>파란 사각점 C · 추가 비교 매장</span><span id="geo-legend">위치 및 소비자 가정 확인 중</span></div>
+<div class="legend"><span><i class="dot organic"></i>거리·취향</span><span><i class="dot ai"></i>AI 이용</span><span><i class="dot overflow"></i>가상 수용 기준 초과</span><span><i class="dot comparison-dot"></i>파란 사각점 C · 추가 비교 매장</span><span>번호 · 선택 인원(명)</span><span><i class="rank-key rank-key-1"></i>1위 <i class="rank-key rank-key-2"></i>2위 <i class="rank-key rank-key-3"></i>3위</span><span id="geo-legend">위치 및 소비자 가정 확인 중</span></div>
 <div class="finding" aria-live="polite"><div><p class="kicker">가상 실험 결과</p><h2 id="finding">실험 결과를 계산하고 있습니다.</h2><p id="finding-detail"></p></div><div class="delta" id="delta">—</div></div>
 <section id="group-results" class="group-results" aria-label="후보군 선택 비중">
   <h2>상위 후보 vs 주변 비교 매장</h2><p id="group-desc" class="help"></p>
@@ -768,7 +781,7 @@ try{
 <p><strong>관측과 가정을 분리합니다.</strong> AI의 답변에 이름이 나오는 횟수만 실제 GenRank 측정입니다. 실제 좌표 모드에서는 공개된 매장 위치를 근사값으로 사용하며, 소비자 출발점, 취향, 가상 수용 기준은 가정입니다. 도로망, 이동 경로, 실제 보행시간은 반영하지 않습니다. 최대 20곳의 선택된 후보 집단만 비교하며, 실제 매장 방문자 수·매출·대기시간을 예측하지 않습니다.</p>
 <p><strong>비교 후보의 출처와 가정.</strong> 기본 GenRank 후보는 4주 언급 횟수 상위 최대 10곳입니다. 주변 비교 매장은 소상공인시장진흥공단 CSV에서 기존 후보의 15~250m 안쪽에 있는 카페 중 상호·주소 중복을 제외하여 선정합니다. CSV 후보의 GenRank 언급 여부는 확인되지 않았으므로 표에는 미확인으로 표시하고, 설정한 가정 언급률로만 선택 확률을 계산합니다. 이후 API 전체 집계와 검증된 위치 ID가 함께 확보되면 관측된 하위 후보(실측 0회도 포함)를 추가할 수 있습니다. 두 비교군은 같은 후보 집합을 사용하며, 후보 범위를 변경한 실험 간에 소비자 분포나 지리적 범위가 달라질 수 있습니다.</p>
 <p><strong>동일한 소비자와 난수.</strong> 기준과 실험은 같은 위치와 취향을 가진 사람, 같은 무작위 선택값을 공유합니다. 각 사람의 거리·취향 선택 확률에 AI 언급률을 전체 집계의 답변 수로 환산한 값의 로그 가중치를 더한 뒤 softmax를 적용합니다. 분산 정책은 AI 기반 확률과 원래 거리·취향 확률을 섞습니다. 실제 AI 서비스 변경을 뜻하지 않습니다.</p>
-<p><strong>지표.</strong> 상위 3곳 선택 비중은 시나리오별 최다 선택 3곳의 합계입니다. 집중도(HHI)는 매장 선택 비중 제곱의 합 × 10,000입니다. 수용 기준 초과는 단순 선택 수에서 가정한 매장별 기준을 뺀 양의 값의 합이며 실제 대기 인원은 아닙니다. 실제 좌표 모드의 거리는 지역 근사 투영을 사용한 직선거리(m), 가상 배치의 거리는 가상 도면 단위입니다.</p>
+<p><strong>지표.</strong> 상위 3곳 선택 비중은 시나리오별 최다 선택 3곳의 합계입니다. 지도에서는 선택 인원 순으로 금·은·동색 라벨을 표시하며, 동률은 기존 매장 번호 순으로 구분합니다. 집중도(HHI)는 매장 선택 비중 제곱의 합 × 10,000입니다. 수용 기준 초과는 단순 선택 수에서 가정한 매장별 기준을 뺀 양의 값의 합이며 실제 대기 인원은 아닙니다. 실제 좌표 모드의 거리는 지역 근사 투영을 사용한 직선거리(m), 가상 배치의 거리는 가상 도면 단위입니다.</p>
 <p><strong>위치 출처.</strong> <a href="https://www.data.go.kr/data/15083033/fileData.do" target="_blank" rel="noopener noreferrer">소상공인시장진흥공단 상가(상권)정보</a> 2026-09-30 서울 CSV 및 공개 웹 주소·좌표. 상호·주소 매칭, 동일명 복수기록, 건물 주소만 확인, 웹 좌표를 구분합니다. 실제 주소의 매장/건물 표시점이며 입구 위치나 영업 상태를 검증한 것은 아닙니다.</p>
 <p><a href="https://www.genrank.com/data/api" target="_blank" rel="noopener noreferrer">GenRank API 문서</a> · <a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener noreferrer">공모전</a></p>
 </section>

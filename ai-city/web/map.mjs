@@ -11,7 +11,7 @@ function mapFrame(width,height){
  return {size,left,top,right:left+size,bottom:top+size};
 }
 export function mapPoint(frame,p){return [frame.left+p.x*frame.size,frame.top+p.y*frame.size];}
-const labelWidth=58,labelHeight=23,labelGap=3;
+const labelWidth=68,labelHeight=23,labelGap=3;
 const overlaps=(a,b,gap=0)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+gap&&Math.abs(a.y-b.y)<(a.h+b.h)/2+gap;
 function labelSlot(x,y){return{x,y,w:labelWidth,h:labelHeight};}
 function cost(p,l){return (p.x-l.x)**2+(p.y-l.y)**2;}
@@ -100,9 +100,14 @@ function mapScale(frame,spanMeters){
  const step=[1,2,5,10].map(n=>n*base).reduce((a,b)=>Math.abs(a-target)<Math.abs(b-target)?a:b);
  return {step,px:step/spanMeters*frame.size};
 }
+// The label rank is based only on the current scenario's simulated counts.
+// Break ties by the existing shop order, without changing selection or layout.
+const rankColors=['#9b761e','#667481','#986745'];
+const rankFills=['#ead7a5','#d8dee4','#e3c5ad'];
 export function renderFlowMap(ctx,layout,world,scenario,progress=1,selected=-1){
  const {width:W,height:H,frame,markers,labels}=layout;
  const geo=world.geometry.mode==='geo',point=p=>mapPoint(frame,p);
+ const topThree=new Map(scenario.counts.map((n,i)=>({n,i})).sort((a,b)=>b.n-a.n||a.i-b.i).slice(0,3).map(({i},rank)=>[i,rank]));
  ctx.clearRect(0,0,W,H);ctx.fillStyle='#f8f5eb';ctx.fillRect(0,0,W,H);
  ctx.fillStyle=geo?'#efeddf':'#e6e2cf';ctx.fillRect(frame.left,frame.top,frame.size,frame.size);
  const scale=geo?mapScale(frame,world.geometry.spanMeters):null;
@@ -146,10 +151,10 @@ export function renderFlowMap(ctx,layout,world,scenario,progress=1,selected=-1){
   else{ctx.beginPath();ctx.arc(m.x,m.y,4.5,0,Math.PI*2);ctx.fill();ctx.stroke();}
  }
  for(const l of labels){
-  const s=world.shops[l.index],n=scenario.counts[l.index],on=l.index===selected;
-  ctx.fillStyle=on?'#20382d':'#fdfbf4';ctx.strokeStyle=on?'#20382d':n>s.capacity?'#b84b29':s.group==='comparison'?'#356c8a':'#657469';
-  ctx.lineWidth=on?2:1.1;ctx.fillRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);ctx.strokeRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);
+  const s=world.shops[l.index],n=scenario.counts[l.index],on=l.index===selected,rank=topThree.get(l.index);
+  ctx.fillStyle=on?'#20382d':rank!==undefined?rankFills[rank]:'#fdfbf4';ctx.strokeStyle=rank!==undefined?rankColors[rank]:on?'#20382d':n>s.capacity?'#b84b29':s.group==='comparison'?'#356c8a':'#657469';
+  ctx.lineWidth=on||rank!==undefined?2:1.1;ctx.fillRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);ctx.strokeRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);
   ctx.fillStyle=on?'#ffffff':'#20382d';ctx.font='600 12px system-ui';ctx.textAlign='center';
-  ctx.fillText(mapLabel(s,l.index)+'·'+Math.round(n*progress),l.x,l.y+4);
+  ctx.fillText(mapLabel(s,l.index)+'·'+Math.round(n*progress)+'명',l.x,l.y+4,l.w-4);
  }
 }

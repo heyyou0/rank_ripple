@@ -35,3 +35,11 @@
  .selection-counts span{font-size:12px}.selection-counts strong{font-size:21px}.map-switch button{padding:9px 10px}
  .controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 10px}.controls label{min-width:0;overflow-wrap:anywhere}.controls input[type=range]{min-width:0}.controls output{flex:none}
 }
+
+
+/* Rank legend matches the three scenario-specific label colors. */
+.rank-key{display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:2px;border:1px solid;margin:0 3px 0 5px}
+.rank-key:first-child{margin-left:0}
+.rank-key-1{background:#ead7a5;border-color:#9b761e}
+.rank-key-2{background:#d8dee4;border-color:#667481}
+.rank-key-3{background:#e3c5ad;border-color:#986745}
