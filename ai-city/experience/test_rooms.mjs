@@ -82,3 +82,19 @@ test('core rejects malformed flow and mismatched codes; all round sums conserved
   agg.rounds[0].flow[0][0]++;assert.throws(()=>core.summarize(r,agg));
  }
 });
+
+test('server refuses weak contrast in a new policy catalog but preserves legacy protocol',async()=>{
+ const dir=mkdtempSync(path.join(tmpdir(),'rr-contrast-')),editionPath=path.join(dir,'edition.json');
+ const weak=JSON.parse(JSON.stringify(first));weak.edition='B'.repeat(12);
+ const round=weak.rounds[0],low=round.options.find(id=>id!==round.aiOption);
+ weak.shops[low].mentions=weak.shops[round.aiOption].mentions-1;
+ assert.equal(core.validSelectionPolicy(weak),false);
+ const legacy=JSON.parse(JSON.stringify(first));legacy.edition='C'.repeat(12);delete legacy.selectionPolicy;
+ writeFileSync(editionPath,JSON.stringify({schema:2,regions:[first,weak,legacy]}));
+ const c=await open({editionPath});
+ try{
+  assert.equal((await create(c,weak)).status,409);
+  assert.equal((await create(c,first)).status,201);
+  assert.equal((await create(c,legacy)).status,201);
+ }finally{await c.close();rmSync(dir,{recursive:true,force:true})}
+});

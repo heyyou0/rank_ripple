@@ -101,3 +101,18 @@ test('comparison supports more than a single room limit and matches exact aggreg
  }
  assert.throws(()=>core.communityRates(first,[[]]));
 });
+
+test('alternate challenge rooms accept only matching edition; community excludes other combinations',async()=>{
+ const bundle=JSON.parse(readFileSync(new URL('edition.json',import.meta.url),'utf8'));
+ const alt=bundle.challenges?.find(c=>c.id===first.id);if(!alt)return;
+ const c=await open();
+ try{
+  const a=await create(c,alt);await fill(c,a,2);
+  assert.equal((await get(c,a)).data.region.edition,alt.edition);
+  assert.equal((await c.request(route(a,'submit'),'POST',{edition:first.edition,records:records(first)},a.token)).status,409);
+  await fill(c,await create(c,first),4);await fill(c,await create(c,first),3);await fill(c,await create(c,first),3);
+  assert.equal((await get(c,a)).data.community.status,'waiting');
+  await fill(c,await create(c,alt),4);await fill(c,await create(c,alt),3);await fill(c,await create(c,alt),3);
+  const result=(await get(c,a)).data.community;assert.equal(result.status,'ready');assert.equal(result.records,10);assert.equal(result.rooms,3);
+ }finally{await c.close()}
+});

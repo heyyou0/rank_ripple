@@ -1,6 +1,27 @@
 /* Shared room validation and aggregation, used by both client and server. */
 const GroupCore=(()=>{
  const MAX_MEMBERS=50;
+ // Strong, disjoint exposure tiers. Integer comparisons avoid rounding errors.
+ const CONTRAST_POLICY="strong-contrast-v1";
+ function isStrongAI(mentions,trials){
+  return Number.isSafeInteger(trials)&&trials>0&&Number.isSafeInteger(mentions)&&mentions>=0&&mentions<=trials&&mentions>=Math.ceil(trials/4);
+ }
+ function isWeakComparison(mentions,trials){
+  return Number.isSafeInteger(trials)&&trials>0&&Number.isSafeInteger(mentions)&&mentions>=0&&mentions<=Math.floor(trials/6);
+ }
+ function strongContrast(high,low,trials){
+  return isStrongAI(high,trials)&&isWeakComparison(low,trials)&&high>=low*2&&high-low>=Math.ceil(trials/5);
+ }
+ // Legacy snapshots lack a policy tag and keep their original semantics.
+ function validSelectionPolicy(region){
+  if(!region)return false;
+  if(region.selectionPolicy===undefined)return true;
+  if(region.selectionPolicy!==CONTRAST_POLICY||region.protocol!=="ai-distance-review-v1"||!Array.isArray(region.shops)||!Array.isArray(region.rounds)||!region.rounds.length)return false;
+  return region.rounds.every(round=>{
+   if(!Array.isArray(round.options)||round.options.length!==3||new Set(round.options).size!==3||!round.options.includes(round.aiOption)||!Array.isArray(round.distance)||round.distance.length!==3||!round.distance.every(n=>Number.isFinite(n)&&n>=0))return false;
+   const h=region.shops[round.aiOption];return h?.group==="primary"&&round.options.every(id=>id===round.aiOption||strongContrast(h.mentions,region.shops[id]?.mentions,region.trials))&&round.distance[round.options.indexOf(round.aiOption)]>Math.min(...round.distance);
+  });
+ }
  function validRecords(region,records){
   return !!region&&Array.isArray(region.rounds)&&Array.isArray(records)&&records.length===region.rounds.length&&region.rounds.every((round,i)=>{const v=records[i];return v&&Number.isInteger(v.before)&&Number.isInteger(v.after)&&round.options.includes(v.before)&&round.options.includes(v.after)});
  }
@@ -58,6 +79,6 @@ const GroupCore=(()=>{
   }
   return rateSummary(n,counts,5);
  }
- return Object.freeze({MAX_MEMBERS,MIN_COMMUNITY_RECORDS,MIN_COMMUNITY_ROOMS,validRecords,normalizeRecords,encode,decode,aggregate,summarize,ratesFromSummary,communityRates});
+ return Object.freeze({CONTRAST_POLICY,isStrongAI,isWeakComparison,strongContrast,validSelectionPolicy,MAX_MEMBERS,MIN_COMMUNITY_RECORDS,MIN_COMMUNITY_ROOMS,validRecords,normalizeRecords,encode,decode,aggregate,summarize,ratesFromSummary,communityRates});
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=GroupCore;

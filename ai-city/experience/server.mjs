@@ -22,7 +22,9 @@ async function readJSON(req){
  try{const data=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!data||typeof data!=='object'||Array.isArray(data))throw Error();return data}catch{problem(400,'BAD_JSON')}
 }
 export function createRoomServer({database=':memory:',editionPath=path.join(HERE,'edition.json'),previewPath=path.join(HERE,'preview.html'),clock=()=>Date.now(),enableRateLimit=true}={}){
- const catalog=JSON.parse(readFileSync(editionPath,'utf8')).regions.filter(r=>!r.unavailable);
+ const bundle=JSON.parse(readFileSync(editionPath,'utf8'));
+ const bases=bundle.regions.filter(r=>!r.unavailable&&GroupCore.validSelectionPolicy(r)),variants=Array.isArray(bundle.challenges)?bundle.challenges.filter(c=>c&&!c.unavailable&&GroupCore.validSelectionPolicy(c)&&bases.some(b=>b.id===c.id&&b.edition===c.datasetEdition&&b.week===c.week&&b.from_week===c.from_week&&b.trials===c.trials&&b.selectionPolicy===c.selectionPolicy)):[];
+ const catalog=[...bases,...variants];
  const preview=readFileSync(previewPath);
  const db=new DatabaseSync(database);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');

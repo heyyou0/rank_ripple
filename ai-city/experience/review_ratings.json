@@ -1,0 +1,285 @@
+{
+  "schema": 1,
+  "provider": "다이닝코드",
+  "entries": [
+    {
+      "shopId": "294ce034-8b14-44e8-a002-3ace4b88fbec",
+      "name": "어니언 성수",
+      "address": "서울 성동구 아차산로9길 8",
+      "rating": 3.9,
+      "count": 106,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=gwMOA9twBJDG",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
+      "name": "아쿠아산타",
+      "address": "서울 성동구 연무장길 81",
+      "rating": 3.9,
+      "count": 24,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=qXFHJFud3jxK",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "7f8163eb-42c4-40ce-a881-bed8b23d015b",
+      "name": "베통 성수 플래그십",
+      "address": "서울 성동구 연무장7가길 8",
+      "rating": 4.6,
+      "count": 83,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=aPIjQptglPVI",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "80ff46db-4b96-4c30-8b0b-204678d4c2b1",
+      "name": "스탠다드브레드 성수",
+      "address": "서울 성동구 성수이로18길 37",
+      "rating": 4.4,
+      "count": 21,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=NxVjggYF16WC",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "993bc6af-83f3-4dcc-af0d-ffa13ea3d2f4",
+      "name": "삼옥",
+      "address": "서울 성동구 아차산로7길 17-1",
+      "rating": 4.7,
+      "count": 11,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=sLAyfL1BwAnc",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "9aa11f2c-e847-4978-afe4-29caa3cf8650",
+      "name": "Daelim Changgo (대림창고)",
+      "address": "서울 성동구 성수이로 78",
+      "rating": 3.8,
+      "count": 94,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=TpMlBoL70Tge",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "b4864416-f831-485f-b715-e9394f8aa5c3",
+      "name": "LCDC Seoul",
+      "address": "서울 성동구 연무장17길 10",
+      "rating": 4.1,
+      "count": 8,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=llAmqZasxNm3",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "e38201fc-4404-4ef3-9c8b-19028cbd9c0d",
+      "name": "라에비뉴",
+      "address": "서울 성동구 성수일로10길 33",
+      "rating": 4.4,
+      "count": 19,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=66uDF2sIm4pM",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "eb79fe15-d04a-4176-a33e-de2c4d8b2d9c",
+      "name": "브루잉 세레모니",
+      "address": "서울 성동구 연무장5가길 22-1",
+      "rating": 4.7,
+      "count": 9,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=6hLq1O7C3j6W",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "22f281b6-d271-49c6-8e26-ca9032f4cffc",
+      "name": "브루크 성수",
+      "address": "서울 성동구 뚝섬로15길 29-1",
+      "rating": 4,
+      "count": 10,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=EP5163KKaXvW",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "299661d0-c216-492b-8259-b04c35f741fc",
+      "name": "차백도 성수점",
+      "address": "서울 성동구 연무장5길 14",
+      "rating": 3.8,
+      "count": 8,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=ophRtEPHtxeG",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "7d555fbc-2523-42e7-a161-718942b17a41",
+      "name": "LOOOP 루프 베이커리 카페",
+      "address": "서울 성동구 연무장5길 9-13",
+      "rating": 4.2,
+      "count": 11,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=aWqodGsccASK",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "aff59425-8260-468c-96de-f323a9ecf54b",
+      "name": "본지르르",
+      "address": "서울 성동구 광나루로4가길 13",
+      "rating": 4.4,
+      "count": 19,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=m3Gtn7OAvamo",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "c256f861-869b-4a45-b99a-0b70cf47ab45",
+      "name": "따우전드 성수점",
+      "address": "서울 성동구 연무장1길 7",
+      "rating": 4.4,
+      "count": 22,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=D5C5na3iX9dU",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "f6c5c929-d04a-466e-ac72-410777921070",
+      "name": "와이덴 성수",
+      "address": "서울 성동구 성수일로12길 34",
+      "rating": 4.6,
+      "count": 5,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=FpjAYWQPxuE9",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "a1d7a63a-38be-4d04-9bae-337a9cdb242e",
+      "name": "하이라인 (Highline)",
+      "address": "서울 성동구 성덕정9길 10",
+      "rating": 3.1,
+      "count": 5,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=DUitnJy4kUKX",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "edf7bb29-9062-4b90-a08e-2c18b7c4df7a",
+      "name": "커피냅로스터스 성수",
+      "address": "서울 성동구 성수일로4길 35-11",
+      "rating": 4.5,
+      "count": 17,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=93NByMpiDAMC",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "11cab920-ee97-4ca9-8182-badea95e5ecb",
+      "name": "셀렉티드닉스",
+      "address": "서울 강남구 테헤란로4길 37",
+      "rating": 4.2,
+      "count": 72,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=pWzvKNqa9nFo",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "3e2f04df-30c0-40dd-bb85-55420ac6ddf0",
+      "name": "프라텔리",
+      "address": "서울 강남구 봉은사로4길 31",
+      "rating": 4.2,
+      "count": 34,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=jI75dTxFe9bm",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "64d35328-3350-4020-8f90-8e02c67de96d",
+      "name": "베이커스트 브라운",
+      "address": "서울 강남구 강남대로102길 21",
+      "rating": 4.3,
+      "count": 65,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=TzhZwyGzQrrh",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "6bc5a618-20ab-4244-b168-bc3e4f5c39c3",
+      "name": "퍼스트커피랩",
+      "address": "서울 강남구 봉은사로6길 39",
+      "rating": 4.3,
+      "count": 37,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=aTiOcIGsNBmb",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "9af8b1af-7e6a-4dab-bfe0-0619875f2fd5",
+      "name": "에이비카페 At Bali 강남역",
+      "address": "서울 강남구 강남대로102길 32",
+      "rating": 4,
+      "count": 46,
+      "sourceUrl": "https://www.diningcode.com/rank/%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C-%EA%B0%95%EB%82%A8%EA%B5%AC-%EA%B0%95%EB%82%A8%EB%8C%80%EB%A1%9C102%EA%B8%B8-32",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "a3af1ad0-2c96-4953-8ab6-f3a3deadbaed",
+      "name": "사운즈커피 프리미어 강남",
+      "address": "서울 강남구 강남대로 358",
+      "rating": 4.7,
+      "count": 8,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=7oKcQ5XDSFfI",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "b3b24e67-cc8b-48c8-9c90-5486298f045d",
+      "name": "알베르",
+      "address": "서울 강남구 강남대로102길 34",
+      "rating": 3.9,
+      "count": 94,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=tQjzQKd3R2jR",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "c78cffef-ce7d-4dd2-a95e-983485d62ee3",
+      "name": "어퍼앤언더",
+      "address": "서울 강남구 강남대로102길 28",
+      "rating": 4.2,
+      "count": 54,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=vlFAQLJc9xGT",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "d439fd3c-5f6d-46bb-9d23-d50fd3cacd36",
+      "name": "썸띵어바웃커피",
+      "address": "서울 강남구 강남대로102길 30",
+      "rating": 4,
+      "count": 79,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=lgoKpG7QhZ58",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "24a78e96-01bb-4959-b18b-615b358c9620",
+      "name": "그레이그리스트밀",
+      "address": "서울 강남구 압구정로2길 15",
+      "rating": 3.6,
+      "count": 12,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=xCcc3tKJQ86m",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "40cddba0-f09c-48f2-aa00-c866b14fb1ff",
+      "name": "카페 정월",
+      "address": "서울 강남구 강남대로102길 46",
+      "rating": 4,
+      "count": 33,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=mjZZNUQbCDHo",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "5b801312-092a-469a-b408-79485ed71c95",
+      "name": "소나",
+      "address": "서울 강남구 강남대로162길 40",
+      "rating": 4.3,
+      "count": 7,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=dB0Q1dXc5wSQ",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "69a552d0-790e-418d-8470-1072fa891f21",
+      "name": "까치화방 카페 강남점",
+      "address": "서울 강남구 봉은사로4길 23",
+      "rating": 3.7,
+      "count": 34,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=z4qkmV1SQKgB",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "shopId": "e0975714-8aac-41cf-a2a1-1093692a5210",
+      "name": "가배도 신논현",
+      "address": "서울 강남구 강남대로110길 13",
+      "rating": 3.9,
+      "count": 49,
+      "sourceUrl": "https://www.diningcode.com/profile.php?rid=gv9ZUFzmqBGy",
+      "checkedOn": "2026-12-27"
+    }
+  ]
+}
