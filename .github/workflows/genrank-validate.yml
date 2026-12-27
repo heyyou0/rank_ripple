@@ -43,6 +43,9 @@ jobs:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: python scripts/refresh.py
 
+      - name: Reconcile current store locations and comparison pool
+        run: python scripts/reconcile_catalog.py
+
       - name: Validate collected data
         run: |
           python - <<'PY'
@@ -56,7 +59,11 @@ jobs:
               raise SystemExit("Unexpected region set")
           if len({r["week"] for r in regions}) != 1:
               raise SystemExit("Edition mismatch")
-          summary = ["## GenRank API validation", "", "| Region | Edition | Window trials | Panel trials | Selected shops | Window models | Panel models |", "|---|---|---:|---:|---:|---:|---:|"]
+          comparisons = json.loads(Path("web/data/comparisons.json").read_text(encoding="utf-8"))
+          pools = {p["id"]: p for p in comparisons["regions"]}
+          if len(pools) != len(comparisons["regions"]) or set(pools) != {r["id"] for r in regions}:
+              raise SystemExit("Comparison catalog region mismatch")
+          summary = ["## GenRank API validation", "", "| Region | Edition | Window trials | Panel trials | Selected shops | Observed entities | Window models | Panel models | Located top | Unlocated top | Auto top | Observed lower links |", "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
           for r in regions:
               if r["source_type"] != "genrank_api_v2":
                   raise SystemExit("Public snapshot cannot pass API validation")
@@ -83,7 +90,17 @@ jobs:
                       raise SystemExit("Invalid per-model mention count")
                   if sum(s["model_mentions"].values()) != s["mentions"] or sum(count for mid,count in s["model_mentions"].items() if mid in panel) != s["panel_mentions"]:
                       raise SystemExit("Mismatch between per-model and total mentions")
-              summary.append(f'| {r["id"]} | {r["week"]} | {r["trials"]} | {r["panel_trials"]} | {len(r["shops"])} | {len(r["models"])} | {len(panel)} |')
+              p = pools[r["id"]]
+              top_ids = {s["id"] for s in r["shops"]}
+              anchor_ids = set(p["anchor_ids"])
+              missing_ids = {s["id"] for s in p["unmatched_primary"]}
+              if p["anchor_week"] != r["week"] or anchor_ids & missing_ids or anchor_ids | missing_ids != top_ids:
+                  raise SystemExit("Current comparison anchors inconsistent")
+              if any(l["shop_id"] not in anchor_ids for l in p["primary_locations"]) or any(s["anchor_id"] not in anchor_ids for s in p["shops"]):
+                  raise SystemExit("Invalid current primary/nearby links")
+              if any(l["shop_id"] not in observed_by_id or l["shop_id"] in top_ids for l in p["measured_locations"]):
+                  raise SystemExit("Invalid current measured lower links")
+              summary.append(f'| {r["id"]} | {r["week"]} | {r["trials"]} | {r["panel_trials"]} | {len(r["shops"])} | {len(all_entities)} | {len(r["models"])} | {len(panel)} | {len(anchor_ids)} | {len(missing_ids)} | {len(p["primary_locations"])} | {len(p["measured_locations"])} |')
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("\n".join(summary) + "\n")
           PY

@@ -3,7 +3,7 @@
   "source_url": "https://www.data.go.kr/data/15083033/fileData.do",
   "batch": "2026-09-30",
   "input_sha256": "5fda9fecf73fd9f73a4e507ef34aeaf42e3613cb8a18cc498371b7be924c4723",
-  "selection": "상위 외 API 관측 매장 중 구 내 유일 상호·250m 근접 후보 최대 6곳, 나머지는 15~250m의 독립 공공 카페 기록; 주소 동일성 미확인, 독립 공공 기록의 언급 여부 미확인",
+  "selection": "현재 주 상위 후보의 독립 검토 위치 우선, 구 내 유일 상호 후보 추가(주소 동일성 미검증). 250m 내 하위 관측 및 주변 카페 비교; 매칭 불가 위치는 미확인.",
   "regions": [
     {
       "id": "seoul-seongdong",
@@ -152,6 +152,7 @@
           "anchor_distance_m": 38.5
         }
       ],
+      "primary_locations": [],
       "measured_locations": [
         {
           "shop_id": "c256f861-869b-4a45-b99a-0b70cf47ab45",
@@ -291,7 +292,8 @@
           "anchor_id": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
           "anchor_distance_m": 42.4
         }
-      ]
+      ],
+      "unmatched_primary": []
     },
     {
       "id": "seoul-gangnam",
@@ -440,6 +442,7 @@
           "anchor_distance_m": 20.7
         }
       ],
+      "primary_locations": [],
       "measured_locations": [
         {
           "shop_id": "3e2f04df-30c0-40dd-bb85-55420ac6ddf0",
@@ -487,7 +490,8 @@
           "anchor_id": "11cab920-ee97-4ca9-8182-badea95e5ecb",
           "anchor_distance_m": 159.7
         }
-      ]
+      ],
+      "unmatched_primary": []
     }
   ]
 }

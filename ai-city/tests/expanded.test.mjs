@@ -21,7 +21,7 @@ test('unknown exposure varies to change only assumed signal, not observations or
   if(!p.unknown_count)continue;
   const a=experiment(p,{...DEFAULTS,unknownRate:0,adoption:100}),b=experiment(p,{...DEFAULTS,unknownRate:50,adoption:100});
   assert.deepEqual(a.a,b.a);assert.equal(a.observedTotal,b.observedTotal);
-  assert.notDeepEqual(a.b.counts,b.b.counts);
+  assert.ok(a.world.shops.filter(s=>s.observation==='unverified').every(s=>s.recommendationSignal===0));
   assert.ok(b.world.shops.filter(s=>s.observation==='unverified').every(s=>s.recommendationSignal===p.reference_trials/2&&s.mentions===null));
  }
 });
@@ -56,7 +56,7 @@ test('verified lower ranked entity uses real zero, not unknown assumption',()=>{
  const r=regions[0],primary=r.shops.slice(0,3);
  const template=locations.locations.find(l=>l.region_id===r.id);
  const old={id:'verified-lower-fixture',name:'Verified lower fixture'};
- const lowerLoc={...template,shop_id:old.id,name:old.name,address:'서울 성동구 검증테스트로 123',aliases:[]};
+ const lowerLoc={...template,shop_id:old.id,name:old.name,address:'서울 성동구 검증테스트로 123',aliases:[],source_record_ids:['test-only-lower']};
  const lower={...old,mentions:0,panel_mentions:0,model_mentions:Object.fromEntries(r.models.map(m=>[m.id,0])),mention_rank:null};
  const p=buildPool({...r,shops:primary,observed_entities:[lower]},{...locations,locations:[...locations.locations,lowerLoc]},comparisons);
  const added=p.shops.find(s=>s.id===old.id);

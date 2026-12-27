@@ -67,10 +67,10 @@ test('shared conditions and report retain unknown measurement distinction',async
  URL.createObjectURL=x=>{blob=x;return 'blob:mock'};URL.revokeObjectURL=()=>{};
  try{
   await e.share.events.click();const params=new URL(copied).searchParams;
-  assert.equal(params.get('pool'),'expanded');assert.equal(params.get('unknownRate'),'25');
+  assert.equal(params.get('pool'),'expanded');assert.equal(params.get('unknownRate'),'25');assert.match(params.get('poolSig'),/^[0-9a-f]{8}$/);
   await e.download.events.click();
   const report=JSON.parse(await blob.text());
-  assert.equal(report.pool.unknownRateAssumption,25);
+  assert.equal(report.pool.unknownRateAssumption,25);assert.equal(report.pool.signature,params.get('poolSig'));assert.ok(Array.isArray(report.pool.missingLocations));
   assert.equal(report.scenario.counts.reduce((a,b)=>a+b,0),report.options.n);
   assert.ok(report.shopOrder.filter(s=>s.observation==='unverified').every(s=>s.observedMentions===null));
  }finally{URL.createObjectURL=orig;URL.revokeObjectURL=revoke;}
@@ -112,4 +112,12 @@ test('policy search, apply, stale result invalidation, and impossible targets',a
  e.region.value='seoul-gangnam';e.region.events.change();e.adoption.value=60;e.adoption.events.input();
  e.recovery.value=100;e['distance-budget'].value=0;e.recovery.events.change();e.policy.events.click();
  assert.match(e['policy-headline'].textContent,/없어요/);assert.equal(e['apply-policy'].disabled,true);
+});
+
+test('changed candidate signature is reported even within the same edition and missing positions are explicit',async()=>{
+ const e=await setup({query:'?pool=expanded&poolSig=00000000',missing:['locations.json']});
+ assert.match(e['data-status'].textContent,/공유 당시 비교 후보 자료와 다릅니다/);
+ assert.match(e['geo-status'].textContent,/위치 미확인/);
+ assert.match(e['geo-legend'].textContent,/아님/);
+ assert.ok(e.shops.children.length>=3);
 });

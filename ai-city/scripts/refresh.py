@@ -57,8 +57,11 @@ def aggregate(raw, rid, name, registry=None, requested_week=None):
     # Documented fields: cells_4w.cells[].entity_id/model_id/mentions/trials;
     # each entity has one row per surface. Trials are per model, not per entity.
     q=raw["question"]; w=raw["cells_4w"]
-    panel={m["model_id"]:m["name"] for m in raw["models"]}
-    if not panel or len(panel)!=len(raw["models"]):
+    raw_models=raw["models"]
+    if not isinstance(raw_models,list) or any(not isinstance(m,dict) or not isinstance(m.get("model_id"),str) or not m["model_id"] or not isinstance(m.get("name"),str) or not m["name"].strip() for m in raw_models):
+        raise ValueError("질문 모델 패널 형식 오류")
+    panel={m["model_id"]:m["name"] for m in raw_models}
+    if not panel or len(panel)!=len(raw_models):
         raise ValueError("질문 모델 패널이 비어 있거나 중복되었습니다.")
     # The 4-week cells can contain surfaces retired since the first week.
     # Resolve those using the official current+retired regional registry.

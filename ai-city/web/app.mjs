@@ -1,4 +1,4 @@
-import { DEFAULTS,experiment,normalizeOptions,validateStoredRegion,sensitivity,recommendationSources,selectRecommendationSource,compareRecommendationSources,attachLocations,buildPool,validateComparisonCatalog,optimizePolicy } from './sim.mjs';
+import { DEFAULTS,experiment,normalizeOptions,validateStoredRegion,sensitivity,recommendationSources,selectRecommendationSource,compareRecommendationSources,attachLocations,buildPool,validateComparisonCatalog,optimizePolicy,poolSignature } from './sim.mjs';
 import {mapLabel,mapViewport,layoutMap,pickMapShop,renderFlowMap} from './map.mjs';
 const $=id=>document.getElementById(id);
 const controls=['adoption','explore','n','strength','capacity','seed','unknownRate'];
@@ -61,10 +61,11 @@ function renderShops(){
    const meta=node('div',undefined,'address-meta');
    const adr=node('a',s.location.address);adr.href='https://www.openstreetmap.org/?mlat='+s.location.lat+'&mlon='+s.location.lon+'#map=18/'+s.location.lat+'/'+s.location.lon;adr.target='_blank';adr.rel='noopener noreferrer';
    const src=node('a','주소 근거');src.href=s.location.address_url;src.target='_blank';src.rel='noopener noreferrer';
-   const sourceLabel=s.location.source_type!=='public_csv'?'웹 공개 좌표':s.location.match_method==='public_comparison_record'?'공공 CSV · 비교 기록':s.location.match_method==='unique_name_region_nearby'?'공공 CSV · 상호 기반 위치 후보':s.location.match_method==='address_only_building'?'공공 CSV · 건물 주소':s.location.match_method==='same_name_address_shared_point'?'공공 CSV · 동일명 복수기록':'공공 CSV · 상호·주소 일치';
+   const sourceLabel=s.location.source_type!=='public_csv'?'웹 공개 좌표':s.location.match_method==='public_comparison_record'?'공공 CSV · 비교 기록':['unique_name_region_nearby','unique_name_region'].includes(s.location.match_method)?'공공 CSV · 상호 기반 위치 후보':s.location.match_method==='address_only_building'?'공공 CSV · 건물 주소':s.location.match_method==='same_name_address_shared_point'?'공공 CSV · 동일명 복수기록':'공공 CSV · 상호·주소 일치';
    const coord=node('a',sourceLabel+(s.location.source_batch?' · '+s.location.source_batch:''));coord.href=s.location.coordinate_url;coord.target='_blank';coord.rel='noopener noreferrer';
    meta.append(adr,document.createTextNode(' · '),src,document.createTextNode(' · '),coord);name.append(meta);
   }
+  if(!s.location)name.append(node('div','위치 미확인 · 가상 배치','address-meta'));
   tr.append(name);
   tr.append(node('td',s.mentions===null?'미확인 (가정 '+options.unknownRate+'%)':s.mentions+'/'+region.trials));
   for(const v of [a,b]){
@@ -84,8 +85,9 @@ function renderSource(){
  const mismatch=params.has('week')&&params.get('week')!==region.week;
  const batchMismatch=params.has('batch')&&params.get('batch')!==(region.comparison_batch??'');
  const anchorMismatch=params.has('anchor')&&params.get('anchor')!==(region.comparison_anchor_week??'');
+ const poolMismatch=params.has('poolSig')&&params.get('poolSig')!==poolSignature(baseRegion);
  const ageDays=(Date.now()-Date.parse(region.week+'T00:00:00+09:00'))/86400000;
- $('data-status').textContent=(api?'GenRank API v2 저장 집계':'공개 웹 스냅샷 · API 호출 미검증')+' / '+region.from_week+'~'+region.week+' · '+region.recommendation_source.name+' '+region.trials+'개 답변 · '+baseRegion.selection+' · '+(region.geometry_mode==='geo'?'공개 자료 위치 '+region.geoMatched+'/'+region.shops.length+'곳 · 소비자·수용량 가정':'가상 배치 · 소비자·수용량 가정')+(mismatch?' · 공유 당시 측정 주와 현재 데이터가 다릅니다.':'')+(batchMismatch||anchorMismatch?' · 공유 당시 비교 후보 자료와 다릅니다.':'')+(ageDays>9?' · 최신 측정 주 갱신 확인 필요':'')+' · API 저장 '+(region.fetched_at?.slice(0,10)??'날짜 없음')+([...loadWarnings,...shareWarnings].length?' · '+[...loadWarnings,...shareWarnings].join(' · '):'');
+ $('data-status').textContent=(api?'GenRank API v2 저장 집계':'공개 웹 스냅샷 · API 호출 미검증')+' / '+region.from_week+'~'+region.week+' · '+region.recommendation_source.name+' '+region.trials+'개 답변 · '+baseRegion.selection+' · '+(region.geometry_mode==='geo'?'공개 자료 위치 '+region.geoMatched+'/'+region.shops.length+'곳 · 소비자·수용량 가정':'가상 배치 · 소비자·수용량 가정')+(mismatch?' · 공유 당시 측정 주와 현재 데이터가 다릅니다.':'')+(batchMismatch||anchorMismatch||poolMismatch?' · 공유 당시 비교 후보 자료와 다릅니다.':'')+(ageDays>9?' · 최신 측정 주 갱신 확인 필요':'')+' · API 저장 '+(region.fetched_at?.slice(0,10)??'날짜 없음')+([...loadWarnings,...shareWarnings].length?' · '+[...loadWarnings,...shareWarnings].join(' · '):'');
 }
 function refreshSelected(){
  const shops=result.world.shops,idx=shops.findIndex(s=>s.id===selectedShopId);
@@ -195,18 +197,19 @@ function update(animate=false){
  const mode=geometryMode==='geo'&&canGeo?'geo':'synthetic';
  $('geometry').value=mode;$('geometry').querySelector('option[value="geo"]').disabled=!canGeo;
  const geoBase={...baseRegion,geometry_mode:mode};
+ const missingNames=baseRegion.shops.filter(s=>!s.location).map(s=>s.name);
  region=selectRecommendationSource(geoBase,sourceId);
- const direct=baseRegion.shops.filter(s=>s.location?.source_type==='public_csv'&&!['address_only_building','public_comparison_record','unique_name_region_nearby'].includes(s.location.match_method)).length;
+ const direct=baseRegion.shops.filter(s=>s.location?.source_type==='public_csv'&&!['address_only_building','public_comparison_record','unique_name_region_nearby','unique_name_region'].includes(s.location.match_method)).length;
  const publicOther=baseRegion.shops.filter(s=>s.location?.match_method==='public_comparison_record').length;
  const building=baseRegion.shops.filter(s=>s.location?.source_type==='public_csv'&&s.location.match_method==='address_only_building').length;
- const matchedByName=baseRegion.shops.filter(s=>s.location?.match_method==='unique_name_region_nearby').length;
+ const matchedByName=baseRegion.shops.filter(s=>['unique_name_region_nearby','unique_name_region'].includes(s.location?.match_method)).length;
  const web=baseRegion.geoMatched-direct-building-publicOther-matchedByName;
- $('geo-status').textContent=canGeo?'좌표 '+baseRegion.geoMatched+'/'+baseRegion.shops.length+'곳 · 공공 CSV 매장 '+direct+', 상호 기반 '+matchedByName+', 비교 기록 '+publicOther+', 건물 '+building+', 웹 '+web+' · '+(mode==='geo'?'실제 위치 직선거리':'가상 배치 선택 중'):('위치 매칭 '+(baseRegion.geoMatched??0)+'/'+baseRegion.shops.length+'곳 · 누락 매장이 있어 전체 가상 배치 사용');
+ $('geo-status').textContent=canGeo?'좌표 '+baseRegion.geoMatched+'/'+baseRegion.shops.length+'곳 · 공공 CSV 매장 '+direct+', 상호 기반 '+matchedByName+', 비교 기록 '+publicOther+', 건물 '+building+', 웹 '+web+' · '+(mode==='geo'?'실제 위치 직선거리':'가상 배치 선택 중'):('위치 매칭 '+(baseRegion.geoMatched??0)+'/'+baseRegion.shops.length+'곳 · 위치 미확인 '+missingNames.length+'곳으로 전체 가상 배치 사용: '+missingNames.slice(0,3).join(', ')+(missingNames.length>3?' 외 '+(missingNames.length-3)+'곳':''));
  $('map-caption-a').textContent=mode==='geo'?'AI 이용 0% · 실제 위치 좌표 도면 (도로망 미표시)':'AI 추천 이용 0% · 가상 배치도';
  $('geo-legend').textContent=mode==='geo'?'실제 매장 위치 근사값 · 소비자 출발점/수용량 가정':'실제 매장 위치 및 수용량 아님';
 
  $('pool').value=poolMode;
- $('pool-status').textContent='상위 '+baseRegion.primary_count+'곳 + 추가 '+baseRegion.comparison_count+'곳'+(baseRegion.comparison_count?' · API 관측 '+(baseRegion.comparison_count-baseRegion.unknown_count)+'곳, 미확인 '+baseRegion.unknown_count+'곳':'')+(poolMode==='expanded'&&!baseRegion.comparison_count?' · 이용 가능한 추가 위치 자료 없음':'')+(baseRegion.comparison_count&&baseRegion.comparison_anchor_week&&baseRegion.comparison_anchor_week!==baseRegion.week?' · 주변 표본 기준 '+baseRegion.comparison_anchor_week:'');
+ $('pool-status').textContent='상위 '+baseRegion.primary_count+'곳 + 추가 '+baseRegion.comparison_count+'곳'+(baseRegion.comparison_count?' · API 관측 '+(baseRegion.comparison_count-baseRegion.unknown_count)+'곳, 미확인 '+baseRegion.unknown_count+'곳':'')+(poolMode==='expanded'&&!baseRegion.comparison_count?' · 이용 가능한 추가 후보 없음':'')+(baseRegion.comparison_count&&baseRegion.comparison_anchor_week&&baseRegion.comparison_anchor_week!==baseRegion.week?' · 주변 표본 기준 '+baseRegion.comparison_anchor_week:'');
  $('unknownRate').disabled=!baseRegion.unknown_count;
  options=normalizeOptions(Object.fromEntries(controls.map(k=>[k,$(k).value])));
  result=experiment(region,options);
@@ -244,14 +247,14 @@ function findPolicy(){
  }catch(err){clearPolicy();$('policy-status').textContent='정책 실험 실패: '+err.message;}
 }
 function scenarioURL(){
- const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('region',region.id);u.searchParams.set('week',region.week);u.searchParams.set('source',sourceId);u.searchParams.set('geometry',result.world.geometry.mode);u.searchParams.set('pool',poolMode);if(region.comparison_batch)u.searchParams.set('batch',region.comparison_batch);if(region.comparison_anchor_week)u.searchParams.set('anchor',region.comparison_anchor_week);
+ const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('region',region.id);u.searchParams.set('week',region.week);u.searchParams.set('source',sourceId);u.searchParams.set('geometry',result.world.geometry.mode);u.searchParams.set('pool',poolMode);u.searchParams.set('poolSig',poolSignature(baseRegion));if(region.comparison_batch)u.searchParams.set('batch',region.comparison_batch);if(region.comparison_anchor_week)u.searchParams.set('anchor',region.comparison_anchor_week);
  for(const k of controls)u.searchParams.set(k,options[k]);return u.href;
 }
 function report(){
  const {a,b,unmitigated,world}=result;
  const pack=s=>({metrics:s.metrics,distanceUnit:world.geometry.mode==='geo'?'km':'synthetic-unit',aiCount:s.aiCount,counts:s.counts});
  const data={title:'RankRipple 가상 상권 실험',notice:'가정에 기반한 시뮬레이션. 실제 방문객/매출/대기시간 예측 아님.',
-  source:region,sourceAggregate:baseRegion,sourceComparison:compareRecommendationSources({...baseRegion,geometry_mode:region.geometry_mode},options),options,pool:{mode:poolMode,primaryCount:region.primary_count,comparisonCount:region.comparison_count,unknownCount:region.unknown_count,unknownRateAssumption:options.unknownRate,batch:region.comparison_batch,anchorWeek:region.comparison_anchor_week},observed:{mentions:result.observedTotal,top3MentionShare:result.observedTop3},geometry:world.geometry,shopOrder:world.shops.map(s=>({id:s.id,name:s.name,layoutX:s.x,layoutY:s.y,location:s.location??null,assumedCapacity:s.capacity,group:s.group,observation:s.observation,observedMentions:s.mentions,recommendationSignal:s.recommendationSignal})),baseline:pack(a),scenario:pack(b),unmitigated:pack(unmitigated),sensitivity:result.sensitivity,policyExperiment:policyResult};
+  source:region,sourceAggregate:baseRegion,sourceComparison:compareRecommendationSources({...baseRegion,geometry_mode:region.geometry_mode},options),options,pool:{mode:poolMode,signature:poolSignature(baseRegion),missingLocations:region.shops.filter(s=>!s.location).map(s=>({id:s.id,name:s.name})),primaryCount:region.primary_count,comparisonCount:region.comparison_count,unknownCount:region.unknown_count,unknownRateAssumption:options.unknownRate,batch:region.comparison_batch,anchorWeek:region.comparison_anchor_week},observed:{mentions:result.observedTotal,top3MentionShare:result.observedTop3},geometry:world.geometry,shopOrder:world.shops.map(s=>({id:s.id,name:s.name,layoutX:s.x,layoutY:s.y,location:s.location??null,assumedCapacity:s.capacity,group:s.group,observation:s.observation,observedMentions:s.mentions,recommendationSignal:s.recommendationSignal})),baseline:pack(a),scenario:pack(b),unmitigated:pack(unmitigated),sensitivity:result.sensitivity,policyExperiment:policyResult};
  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
  const url=URL.createObjectURL(blob),anchor=node('a');anchor.href=url;anchor.download='ai-city-'+region.id+'-'+region.week+'.json';document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  $('action-status').textContent='실험 데이터와 가정, 결과를 JSON으로 저장했습니다.';

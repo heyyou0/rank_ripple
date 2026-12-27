@@ -102,6 +102,23 @@ class AggregateTests(unittest.TestCase):
         zero=next(x for x in result["observed_entities"] if x["id"]=="zero")
         self.assertEqual(zero["mentions"],0);self.assertIsNone(zero["mention_rank"])
         self.assertNotIn("zero",{s["id"] for s in result["shops"]})
+    def test_malformed_new_model_panel_rejected(self):
+        raw=fixture();raw['models'][0]['model_id']=None
+        with self.assertRaisesRegex(ValueError,'모델 패널 형식 오류'):refresh.aggregate(raw,'seoul-seongdong','성수')
+    def test_changed_week_with_large_entity_catalog_and_changed_model_panel(self):
+        raw=fixture()
+        raw['week_start']=raw['cells_4w']['to_week']='2026-12-27'
+        raw['cells_4w']['from_week']='2026-12-06'
+        raw['models']=[{'model_id':'new-model','name':'New Model'},{'model_id':'a','name':'Model A'}]
+        raw['entities']=[{'id':'2','name':'Renamed shop'}]+[{'id':f'new-{i}','name':f'New shop {i}'} for i in range(250)]
+        raw['cells_4w']['cells']=[{'entity_id':e['id'],'model_id':m['model_id'],'mentions':int(i<20)*2,'trials':4} for i,e in enumerate(raw['entities']) for m in raw['models']]
+        r=refresh.aggregate(raw,'seoul-seongdong','성수')
+        self.assertEqual(len(r['observed_entities']),251)
+        self.assertEqual(len(r['shops']),10)
+        self.assertEqual(r['trials'],8)
+        self.assertEqual({m['id'] for m in r['models']},{'a','new-model'})
+        self.assertNotIn('0',{e['id'] for e in r['observed_entities']})
+        self.assertEqual(next(e['name'] for e in r['observed_entities'] if e['id']=='2'),'Renamed shop')
 class MainAtomicTests(unittest.TestCase):
     def test_cache_kept_if_second_region_fails_or_week_wrong(self):
         import tempfile,os,sys,copy,contextlib,io

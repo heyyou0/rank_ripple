@@ -3,6 +3,8 @@ import{buildPool,experiment,DEFAULTS,selectRecommendationSource}from'../web/sim.
 import{mapViewport,layoutMap,mapPoint,pickMapShop,renderFlowMap}from'../web/map.mjs';
 const data=n=>JSON.parse(fs.readFileSync(new URL('../web/data/'+n+'.json',import.meta.url)));
 const regions=data('regions'),locations=data('locations'),comparisons=data('comparisons');
+// Distinguish actual shop labels from the synthetic map footer, which also contains ·.
+const isShopLabel=([name,args])=>name==='fillText'&&typeof args[0]==='string'&&/^(?:C)?\d{2}·\d+명$/.test(args[0]);
 function assertLayout(l){
  const {width,height,markers,labels}=l;
  assert.equal(l.omitted,markers.length-labels.length);
@@ -44,7 +46,7 @@ test('same projected marker/label coordinates across A/B, constant CSS font size
   renderFlowMap(ctx,l,world,scenario,1,0);return calls;
  };
  const ta=getTrace(a),tb=getTrace(b);
- const labels=t=>t.filter(x=>x[0]==='fillText'&&x[1][0].includes('·'));
+ const labels=t=>t.filter(isShopLabel);
  const la=labels(ta),lb=labels(tb);
  assert.deepEqual(la.map(x=>[x[1][1],x[1][2]]),lb.map(x=>[x[1][1],x[1][2]]));
  assert.ok([...la,...lb].every(x=>x[2].font.includes('12px')));
@@ -60,7 +62,7 @@ test('ranked labels include person units and color each scenario independently',
   const calls=[],props={};
   const ctx=new Proxy({},{get:(_,k)=>(...args)=>calls.push([k,args,{...props}]),set:(_,k,v)=>{props[k]=v;return true}});
   renderFlowMap(ctx,layout,world,scenario,1);
-  const labels=calls.filter(([name,args])=>name==='fillText'&&args[0].includes('·'));
+  const labels=calls.filter(isShopLabel);
   const expected=scenario.counts.map((n,i)=>({n,i})).sort((x,y)=>y.n-x.n||x.i-y.i).slice(0,3);
   assert.equal(labels.length,layout.labels.length);
   for(const [rank,{i}] of expected.entries()){
@@ -69,5 +71,33 @@ test('ranked labels include person units and color each scenario independently',
   }
   assert.equal(labels.filter(x=>colors.includes(x[2].strokeStyle)).length,3);
   assert.ok(labels.every(x=>x[1][0].endsWith('명')));
+ }
+});
+
+
+test('missing candidate location falls back to synthetic map without counting its footer as a shop label',()=>{
+ const snapshot=JSON.parse(fs.readFileSync(new URL('./fixtures/policy-snapshot.json',import.meta.url)));
+ const r=snapshot.regions.regions[0],missing={...snapshot.locations,locations:snapshot.locations.locations.filter(l=>l.shop_id!==r.shops[0].id)};
+ for(const pool of ['top','expanded']){
+  const base=selectRecommendationSource(buildPool(r,missing,snapshot.comparisons,pool));
+  assert.equal(base.geometry_mode,'synthetic');
+  const {world,a,b}=experiment(base,{...DEFAULTS,n:300,adoption:100});
+  assert.equal(world.geometry.mode,'synthetic');
+  const layout=layoutMap(world.shops,520,426);
+  for(const scenario of [a,b]){
+   const calls=[],props={};
+   const ctx=new Proxy({},{get:(_,k)=>(...args)=>calls.push([k,args,{...props}]),set:(_,k,v)=>{props[k]=v;return true}});
+   renderFlowMap(ctx,layout,world,scenario,1);
+   const footer=calls.find(([name,args])=>name==='fillText'&&args[0]==='가상 배치 · 거리 단위 없음');
+   assert.ok(footer);assert.equal(isShopLabel(footer),false);
+   const labels=calls.filter(isShopLabel);
+   assert.equal(labels.length,layout.labels.length);
+   const ranks=scenario.counts.map((n,i)=>({n,i})).sort((x,y)=>y.n-x.n||x.i-y.i).slice(0,3);
+   for(const [rank,{i}] of ranks.entries()){
+    const id=(world.shops[i].group==='comparison'?'C':'')+String(i+1).padStart(2,'0');
+    const label=labels.find(x=>x[1][0]===id+'·'+scenario.counts[i]+'명');
+    assert.ok(label);assert.equal(label[2].strokeStyle,['#9b761e','#667481','#986745'][rank]);
+   }
+  }
  }
 });

@@ -40,7 +40,7 @@ def public_candidates(rows,refs,excluded_names=(),excluded_locations=()):
         selected.append({'record_id':record,'name':name,'source_name':row['상호명'],'branch':branch,'address':addr,'lat':round(lat,5),'lon':round(lon,5),
            'industry_code':row['상권업종소분류코드'],'industry':row['상권업종소분류명'],'anchor_id':ref['shop_id'],'anchor_distance_m':round(d,1)})
     return selected
-def measured_candidates(rows,region,refs,batch):
+def measured_candidates(rows,region,refs,batch,excluded_locations=()):
     """Conservative name crosswalk, not independently confirmed address identity."""
     from collections import defaultdict,Counter
     keys=defaultdict(list)
@@ -48,11 +48,12 @@ def measured_candidates(rows,region,refs,batch):
         for key in name_keys(row):keys[key].append(row)
     entities=region.get('observed_entities',[])
     name_counts=Counter(norm(e['name']) for e in entities)
-    top_ids={r['shop_id'] for r in refs}
-    names={norm(n) for r in refs for n in [r['name'],*r.get('aliases',[])]}
-    addresses={road_key(r['address']) for r in refs}
-    records={i for r in refs for i in r.get('source_record_ids',[])}
+    top_ids={r['shop_id'] for r in [*refs,*excluded_locations]}|{s['id'] for s in region.get('shops',[])}
+    names={norm(n) for r in [*refs,*excluded_locations] for n in [r['name'],*r.get('aliases',[])]}
+    addresses={road_key(r['address']) for r in [*refs,*excluded_locations]}
+    records={i for r in [*refs,*excluded_locations] for i in r.get('source_record_ids',[])}
     selected=[]
+    if not refs:return selected
     for e in sorted(entities,key=lambda e:(-e['mentions'],e['id'])):
         if e['id'] in top_ids or not e['mentions'] or len(selected)>=6:continue
         key=norm(e['name'])
@@ -74,24 +75,10 @@ def measured_candidates(rows,region,refs,batch):
         names.update(name_keys(row));addresses.add(address_key);records.add(record)
     return selected
 def build(csvfile,regions,locations,batch):
-    data={rid:[] for rid in DISTRICTS}
-    with csvfile.open(encoding='utf-8-sig',newline='') as f:
-        for row in csv.DictReader(f):
-            if row['상권업종소분류코드'] not in CODES:continue
-            for rid,district in DISTRICTS.items():
-                if row['시군구명']==district:data[rid].append(row)
-    h=hashlib.sha256()
-    with csvfile.open('rb') as f:
-        for block in iter(lambda:f.read(1024*1024),b''):h.update(block)
-    out=[]
-    for r in regions:
-        byid={l['shop_id']:l for l in locations if l['region_id']==r['id']}
-        refs=[byid[s['id']] for s in r['shops'] if s['id'] in byid]
-        if len(refs)!=len(r['shops']):raise ValueError('All anchor locations must be verified before rebuilding comparison pool.')
-        measured=measured_candidates(data[r['id']],r,refs,batch)
-        stores=public_candidates(data[r['id']],refs,[e['name'] for e in r.get('observed_entities',[])],measured)
-        out.append({'id':r['id'],'anchor_week':r['week'],'anchor_ids':[r['shop_id'] for r in refs],'shops':stores,'measured_locations':measured})
-    return {'schema':1,'source_url':SOURCE,'batch':batch,'input_sha256':h.hexdigest(),'selection':'상위 외 API 관측 매장 중 구 내 유일 상호·250m 근접 후보 최대 6곳, 나머지는 15~250m의 독립 공공 카페 기록; 주소 동일성 미확인, 독립 공공 기록의 언급 여부 미확인','regions':out}
+    # Backward-compatible manual CLI uses the same reconciliation as weekly CI.
+    from build_cafe_index import build_index
+    from reconcile_catalog import reconcile
+    return reconcile(regions,locations,build_index(csvfile,batch))
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('csv',type=Path);p.add_argument('--batch',required=True);p.add_argument('--output',type=Path,default=ROOT/'web/data/comparisons.json');a=p.parse_args()
     from datetime import date
