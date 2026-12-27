@@ -17,7 +17,7 @@ class E{
  getBoundingClientRect(){let small=this.id==='cityBase'||this.id==='cityAfter';if(vw<=620&&small&&DOM[this.id==='cityBase'?'baseCityWrap':'afterCityWrap']?.attrs['off-mobile'])return{width:0,height:0};let w=vw<=420?(vw-45):(small?360:560);return{width:w,height:Math.round(w/(small?1.16:this.id==='heroCity'?1.13:1.36))}}
  getContext(t){const c=this.c.getContext(t);return new Proxy(c,{get(target,k){if(k==='ellipse')return (...args)=>{if(args[2]<0||args[3]<0)throw new Error('IndexSizeError: negative ellipse radius');return target.ellipse(...args)};if(k==='arc')return (...args)=>{if(args[2]<0)throw new Error('IndexSizeError: negative arc radius');return target.arc(...args)};const val=Reflect.get(target,k,target);return typeof val==='function'?val.bind(target):val},set(target,k,v){return Reflect.set(target,k,v,target)}})}
 }
-function boot(width,script=code,reduced=true,opts={}){let time=1000,frameId=0,frames=new Map();vw=width;DOM={};classes=[];regions=[];canvasPaths=[];for(const k of ['main','steps','homeBtn','aboutBtn','modalRoot','toast'])DOM[k]=new E(k);const document={querySelector:s=>DOM[s.slice(1)]||null,querySelectorAll:s=>s==='.choice'?classes:s==='.region-option'?regions:[],addEventListener(){},createElement:t=>new E('',t),execCommand:()=>true};const cx={console,document,matchMedia:()=>({matches:reduced}),ResizeObserver:class{observe(){}disconnect(){}},performance:{now:()=>time},requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId},cancelAnimationFrame:id=>frames.delete(id),window:{devicePixelRatio:1,scrollTo(){},isSecureContext:false,location:opts.location,localStorage:opts.storage},navigator:{},setTimeout:()=>0,clearTimeout:()=>{},Math,Array,Number,JSON,Set,Map,URL,AbortController,fetch:opts.fetch};vm.createContext(cx);vm.runInContext(script,cx);return{run:s=>vm.runInContext(s,cx),click:id=>(DOM[id].onclick||DOM[id].events.click)(),flush:(ms=100)=>{time+=ms;let batch=[...frames.entries()];for(let [id,f] of batch)if(frames.delete(id))f(time)},pending:()=>frames.size}}
+function boot(width,script=code,reduced=true,opts={}){let time=1000,frameId=0,frames=new Map();vw=width;DOM={};classes=[];regions=[];canvasPaths=[];for(const k of ['main','steps','homeBtn','aboutBtn','modalRoot','toast'])DOM[k]=new E(k);const document={querySelector:s=>DOM[s.slice(1)]||null,querySelectorAll:s=>s==='.choice'?classes:s==='.region-option'?regions:[],addEventListener(){},createElement:t=>new E('',t),execCommand:()=>true};const cx={console,document,matchMedia:()=>({matches:reduced}),ResizeObserver:class{observe(){}disconnect(){}},performance:{now:()=>time},requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId},cancelAnimationFrame:id=>frames.delete(id),window:{devicePixelRatio:1,scrollTo(){},isSecureContext:false,location:opts.location,localStorage:opts.storage,crypto:opts.crypto},navigator:{},setTimeout:()=>0,clearTimeout:()=>{},Math,Array,Number,JSON,Set,Map,URL,AbortController,fetch:opts.fetch};vm.createContext(cx);vm.runInContext(script,cx);return{run:s=>vm.runInContext(s,cx),click:id=>(DOM[id].onclick||DOM[id].events.click)(),flush:(ms=100)=>{time+=ms;let batch=[...frames.entries()];for(let [id,f] of batch)if(frames.delete(id))f(time)},pending:()=>frames.size}}
 function journey(width,region){let {run,click,flush}=boot(width);if(region===1)regions[1].onclick();assert.equal(run('edition().name'),region?'강남':'성수');assert.ok(run('edition().selectionComparison')>=0);
  
  click('start');assert.equal(DOM.next.disabled,true);
@@ -260,10 +260,27 @@ for(const width of [1440,390,320]){
   const data=readJournal();return data.entries.length===24&&data.entries[0].edition===r.edition&&!data.entries.some(x=>x.edition===entries[23].edition)&&!writeJournal([...data.entries,e])})()`),true);
  console.log('PASS journal bounded retention and duplicate protection');
 }
+for(const width of [320,390,1440]){
+ const ui=boot(width,code,true,{storage:memoryStorage()});
+ ui.click('openCityHome');assert.match(DOM.main.innerHTML,/공유 서버가 연결되지 않은 검토본/);assert.doesNotMatch(DOM.main.innerHTML,/실제 동의 제출 집계/);assert.equal(DOM.citySubmit,undefined);
+ ui.click('cityDemo');assert.match(DOM.main.innerHTML,/가상 예시 모드/);assert.match(DOM.main.innerHTML,/48개 기록이 만든 도시/);assert.ok(DOM.cityBefore&&DOM.cityAfter&&DOM.publicCityMap);assert.ok(DOM.publicCityMap.width>10);assert.equal(DOM.citySubmit,undefined);
+ ui.click('cityBefore');assert.equal(ui.run('cityState.phase'),'before');ui.click('cityAfter');assert.equal(ui.run('cityState.phase'),'after');
+ ui.click('cityRegion1');assert.equal(ui.run('cityState.base.name'),'강남');assert.equal(ui.run('cityState.demo'),true);
+ ui.click('cityReal');assert.doesNotMatch(DOM.main.innerHTML,/48개 기록이 만든 도시/);
+ ui.click('cityStart');chooseThrough(ui,true);assert.ok(DOM.openCityResult);ui.click('openCityResult');assert.ok(DOM.cityBack);assert.equal(DOM.citySubmit,undefined);
+ assert.equal(ui.run('readCityToken()'),null);
+ console.log('PASS public city offline/demo isolation',width,'px');
+}
+{
+ const ui=boot(390,code,false,{storage:memoryStorage()});ui.click('openCityHome');ui.click('cityDemo');ui.flush(1500);
+ const after=DOM.publicCityMap.c.toBuffer("image/png");ui.click('cityBefore');ui.flush(1500);
+ const before=DOM.publicCityMap.c.toBuffer("image/png");assert.notDeepEqual(after,before);ui.click('cityAfter');ui.flush(1500);assert.deepEqual(DOM.publicCityMap.c.toBuffer("image/png"),after);
+ console.log('PASS public city real raster changes with observed rate phase');
+}
 async function liveUI(){
  const {createRoomServer}=await import('./server.mjs'),{once}=require('node:events');const server=createRoomServer({enableRateLimit:false});server.listen(0,'127.0.0.1');await once(server,'listening');
  const origin='http://127.0.0.1:'+server.address().port;
- const mk=storage=>({storage,location:new URL(origin+'/'),fetch:(url,opts)=>fetch(new URL(url,origin),opts)});
+ const mk=storage=>({storage,crypto:require('node:crypto').webcrypto,location:new URL(origin+'/'),fetch:(url,opts)=>fetch(new URL(url,origin),opts)});
  const owner=memoryStorage(),friend=memoryStorage();
  try{
   let ui=boot(390,code,true,mk(owner));await ui.run('probeGroupServer()');ui.click('openGroupHome');assert.ok(DOM.createRoom);
@@ -297,6 +314,26 @@ async function liveUI(){
   await ui.click('refreshRoom');assert.equal(ui.run('groupState.room.community.status'),'ready');assert.match(DOM.main.innerHTML,/10개<\/b> 비교 기록/);assert.match(DOM.main.innerHTML,/약 100%/);
   await ui.click('communityOptOut');assert.equal(ui.run('groupState.room.community.status'),'not_opted_in');assert.doesNotMatch(DOM.main.innerHTML,/10개<\/b> 비교 기록/);assert.equal(ui.run('groupState.room.aggregate.members'),2);
   await ui.run('leaveRoom()');assert.equal(ui.run('groupState.room'),null);assert.equal(owner.getItem('rankripple.room.token.'+roomCode),null);
+  // Real public city: personal result only, explicit consent, browser token,
+  // repeated choices across challenge variants cannot increment the count.
+  const cityStorage=memoryStorage();ui=boot(390,code,true,mk(cityStorage));
+  ui.click('start');chooseThrough(ui,true);await ui.click('openCityResult');
+  assert.equal(ui.run('cityState.data.status'),'waiting');assert.ok(DOM.citySubmit);
+  await ui.click('citySubmit');assert.match(DOM.main.innerHTML,/동의를 먼저/);assert.equal(cityStorage.getItem('rankripple.public.city.token.v1'),null);
+  DOM.cityConsent.checked=true;await ui.click('citySubmit');assert.equal(ui.run('cityState.data.submitted'),true);assert.match(DOM.main.innerHTML,/이번 회차에 참여했어요/);const cityToken=cityStorage.getItem('rankripple.public.city.token.v1');assert.match(cityToken,/^[a-f0-9]{64}$/);
+  const cityRegion=JSON.parse(JSON.stringify(ui.run('cityState.base'))),cityChoices=cityRegion.rounds.map(g=>({before:g.options.find(id=>id!==g.aiOption),after:g.aiOption}));
+  for(let i=0;i<9;i++)await post('/api/city',{regionId:cityRegion.id,edition:cityRegion.edition,consent:true,records:cityChoices},require('node:crypto').randomBytes(32).toString('hex'));
+  await ui.click('cityRefresh');assert.equal(ui.run('cityState.data.records'),10);assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.match(DOM.main.innerHTML,/실제 동의 제출 집계/);assert.ok(DOM.publicCityMap.width>10);
+  ui.click('cityBefore');assert.equal(ui.run('cityState.phase'),'before');ui.click('cityDemo');assert.match(DOM.main.innerHTML,/가상 예시 모드/);
+  await ui.click('cityReal');assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.doesNotMatch(DOM.main.innerHTML,/48개 기록이 만든 도시/);
+  ui=boot(320,code,true,mk(cityStorage));await ui.click('openCityHome');assert.equal(ui.run('cityState.data.submitted'),true);
+  assert.ok(DOM.cityWithdraw);await ui.run('withdrawCity()');assert.equal(ui.run('cityState.data.status'),'waiting');assert.equal(ui.run('cityState.data.submitted'),false);
+  assert.doesNotMatch(DOM.main.innerHTML,/10개 기록이 만든 도시/);
+  // Storage must succeed before any submission so the deletion key is not lost.
+  const blocked={getItem:()=>null,setItem:()=>{throw Error("blocked")},removeItem(){}};
+  ui=boot(390,code,true,mk(blocked));ui.click('start');chooseThrough(ui,true);await ui.click('openCityResult');DOM.cityConsent.checked=true;await ui.click('citySubmit');assert.match(DOM.main.innerHTML,/참여 권한을 저장할 수 없어/);
+  assert.equal(ui.run('cityState.data.submitted'),false);
+  console.log('PASS live public city: actual HTTP opt-in, threshold, demo isolation, reload, withdrawal, blocked storage');
   console.log('PASS live UI real HTTP: create, invite, independent browser join, gated aggregate, exact submission, persisted resume, community consent/threshold/rates/withdrawal, room withdrawal');
  }finally{await new Promise(resolve=>server.close(resolve))}
 }

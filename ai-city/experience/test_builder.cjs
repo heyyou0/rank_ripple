@@ -2,7 +2,7 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),asse
 const core=require("./group_core.cjs");
 const base=path.resolve(process.argv[2]||path.join(__dirname,"../web"));
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),"rr-build-test-")),copy=path.join(temp,"web"),out=path.join(temp,"preview.html"),script=path.join(temp,"build_experience.mjs");
-for(const f of ["build_experience.mjs","template.html","experience.js","group_core.cjs","group_ui.js","journal.js","review_ratings.json"])fs.copyFileSync(path.join(__dirname,f),path.join(temp,f));
+for(const f of ["build_experience.mjs","template.html","experience.js","group_core.cjs","city_core.cjs","group_ui.js","journal.js","city_ui.js","review_ratings.json"])fs.copyFileSync(path.join(__dirname,f),path.join(temp,f));
 fs.cpSync(base,copy,{recursive:true});
 const read=(p,f)=>JSON.parse(fs.readFileSync(path.join(p,"data",f+".json"),"utf8"));
 const write=(p,f,x)=>fs.writeFileSync(path.join(p,"data",f+".json"),JSON.stringify(x));

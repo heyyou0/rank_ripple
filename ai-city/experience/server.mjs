@@ -5,6 +5,7 @@ import {readFileSync,mkdirSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import GroupCore from './group_core.cjs';
+import CityCore from './city_core.cjs';
 const HERE=path.dirname(fileURLToPath(import.meta.url));
 const ROOM_TTL=14*24*3600*1000,MAX_ROOMS=200,MAX_BODY=4096;
 const codePattern=/^[A-F0-9]{12}$/, tokenPattern=/^[a-f0-9]{64}$/;
@@ -25,6 +26,13 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
  const bundle=JSON.parse(readFileSync(editionPath,'utf8'));
  const bases=bundle.regions.filter(r=>!r.unavailable&&GroupCore.validSelectionPolicy(r)),variants=Array.isArray(bundle.challenges)?bundle.challenges.filter(c=>c&&!c.unavailable&&GroupCore.validSelectionPolicy(c)&&bases.some(b=>b.id===c.id&&b.edition===c.datasetEdition&&b.week===c.week&&b.from_week===c.from_week&&b.trials===c.trials&&b.selectionPolicy===c.selectionPolicy)):[];
  const catalog=[...bases,...variants];
+ // Scope a public city to the complete exact candidate catalog, not just a
+ // week label. Edited/replaced rotations must not silently absorb old records.
+ const studies=bases.filter(b=>b.selectionPolicy===GroupCore.CONTRAST_POLICY).map(base=>{
+  const regions=[base,...variants.filter(v=>v.id===base.id&&v.datasetEdition===base.edition&&v.selectionPolicy===base.selectionPolicy)];
+  const id=hash(JSON.stringify([base.id,base.edition,...regions.map(r=>r.edition).sort()]));
+  return {id,base,regions};
+ });
  const preview=readFileSync(previewPath);
  const db=new DatabaseSync(database);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
@@ -34,10 +42,17 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
  CREATE TABLE IF NOT EXISTS members(token_hash TEXT PRIMARY KEY,room_code TEXT NOT NULL REFERENCES rooms(code) ON DELETE CASCADE,joined INTEGER NOT NULL,submission TEXT,submitted INTEGER,community_opt_in INTEGER NOT NULL DEFAULT 0);
  CREATE INDEX IF NOT EXISTS room_members ON members(room_code);
  CREATE INDEX IF NOT EXISTS room_expiry ON rooms(expires);
+ CREATE TABLE IF NOT EXISTS city_choices(
+  token_hash TEXT NOT NULL, study_id TEXT NOT NULL, edition TEXT NOT NULL,
+  submission TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL,
+  PRIMARY KEY(token_hash,study_id)
+ );
+ CREATE INDEX IF NOT EXISTS city_study ON city_choices(study_id);
+ CREATE INDEX IF NOT EXISTS city_expiry ON city_choices(expires);
  `);
  if(!db.prepare("PRAGMA table_info(members)").all().some(c=>c.name==="community_opt_in"))db.exec("ALTER TABLE members ADD COLUMN community_opt_in INTEGER NOT NULL DEFAULT 0");
  db.exec("CREATE INDEX IF NOT EXISTS community_rooms ON rooms(region_id,edition);");
- const clean=()=>db.prepare('DELETE FROM rooms WHERE expires<=?').run(clock());
+ const clean=()=>{const now=clock();db.prepare('DELETE FROM rooms WHERE expires<=?').run(now);db.prepare('DELETE FROM city_choices WHERE expires<=?').run(now)};
  clean();const timer=setInterval(clean,60*60*1000);timer.unref();
  const rate=new Map();
  const limiter=(req,kind)=>{
@@ -86,6 +101,22 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
  }
  function atomic(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v}catch(e){db.exec('ROLLBACK');throw e}}
  function consent(body){if(body.consent!==true)problem(400,'CONSENT_REQUIRED');}
+ function cityToken(req,optional=false){
+  if(optional&&!req.headers.authorization)return null;
+  const token=(req.headers.authorization||'').match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+  if(!token||!tokenPattern.test(token))problem(401,'CITY_TOKEN_REQUIRED');
+  return hash(token);
+ }
+ function cityStudy(regionId,baseEdition){
+  const study=studies.find(s=>s.base.id===regionId&&s.base.edition===baseEdition);
+  if(!study)problem(409,'EDITION_MISMATCH');return study;
+ }
+ function cityState(study,tokenHash){
+  const rows=db.prepare('SELECT edition,submission FROM city_choices WHERE study_id=? AND expires>?').all(study.id,clock());
+  const submitted=!!tokenHash&&!!db.prepare('SELECT 1 FROM city_choices WHERE token_hash=? AND study_id=? AND expires>?').get(tokenHash,study.id,clock());
+  const result=CityCore.summarize(study.regions,rows.map(r=>({edition:r.edition,records:JSON.parse(r.submission)})));
+  return {regionId:study.base.id,datasetEdition:study.base.edition,retentionDays:CityCore.RETENTION_DAYS,submitted,...result};
+ }
  const server=http.createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://localhost'),method=req.method;
@@ -95,6 +126,35 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
    if(!url.pathname.startsWith('/api/')){send(res,404,{error:'NOT_FOUND'});return}
    limiter(req,method==='GET'?'read':'write');clean();
    if(method==='GET'&&url.pathname==='/api/health'){send(res,200,{service:'rankripple-rooms',version:2});return}
+   if(url.pathname==='/api/city'){
+    if(method==='GET'){
+     const study=cityStudy(url.searchParams.get('regionId'),url.searchParams.get('datasetEdition'));
+     send(res,200,cityState(study,cityToken(req,true)));return;
+    }
+    if(method==='POST'){
+     const body=await readJSON(req);consent(body);const tokenHash=cityToken(req);
+     const study=studies.find(s=>s.base.id===body.regionId&&s.regions.some(r=>r.edition===body.edition));
+     if(!study)problem(409,'EDITION_MISMATCH');
+     const region=study.regions.find(r=>r.edition===body.edition);
+     if(!GroupCore.validRecords(region,body.records))problem(400,'INVALID_CHOICES');
+     const submission=JSON.stringify(GroupCore.normalizeRecords(region,body.records));
+     const result=atomic(()=>{
+      const existing=db.prepare('SELECT edition,submission FROM city_choices WHERE token_hash=? AND study_id=?').get(tokenHash,study.id);
+      if(existing){
+       if(existing.edition!==region.edition||existing.submission!==submission)problem(409,'CITY_ALREADY_SUBMITTED');
+       return cityState(study,tokenHash); // identical retry does not increment counts
+      }
+      if(db.prepare('SELECT COUNT(*) AS n FROM city_choices').get().n>=CityCore.MAX_RECORDS)problem(503,'CITY_LIMIT');
+      const now=clock();db.prepare('INSERT INTO city_choices VALUES(?,?,?,?,?,?)').run(tokenHash,study.id,region.edition,submission,now,now+CityCore.RETENTION_DAYS*24*3600*1000);
+      return cityState(study,tokenHash);
+     });send(res,200,result);return;
+    }
+    if(method==='DELETE'){
+     const tokenHash=cityToken(req);atomic(()=>db.prepare('DELETE FROM city_choices WHERE token_hash=?').run(tokenHash));
+     send(res,200,{withdrawn:true});return;
+    }
+    problem(405,'METHOD_NOT_ALLOWED');
+   }
    if(method==='POST'&&url.pathname==='/api/rooms'){
     const body=await readJSON(req);consent(body);const region=catalog.find(r=>r.id===body.regionId&&r.edition===body.edition);
     if(!region)problem(409,'EDITION_MISMATCH');
