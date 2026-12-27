@@ -1,0 +1,583 @@
+{
+  "schema": 2,
+  "regions": [
+    {
+      "id": "seoul-seongdong",
+      "name": "성수",
+      "week": "2026-12-27",
+      "from_week": "2026-12-06",
+      "source_url": "https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong",
+      "question_url": "https://www.genrank.com/ko-kr/q/places-cafes--seoul-seongdong",
+      "trials": 24,
+      "models": [
+        {
+          "id": "anthropic/claude-haiku-5.5",
+          "name": "Claude Haiku 5.5",
+          "trials": 4
+        },
+        {
+          "id": "google/gemini-3.5-flash-lite",
+          "name": "Gemini 3.5 Flash-Lite",
+          "trials": 4
+        },
+        {
+          "id": "openai/gpt-6-luna",
+          "name": "GPT-6 Luna",
+          "trials": 4
+        },
+        {
+          "id": "serpapi/google-ai-overview",
+          "name": "Google AI Overviews",
+          "trials": 4
+        },
+        {
+          "id": "serpapi/naver-ai-mode",
+          "name": "Naver AI Tab",
+          "trials": 4
+        },
+        {
+          "id": "serpapi/naver-ai-overview",
+          "name": "Naver AI Briefing",
+          "trials": 4
+        }
+      ],
+      "shops": [
+        {
+          "id": 0,
+          "genrankId": "294ce034-8b14-44e8-a002-3ace4b88fbec",
+          "name": "어니언 성수",
+          "mentions": 12,
+          "group": "primary",
+          "lat": 37.54473,
+          "lon": 127.05812,
+          "address": "서울 성동구 아차산로9길 8",
+          "addressUrl": "https://www.diningcode.com/profile.php?rid=gwMOA9twBJDG",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            4,
+            2,
+            4,
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 1,
+          "genrankId": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
+          "name": "아쿠아산타",
+          "mentions": 4,
+          "group": "primary",
+          "lat": 37.5417,
+          "lon": 127.05825,
+          "address": "서울 성동구 연무장길 81",
+          "addressUrl": "https://www.diningcode.com/profile.php?rid=qXFHJFud3jxK",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            0,
+            0,
+            0,
+            1,
+            3,
+            0
+          ]
+        },
+        {
+          "id": 2,
+          "genrankId": "7f8163eb-42c4-40ce-a881-bed8b23d015b",
+          "name": "베통 성수 플래그십",
+          "mentions": 8,
+          "group": "primary",
+          "lat": 37.54294,
+          "lon": 127.05522,
+          "address": "서울 성동구 연무장7가길 8",
+          "addressUrl": "https://www.diningcode.com/profile.php?rid=aPIjQptglPVI",
+          "coordinateUrl": "https://daejeon.ferrorium.com/p/cafe/365858525",
+          "modelMentions": [
+            4,
+            3,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 3,
+          "genrankId": "80ff46db-4b96-4c30-8b0b-204678d4c2b1",
+          "name": "스탠다드브레드 성수",
+          "mentions": 4,
+          "group": "primary",
+          "lat": 37.54165,
+          "lon": 127.06114,
+          "address": "서울 성동구 성수이로18길 37",
+          "addressUrl": "https://litt.ly/standardbread_official",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            0,
+            2,
+            1,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 4,
+          "genrankId": "993bc6af-83f3-4dcc-af0d-ffa13ea3d2f4",
+          "name": "삼옥",
+          "mentions": 4,
+          "group": "primary",
+          "lat": 37.54673,
+          "lon": 127.05467,
+          "address": "서울 성동구 아차산로7길 17-1",
+          "addressUrl": "https://www.diningcode.com/profile.php?rid=sLAyfL1BwAnc",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            0,
+            0,
+            0,
+            1,
+            3,
+            0
+          ]
+        },
+        {
+          "id": 5,
+          "genrankId": "9aa11f2c-e847-4978-afe4-29caa3cf8650",
+          "name": "Daelim Changgo (대림창고)",
+          "mentions": 12,
+          "group": "primary",
+          "lat": 37.54164,
+          "lon": 127.05664,
+          "address": "서울 성동구 성수이로 78",
+          "addressUrl": "https://korean.visitseoul.net/restaurants/daelimchanggo/KOPf8jiyc",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            4,
+            4,
+            3,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 6,
+          "genrankId": "b4864416-f831-485f-b715-e9394f8aa5c3",
+          "name": "LCDC Seoul",
+          "mentions": 3,
+          "group": "comparison",
+          "lat": 37.54173,
+          "lon": 127.06156,
+          "address": "서울 성동구 연무장17길 10",
+          "addressUrl": "https://www.lcdc-seoul.com/lcdc/contact.html",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            0,
+            3,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 7,
+          "genrankId": "e38201fc-4404-4ef3-9c8b-19028cbd9c0d",
+          "name": "라에비뉴",
+          "mentions": 3,
+          "group": "comparison",
+          "lat": 37.54656,
+          "lon": 127.05398,
+          "address": "서울 성동구 성수일로10길 33",
+          "addressUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            0,
+            0,
+            0,
+            0,
+            3,
+            0
+          ]
+        },
+        {
+          "id": 8,
+          "genrankId": "eb79fe15-d04a-4176-a33e-de2c4d8b2d9c",
+          "name": "브루잉 세레모니",
+          "mentions": 2,
+          "group": "comparison",
+          "lat": 37.54327,
+          "lon": 127.05514,
+          "address": "서울 성동구 연무장5가길 22-1",
+          "addressUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "rounds": [
+        {
+          "id": "meet",
+          "label": "친구와의 약속",
+          "title": "친구와 성수에서 만나요.",
+          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "anchor": {
+            "lat": 37.54600666666666,
+            "lon": 127.05559000000001
+          },
+          "options": [
+            7,
+            4,
+            0
+          ],
+          "distance": [
+            150,
+            110,
+            260
+          ]
+        },
+        {
+          "id": "alone",
+          "label": "혼자 보내는 오후",
+          "title": "혼자만의 오후가 생겼어요.",
+          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "anchor": {
+            "lat": 37.541673333333335,
+            "lon": 127.05977999999999
+          },
+          "options": [
+            6,
+            5,
+            3
+          ],
+          "distance": [
+            160,
+            280,
+            120
+          ]
+        },
+        {
+          "id": "date",
+          "label": "데이트",
+          "title": "함께 시간을 보내고 싶어요.",
+          "question": "함께 방문하고 싶은 카페를 골라주세요.",
+          "anchor": {
+            "lat": 37.542636666666674,
+            "lon": 127.05620333333333
+          },
+          "options": [
+            2,
+            8,
+            1
+          ],
+          "distance": [
+            90,
+            120,
+            210
+          ]
+        }
+      ],
+      "eligible": 19,
+      "measuredComparison": 10,
+      "selectionComparison": 3,
+      "edition": "D66093F5F6FC"
+    },
+    {
+      "id": "seoul-gangnam",
+      "name": "강남",
+      "week": "2026-12-27",
+      "from_week": "2026-12-06",
+      "source_url": "https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangnam",
+      "question_url": "https://www.genrank.com/ko-kr/q/places-cafes--seoul-gangnam",
+      "trials": 24,
+      "models": [
+        {
+          "id": "anthropic/claude-haiku-5.5",
+          "name": "Claude Haiku 5.5",
+          "trials": 4
+        },
+        {
+          "id": "google/gemini-3.5-flash-lite",
+          "name": "Gemini 3.5 Flash-Lite",
+          "trials": 4
+        },
+        {
+          "id": "openai/gpt-6-luna",
+          "name": "GPT-6 Luna",
+          "trials": 4
+        },
+        {
+          "id": "serpapi/google-ai-overview",
+          "name": "Google AI Overviews",
+          "trials": 4
+        },
+        {
+          "id": "serpapi/naver-ai-mode",
+          "name": "Naver AI Tab",
+          "trials": 4
+        },
+        {
+          "id": "serpapi/naver-ai-overview",
+          "name": "Naver AI Briefing",
+          "trials": 4
+        }
+      ],
+      "shops": [
+        {
+          "id": 0,
+          "genrankId": "11cab920-ee97-4ca9-8182-badea95e5ecb",
+          "name": "셀렉티드닉스",
+          "mentions": 14,
+          "group": "primary",
+          "lat": 37.49619,
+          "lon": 127.03091,
+          "address": "서울 강남구 테헤란로4길 37",
+          "addressUrl": "https://korean.visitseoul.net/restaurants/SelectedNicks/KOPbnh01r",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            4,
+            2,
+            1,
+            4,
+            1,
+            2
+          ]
+        },
+        {
+          "id": 1,
+          "genrankId": "3e2f04df-30c0-40dd-bb85-55420ac6ddf0",
+          "name": "프라텔리",
+          "mentions": 2,
+          "group": "comparison",
+          "lat": 37.50284,
+          "lon": 127.02692,
+          "address": "서울 강남구 봉은사로4길 31",
+          "addressUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 2,
+          "genrankId": "64d35328-3350-4020-8f90-8e02c67de96d",
+          "name": "베이커스트 브라운",
+          "mentions": 8,
+          "group": "primary",
+          "lat": 37.5025,
+          "lon": 127.02722,
+          "address": "서울 강남구 강남대로102길 21",
+          "addressUrl": "https://www.diningcode.com/profile.php?rid=TzhZwyGzQrrh",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            3,
+            0,
+            0,
+            3,
+            0,
+            2
+          ]
+        },
+        {
+          "id": 3,
+          "genrankId": "6bc5a618-20ab-4244-b168-bc3e4f5c39c3",
+          "name": "퍼스트커피랩",
+          "mentions": 9,
+          "group": "primary",
+          "lat": 37.50268,
+          "lon": 127.02795,
+          "address": "서울 강남구 봉은사로6길 39",
+          "addressUrl": "https://www.diningcode.com/profile.php?rid=aTiOcIGsNBmb",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            0,
+            2,
+            0,
+            2,
+            1,
+            4
+          ]
+        },
+        {
+          "id": 4,
+          "genrankId": "9af8b1af-7e6a-4dab-bfe0-0619875f2fd5",
+          "name": "에이비카페 At Bali 강남역",
+          "mentions": 4,
+          "group": "comparison",
+          "lat": 37.50291,
+          "lon": 127.02793,
+          "address": "서울 강남구 강남대로102길 32",
+          "addressUrl": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=215363",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            0,
+            1,
+            0,
+            2,
+            0,
+            1
+          ]
+        },
+        {
+          "id": 5,
+          "genrankId": "a3af1ad0-2c96-4953-8ab6-f3a3deadbaed",
+          "name": "사운즈커피 프리미어 강남",
+          "mentions": 2,
+          "group": "comparison",
+          "lat": 37.49506,
+          "lon": 127.0298,
+          "address": "서울 강남구 강남대로 358",
+          "addressUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": 6,
+          "genrankId": "b3b24e67-cc8b-48c8-9c90-5486298f045d",
+          "name": "알베르",
+          "mentions": 7,
+          "group": "primary",
+          "lat": 37.50305,
+          "lon": 127.0281,
+          "address": "서울 강남구 강남대로102길 34",
+          "addressUrl": "https://www.diningcode.com/profile.php?rid=tQjzQKd3R2jR",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            1,
+            4,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "id": 7,
+          "genrankId": "c78cffef-ce7d-4dd2-a95e-983485d62ee3",
+          "name": "어퍼앤언더",
+          "mentions": 13,
+          "group": "primary",
+          "lat": 37.50273,
+          "lon": 127.02772,
+          "address": "서울 강남구 강남대로102길 28",
+          "addressUrl": "https://korean.visitseoul.net/area/UPPER-AND-UNDER/KOP6kb3mg",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            1,
+            4,
+            2,
+            3,
+            0,
+            3
+          ]
+        },
+        {
+          "id": 8,
+          "genrankId": "d439fd3c-5f6d-46bb-9d23-d50fd3cacd36",
+          "name": "썸띵어바웃커피",
+          "mentions": 9,
+          "group": "primary",
+          "lat": 37.50283,
+          "lon": 127.02781,
+          "address": "서울 강남구 강남대로102길 30",
+          "addressUrl": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=34114",
+          "coordinateUrl": "https://www.data.go.kr/data/15083033/fileData.do",
+          "modelMentions": [
+            4,
+            2,
+            0,
+            2,
+            1,
+            0
+          ]
+        }
+      ],
+      "rounds": [
+        {
+          "id": "meet",
+          "label": "친구와의 약속",
+          "title": "친구와 강남에서 만나요.",
+          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "anchor": {
+            "lat": 37.49791666666667,
+            "lon": 127.02931000000001
+          },
+          "options": [
+            5,
+            2,
+            0
+          ],
+          "distance": [
+            320,
+            540,
+            240
+          ]
+        },
+        {
+          "id": "alone",
+          "label": "혼자 보내는 오후",
+          "title": "혼자만의 오후가 생겼어요.",
+          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "anchor": {
+            "lat": 37.5028,
+            "lon": 127.02748333333334
+          },
+          "options": [
+            8,
+            1,
+            7
+          ],
+          "distance": [
+            30,
+            50,
+            20
+          ]
+        },
+        {
+          "id": "date",
+          "label": "데이트",
+          "title": "함께 시간을 보내고 싶어요.",
+          "question": "함께 방문하고 싶은 카페를 골라주세요.",
+          "anchor": {
+            "lat": 37.50288,
+            "lon": 127.02799333333333
+          },
+          "options": [
+            6,
+            3,
+            4
+          ],
+          "distance": [
+            20,
+            20,
+            10
+          ]
+        }
+      ],
+      "eligible": 14,
+      "measuredComparison": 4,
+      "selectionComparison": 3,
+      "edition": "31C8E96845DB"
+    }
+  ]
+}

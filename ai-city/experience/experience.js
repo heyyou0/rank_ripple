@@ -1,0 +1,226 @@
+// RankRipple experience, v0.2.2: source-backed choices and paired counterfactual.
+const $=(s,root=document)=>root.querySelector(s), $$=(s,root=document)=>[...root.querySelectorAll(s)];
+const main=$("#main"),steps=$("#steps");
+const COLORS=[["#c5a477","#d2b68c"],["#859b9e","#a0b3b1"],["#80a488","#a7bb85"],["#decdaa","#e7d9bd"],["#bd8469","#d49c7e"],["#7eaa97","#c0d4b1"]];
+const POS=[[1,1],[4,1],[7,1],[1,5],[4,5],[7,5],[1,9],[4,9],[7,9]];
+const safeUrl=s=>typeof s==="string"&&s.startsWith("https://")?s:"#";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rnd(seed){let t=seed>>>0;return ()=>{t=(t+0x6D2B79F5)>>>0;let x=t;x=Math.imul(x^(x>>>15),x|1);x^=x+Math.imul(x^(x>>>7),x|61);return((x^(x>>>14))>>>0)/4294967296}}
+function validate(r){if(!r||r.unavailable||!Array.isArray(r.shops)||!Array.isArray(r.models)||!Array.isArray(r.rounds)||!Number.isInteger(r.trials)||r.trials<=0||!r.models.length||r.rounds.length<1||r.rounds.length>3||r.shops.length!==r.rounds.length*3||!/^([0-9A-F]{12})$/.test(r.edition))return false;
+ const models=r.models;if(models.some(m=>!Number.isInteger(m.trials)||m.trials<=0)||models.reduce((a,m)=>a+m.trials,0)!==r.trials)return false;
+ if(new Set(r.shops.map(s=>s.genrankId)).size!==r.shops.length||!r.shops.every((s,i)=>s.id===i&&typeof s.name==="string"&&s.name&&typeof s.address==="string"&&Number.isFinite(s.lat)&&Number.isFinite(s.lon)&&Math.abs(s.lat)<=90&&Math.abs(s.lon)<=180&&Number.isInteger(s.mentions)&&s.mentions>=0&&s.mentions<=r.trials&&Array.isArray(s.modelMentions)&&s.modelMentions.length===models.length&&s.modelMentions.every((n,j)=>Number.isInteger(n)&&n>=0&&n<=models[j].trials)&&s.modelMentions.reduce((a,n)=>a+n,0)===s.mentions))return false;
+ let ids=r.rounds.flatMap(s=>s.options??[]);return ids.length===r.shops.length&&new Set(ids).size===ids.length&&ids.every(i=>Number.isInteger(i)&&i>=0&&i<r.shops.length)&&r.rounds.every(s=>s.options.length===3&&s.distance?.length===3&&s.distance.every(n=>Number.isFinite(n)&&n>=0)&&Number.isFinite(s.anchor?.lat)&&Number.isFinite(s.anchor?.lon))}
+const REGIONS=Array.isArray(BUNDLE?.regions)?BUNDLE.regions:[],VALID=REGIONS.filter(validate);
+const state={page:"home",regionId:VALID[0]?.id,round:0,phase:0,chosen:null,records:[],cityAfter:true,adoption:60,removed:-1,personal:false,scope:"city",model:-1,seed:20261227,friend:null,friendError:"",shareValue:"",lastLab:null};
+let anims=[],labAnimation=0,toastTimer,cities=null;
+const edition=()=>VALID.find(r=>r.id===state.regionId)??VALID[0];
+const scenarios=()=>edition()?.rounds??[];
+const countRounds=()=>scenarios().length;
+function getShops(){return (edition()?.shops??[]).map((s,i)=>({...s,color:COLORS[i%6][0],roof:COLORS[i%6][1],loc:POS[i]}))}
+function mentionLabel(s){return s.mentions+"/"+edition().trials}
+function modelName(m){const n=m.name.toLowerCase();return n.includes("claude")?"Claude":n.includes("gemini")?"Gemini":n.includes("gpt")?"GPT":n.includes("google")?"Google":n.includes("naver ai tab")?"네이버 탭":n.includes("naver")?"네이버 브리핑":m.name}
+function stopAnimations(){for(const stop of anims)stop();anims=[];if(labAnimation)cancelAnimationFrame(labAnimation);labAnimation=0}
+function setPage(page){stopAnimations();state.page=page;render();window.scrollTo({top:0,behavior:"instant"})}
+function render(){stopAnimations();renderNav();if(!VALID.length){main.innerHTML='<section class="panel" style="margin-top:25px"><h2>데이터를 사용할 수 없습니다.</h2><p class="sub">실험 데이터 검증에 실패했습니다. 갱신된 검토본을 확인해 주세요.</p></section>';return}({home:renderHome,mission:renderMission,result:renderResult,lab:renderLab,share:renderShare}[state.page]??renderHome)()}
+function renderNav(){let n={home:0,mission:1,result:2,lab:3,share:4}[state.page];steps.innerHTML=["시작","선택 실험","나의 결과","도시 실험","친구 비교"].map((x,i)=>`<span class="${i===n?"on":i<n?"done":""}">${i===n?"● ":""}${x}</span>`).join('<span class="sep">/</span>');$("#homeBtn").disabled=state.page==="home"}
+function resetChoices(){Object.assign(state,{round:0,phase:0,chosen:null,records:[],cityAfter:true,adoption:60,removed:-1,personal:false,scope:"city",model:-1,seed:20261227,friend:null,friendError:"",shareValue:"",lastLab:null})}
+function start(){if(!edition())return;resetChoices();setPage("mission")}
+function showDialog(title,body,actions){$("#modalRoot").innerHTML=`<div class="dialog-backdrop"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h3 id="modalTitle">${esc(title)}</h3><div class="sub">${body}</div><div class="button-row" id="dialogActions"></div></div></div>`;actions.forEach(a=>{let b=document.createElement("button");b.type="button";b.className="btn "+(a.primary?"primary":"outline");b.textContent=a.label;b.onclick=a.action;$("#dialogActions").appendChild(b)});$("#dialogActions button")?.focus()}
+function closeDialog(){$("#modalRoot").innerHTML=""}
+function goHome(){if(state.page==="mission"&&!complete()){showDialog("처음으로 돌아갈까요?","아직 완료하지 않은 선택은 다음 실험을 시작하면 초기화됩니다.",[{label:"계속 체험하기",action:closeDialog},{label:"처음으로",primary:true,action:()=>{closeDialog();setPage("home")}}])}else setPage("home")}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDialog()});
+$("#aboutBtn").onclick=()=>showDialog("실험에 대해","실제 매장 이름·검토된 주소 및 위치, GenRank의 보관된 응답 언급 횟수를 이용합니다. 기준점과 선택 상황은 가상입니다. 거리 정보는 직선거리이며 운영 여부·가격·메뉴·동선은 확인하지 않았습니다.<br><br>같은 사람이 정보를 보기 전과 후의 선택을 비교합니다. 반복 선택만으로 AI의 인과적 효과를 판단할 수 없습니다. 선택은 서버로 전송하지 않으며, 친구 비교는 사용자가 공유한 코드로만 작동합니다.",[{label:"확인",primary:true,action:closeDialog}]);
+$("#homeBtn").onclick=goHome;
+function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add("hidden"),2400)}
+function renderHome(){const r=edition(),shops=getShops();main.innerHTML=`<section class="screen hero"><div class="hero-copy"><span class="eyebrow">실제 AI 응답 · 실제 골목</span><h1>내가 고른 골목,<br><em>AI가 바꾼 도시.</em></h1><p class="sub">평범한 카페 선택에 새로운 정보가 더해지면<br class="phone-note"> 당신의 선택은 어떻게 달라질까요?</p><div class="region-pick" role="group" aria-label="실험 지역">${REGIONS.map(x=>`<button class="region-option ${x.id===r.id?"active":""}" data-region="${esc(x.id)}" aria-pressed="${x.id===r.id}" ${!validate(x)?"disabled":""}><b>${esc(x.name)}</b><small>${validate(x)?x.shops.length+"개 실제 후보":"자료 준비 중"}</small></button>`).join("")}</div><div class="hero-actions"><button type="button" class="btn primary" id="start">선택 실험 시작 <span aria-hidden="true">→</span></button><button type="button" class="btn outline" id="quickLab">도시 실험 먼저 보기</button></div><p class="meta">약 1분 · ${r.rounds.length}가지 상황 · 로그인 없이 체험<br>${esc(r.name)} · ${esc(r.from_week)} ~ ${esc(r.week)} · GenRank 응답 ${r.trials}건</p></div><div class="hero-art"><div class="art-head"><small>도시 미리보기</small><b>${esc(r.name)}의 작은 선택들</b></div><canvas id="heroCity" aria-label="매장별 선택의 가상 미니어처"></canvas><div class="art-bottom"><span class="art-chip">가상 소비자 선택 예시</span><span class="art-chip">위치는 개념도</span></div></div></section>`;
+ $$(".region-option").forEach(b=>b.onclick=()=>{if(b.dataset.region!==state.regionId&&VALID.some(x=>x.id===b.dataset.region)){state.regionId=b.dataset.region;resetChoices();render()}});
+ $("#start").onclick=start;$("#quickLab").onclick=()=>{state.removed=-1;setPage("lab")};
+ mountCity($("#heroCity"),shops,countsToTargets(shops.map((_,i)=>[8,11,7,9,9,6][i%6])),{hero:true,animate:true});
+}
+// Relative-location diagram uses one scale and anchor for all three cards; it is not a road map.
+function geometry(s,shops){const lat=s.anchor.lat*Math.PI/180,pts=s.options.map(id=>({id,dx:(shops[id].lon-s.anchor.lon)*Math.cos(lat),dy:shops[id].lat-s.anchor.lat}));const max=Math.max(.0001,...pts.flatMap(p=>[Math.abs(p.dx),Math.abs(p.dy)]));return pts.map(p=>({...p,x:50+36*p.dx/max,y:50-36*p.dy/max}))}
+function distanceLabel(dist){return dist===0?"직선거리 10m 미만":"직선거리 약 "+dist.toLocaleString("ko-KR")+"m"}
+function geoMini(s,id,shops){const pts=geometry(s,shops),p=pts.find(x=>x.id===id),dx=p.x-50,dy=p.y-50,len=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)*180/Math.PI;return `<div class="geo-visual" aria-hidden="true"><div class="geo-plot"><span class="geo-anchor"></span><span class="geo-line" style="width:${len}%;transform:rotate(${angle}deg)"></span>${pts.map(x=>`<span class="geo-point ${x.id===id?"focus":""}" style="left:${x.x}%;top:${x.y}%"></span>`).join("")}</div><span class="geo-north">N ↑</span></div>`}
+function renderMission(){const r=edition(),shops=getShops(),s=r.rounds[state.round],n=r.rounds.length,revealed=state.phase===1,progress=state.round*2+state.phase;
+ main.innerHTML=`<section class="screen mission-screen"><div class="mission-progress-head"><span>상황 ${state.round+1}/${n}</span><span class="phase-label ${revealed?"revealed":""}">${revealed?"두 번째 선택":"첫 선택"}</span></div><div class="progress" aria-label="${n*2}단계 중 ${progress+1}단계">${Array.from({length:n*2},(_,i)=>`<i class="${i<progress?"done":i===progress?"current":""}"></i>`).join("")}</div><div class="mission-head"><div><div class="eyebrow">${esc(r.name)} · ${esc(s.label)}</div><h2>${esc(s.title)}</h2><p class="sub">${revealed?"AI 답변에 등장한 횟수를 보고 다시 골라주세요.":esc(s.question)}</p></div></div>
+ ${revealed?`<div class="reveal-banner"><span class="reveal-icon" aria-hidden="true">✦</span><div><b>AI 추천 정보가 공개됐어요.</b><span>처음 고른 카페를 유지해도, 다른 곳으로 바꿔도 좋아요.</span></div></div>`:""}
+ <div class="choice-grid ${revealed?"has-signal":""}" role="group" aria-label="카페 선택">${s.options.map((id,i)=>{let c=shops[id],sel=state.chosen===id,dist=s.distance[i],modelHits=c.modelMentions.filter(x=>x>0).length,first=revealed&&state.records[state.round]?.before===id;return `<button type="button" class="choice${sel?" selected":""}${first?" first-choice":""}" data-id="${id}" aria-pressed="${sel}" aria-label="${esc(c.name)}, ${esc(c.address)}, ${distanceLabel(dist)}${revealed?", AI 답변 "+r.trials+"건 중 "+c.mentions+"건에 언급":""} 선택"><div class="choice-top">${geoMini(s,id,shops)}<div class="choice-copy"><div class="choice-name-row"><h3>${esc(c.name)}</h3><span class="check" aria-hidden="true">${sel?"✓":"○"}</span></div><p class="address">${esc(c.address)}</p><div class="facts distance"><span>직선거리</span><b>${dist===0?"10m 미만":"약 "+dist.toLocaleString("ko-KR")+"m"}</b></div>${first?'<span class="first-choice-mark">처음 고른 곳</span>':""}</div></div>${revealed?`<div class="signal"><div class="signal-top"><span>AI 답변 언급</span><strong>${c.mentions}<small> / ${r.trials}건</small></strong></div><div class="meter"><i style="width:${c.mentions/r.trials*100}%"></i></div><p class="signal-summary">${r.models.length}개 모델 중 ${modelHits}개에서 언급</p><div class="model-dots">${r.models.map((m,j)=>`<span title="${esc(m.name)} · ${c.modelMentions[j]}/${m.trials}건" class="model-pill ${c.modelMentions[j]>0?"hit":""}"><span class="model-name">${esc(modelName(m))}</span><b>${c.modelMentions[j]}/${m.trials}</b></span>`).join("")}</div></div>`:""}</button>`}).join("")}</div>
+ <div class="geo-legend"><span><i class="legend-symbol anchor"></i>가상 기준점</span><span><i class="legend-symbol focus"></i>이 매장</span><span><i class="legend-symbol other"></i>다른 후보</span><span class="legend-note">도로·도보 경로가 아닌 상대 위치입니다.</span></div>
+ <div class="mission-footer"><div class="selection-status" id="selectionStatus" aria-live="polite">${state.chosen===null?"카페를 하나 선택해 주세요.":"선택한 카페: "+esc(shops[state.chosen].name)}</div><button type="button" class="btn primary" id="next" ${state.chosen===null?"disabled":""}>${revealed?(state.round===n-1?"결과 보기":"다음 상황"):"선택 완료"} <span aria-hidden="true">→</span></button></div>
+ <div class="mission-note">${revealed?`<p class="meta">측정 기간: ${esc(r.from_week)} ~ ${esc(r.week)} · <a href="${esc(safeUrl(r.question_url??r.source_url))}" target="_blank" rel="noopener">출처: GenRank.com</a><br>언급은 답변에서 해당 매장이 관측된 횟수이며, 공식 지수 순위와 다릅니다.</p>`:'<p class="meta">세 후보 좌표의 중심을 가상 기준점으로 사용합니다. 영업 상태와 가격은 확인하지 않았습니다.</p>'}${revealed?`<details class="source-details"><summary>매장 위치 정보 출처</summary><ul>${s.options.map(id=>`<li>${esc(shops[id].name)} · <a href="${esc(safeUrl(shops[id].addressUrl))}" target="_blank" rel="noopener">주소</a> · <a href="${esc(safeUrl(shops[id].coordinateUrl))}" target="_blank" rel="noopener">좌표</a></li>`).join("")}</ul></details>`:""}</div></section>`;
+ $$(".choice").forEach(b=>b.onclick=()=>{state.chosen=Number(b.dataset.id);$$(".choice").forEach(x=>{let active=Number(x.dataset.id)===state.chosen;x.classList.toggle("selected",active);x.setAttribute("aria-pressed",active);$(".check",x).textContent=active?"✓":"○"});$("#selectionStatus").textContent="선택한 카페: "+shops[state.chosen].name;$("#next").disabled=false});$("#next").onclick=advance;
+}
+function advance(){let s=scenarios()[state.round];if(!s||state.chosen===null||!s.options.includes(state.chosen))return;if(state.phase===0){state.records[state.round]={before:state.chosen,after:null};state.phase=1;state.chosen=null;renderMission();window.scrollTo({top:0,behavior:"instant"})}else{state.records[state.round].after=state.chosen;if(state.round===countRounds()-1)setPage("result");else{state.round++;state.phase=0;state.chosen=null;renderMission();window.scrollTo({top:0,behavior:"instant"})}}}
+function complete(){let rounds=scenarios();return rounds.length>0&&state.records.length===rounds.length&&state.records.every((r,i)=>r&&rounds[i].options.includes(r.before)&&rounds[i].options.includes(r.after))}
+function summarize(records){let changed=0,toward=0,away=0,equal=0;const shops=getShops();for(const r of records){if(r.before!==r.after){changed++;let d=shops[r.after].mentions-shops[r.before].mentions;if(d>0)toward++;else if(d<0)away++;else equal++}}return {changed,toward,away,equal,kept:records.length-changed}}
+function selectionCounts(records,key){let counts=getShops().map(()=>0);records.forEach(r=>{if(Number.isInteger(r[key])&&counts[r[key]]!==undefined)counts[r[key]]++});return counts}
+function personalBars(counts){let n=countRounds();return getShops().map((s,i)=>`<div class="bar-line"><span>${i+1}. ${esc(s.name)}</span><div class="bar-track"><i class="${counts[i]?"highlight":""}" style="width:${counts[i]/n*100}%"></i></div><strong>${counts[i]}표</strong></div>`).join("")}
+// Summarize all decisions first; direction describes only the changed subset.
+function resultMessage(sum,n){
+ const {kept,changed,toward,away,equal}=sum;
+ let headline=changed===0?` ${n}번 모두 처음 고른 카페를 유지했어요.`.trim():kept===0?`${n}번 모두 다른 카페로 바꿨어요.`:kept>=changed?`${n}번 중 ${kept}번은 처음 고른 카페를 유지했어요.`:`${n}번 중 ${changed}번은 다른 카페로 바꿨어요.`;
+ let parts=[];if(toward)parts.push(`언급이 더 많은 곳으로 ${toward}번`);if(away)parts.push(`언급이 더 적은 곳으로 ${away}번`);if(equal)parts.push(`언급 횟수가 같은 곳으로 ${equal}번`);
+ let detail=changed===0?"AI 정보를 확인한 뒤에도 선택한 카페는 달라지지 않았어요.":changed===1?(toward?"바꾼 1번의 선택은 언급이 더 많은 카페로 이동했어요.":away?"바꾼 1번의 선택은 언급이 더 적은 카페로 이동했어요.":"바꾼 1번의 선택은 언급 횟수가 같은 카페로 이동했어요."):`바꾼 ${changed}번의 선택: ${parts.join(" · ")}.`;
+ if(kept>0&&changed>kept)detail+=` 나머지 ${kept}번은 처음 선택을 유지했어요.`;
+ return {headline,detail};
+}
+function renderResult(){if(!complete()){setPage("home");return}let r=edition(),shops=getShops(),n=countRounds(),sum=summarize(state.records),counts=selectionCounts(state.records,state.cityAfter?"after":"before"),message=resultMessage(sum,n);
+ main.innerHTML=`<section class="screen"><div class="section-head"><div><div class="eyebrow">선택 결과 · ${esc(r.name)}</div><h2>당신이 고른 골목의 변화</h2><p class="sub">실제 GenRank 응답을 보기 전후, ${n}번의 선택을 비교했어요.</p></div><span class="question-tag">실험 완료</span></div><div class="result-grid"><div class="panel result-hero"><div class="eyebrow">선택 변경 횟수</div><div class="result-num">${sum.changed}<small> / ${n}</small></div><h3>${esc(message.headline)}</h3><p class="result-direction">${esc(message.detail)}</p><div class="tiny-stat result-breakdown"><div><span>선택 유지</span><b>${sum.kept}회</b></div><div><span>더 많은 언급 매장으로 변경</span><b>${sum.toward}회</b></div><div><span>더 적은 언급 매장으로 변경</span><b>${sum.away}회</b></div><div><span>같은 언급 매장으로 변경</span><b>${sum.equal}회</b></div></div><p class="meta result-caveat">AI 정보를 공개한 전후의 변화이며, AI에 의한 인과적 영향을 의미하지 않습니다.</p></div>
+ <div class="panel result-detail"><h3>어디에서 어디로?</h3>${state.records.map((v,i)=>`<div class="round-row"><div class="round-title"><span>${esc(scenarios()[i].label)}</span><span class="change-tag ${v.before===v.after?"kept":"changed"}">${v.before===v.after?"선택 유지":"선택 변경"}</span></div><div class="round-place"><span class="round-phase">첫 선택</span><b>${esc(shops[v.before].name)}</b><span>언급 ${mentionLabel(shops[v.before])}건</span></div><div class="round-arrow" aria-hidden="true">${v.before===v.after?"＝":"→"}</div><div class="round-place after"><span class="round-phase">최종 선택</span><b>${esc(shops[v.after].name)}</b><span>언급 ${mentionLabel(shops[v.after])}건</span></div><div class="round-actions"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shops[v.after].name+" "+shops[v.after].address)}" target="_blank" rel="noopener">선택한 카페 지도 검색 ↗</a></div></div>`).join("")}<p class="result-note">출처: <a href="${esc(safeUrl(r.source_url))}" target="_blank" rel="noopener" style="color:var(--teal)">GenRank.com</a> · 반복 선택이므로 인과적 해석은 불가능합니다. 실제 방문 여부를 측정한 것은 아닙니다.</p></div></div>
+ <div class="panel city-card"><div class="city-canvas-wrap"><canvas id="personalCity" aria-label="실험 선택을 표현한 미니어처 도시"></canvas><div id="personalTag" class="city-overlay">● ${state.cityAfter?"AI 정보 공개 후":"AI 정보 공개 전"} · ${n}개의 선택</div></div><div class="city-controls"><div><div class="eyebrow">선택의 이동</div><h3>당신의 선택이 도시에 남긴 흔적</h3></div><div class="segmented" aria-label="선택 전후 보기"><button class="${state.cityAfter?"":"active"}" id="viewBefore" aria-pressed="${!state.cityAfter}">공개 전</button><button class="${state.cityAfter?"active":""}" id="viewAfter" aria-pressed="${state.cityAfter}">공개 후</button></div><div class="bar-list" id="personalBars">${personalBars(counts)}</div><p class="meta">점 하나는 이번 실험에서 고른 선택 1회입니다. 도시 모형은 실제 위치·방문객 수를 나타내지 않습니다.</p></div></div>
+ <div class="after-actions"><button class="btn outline" id="toShare">친구와 비교하기</button><button class="btn primary" id="toLab">가상 도시 실험하기 →</button></div></section>`;
+ let city=mountCity($("#personalCity"),shops,state.records.map(v=>v[state.cityAfter?"after":"before"]),{personal:true,animate:true});
+ function switchView(after){if(state.cityAfter===after)return;state.cityAfter=after;$("#viewBefore").classList.toggle("active",!after);$("#viewAfter").classList.toggle("active",after);$("#viewBefore").setAttribute("aria-pressed",!after);$("#viewAfter").setAttribute("aria-pressed",after);$("#personalTag").textContent="● "+(after?"AI 정보 공개 후":"AI 정보 공개 전")+" · "+n+"개의 선택";$("#personalBars").innerHTML=personalBars(selectionCounts(state.records,after?"after":"before"));city.update(state.records.map(v=>v[after?"after":"before"]))}
+ $("#viewBefore").onclick=()=>switchView(false);$("#viewAfter").onclick=()=>switchView(true);$("#toShare").onclick=()=>setPage("share");$("#toLab").onclick=()=>{state.removed=-1;setPage("lab")};
+}
+// Paired random utility with stable per-agent/per-shop Gumbel draws.
+// Reducing only one score can divert its own customers but cannot change the choices of others.
+function simulate(region,options,records=[]){
+ const shops=region.shops,n=120,rand=rnd(options.seed>>>0),mod=options.model,adoption=Math.max(0,Math.min(100,Number(options.adoption)||0)),trials=mod>=0&&region.models[mod]?region.models[mod].trials:region.trials;
+ const signals=shops.map(s=>mod>=0&&region.models[mod]?s.modelMentions[mod]:s.mentions),before=[],after=[],reference=[];
+ // Use the same random priorities and preferences for every rate; changing the rate adds/removes users deterministically.
+ const agents=Array.from({length:n},(_,i)=>{const round=i%region.rounds.length,priority=rand(),base=shops.map(s=>{let u=Math.max(1e-10,Math.min(1-1e-10,rand()));return -Math.log(-Math.log(u))+((options.personal&&records[round]?.before===s.id) ? .7 : 0)});return {i,round,priority,base}});
+ const using=Math.round(n*adoption/100),adopters=new Set([...agents].sort((a,b)=>a.priority-b.priority||a.i-b.i).slice(0,using).map(v=>v.i));
+ for(const agent of agents){const {i,round,base}=agent,ids=options.scope==="scenario"?region.rounds[round].options:shops.map(s=>s.id),adopt=adopters.has(i);
+ const pick=(rm,use)=>ids.reduce((best,j)=>{let score=base[j]+(use?2.4*(j===rm?0:signals[j]/trials):0);return best===null||score>best.score||(score===best.score&&j<best.id)?{id:j,score}:best},null).id;
+ before.push(pick(-1,false));reference.push(pick(-1,adopt));after.push(pick(options.removed,adopt));
+ }
+ const count=arr=>{let out=shops.map(()=>0);arr.forEach(j=>out[j]++);return out};let a=count(before),b=count(after),ref=count(reference);const hhi=x=>x.reduce((sum,v)=>sum+(v/n)**2,0);
+ const flows=shops.map(()=>shops.map(()=>0));reference.forEach((j,i)=>{if(j!==after[i])flows[j][after[i]]++});
+ return{n,before,after,reference,a,b,ref,using,changed:before.filter((id,i)=>id!==after[i]).length,interventionMoves:reference.filter((id,i)=>id!==after[i]).length,topBefore:Math.max(...a),topAfter:Math.max(...b),hhiBefore:hhi(a),hhiAfter:hhi(b),flows,signals,trials}
+}
+function deltaLabel(d,suffix=""){return(d>0?"+":"")+d+suffix}
+function renderLab(){const r=edition(),shops=getShops(),has=complete();
+ main.innerHTML=`<section class="screen"><div class="section-head"><div><div class="eyebrow">도시 실험 · ${esc(r.name)}</div><h2>추천 한 줄이 도시를 움직인다면?</h2><p class="sub">같은 가상 소비자 120명을 대상으로 AI 추천의 유무와 노출 변화를 비교합니다.</p></div><div class="button-row">${has?`<button class="btn outline" id="backResults">내 결과</button><button class="btn outline" id="toShareLab">친구 비교</button>`:'<button class="btn outline" id="startFromLab">선택 실험 시작</button>'}</div></div>
+ <div class="lab-layout"><aside class="panel lab-controls"><div><h3>도시의 규칙</h3><p class="meta">실제 AI 언급 횟수를 입력으로 사용하는 가상 실험</p></div><div class="field"><div class="label-row"><label for="adoption">추천 정보 이용률</label><b id="adoptionValue">${state.adoption}%</b></div><input type="range" id="adoption" min="0" max="100" step="5" value="${state.adoption}"><div class="range-meta"><span>0%</span><span>100%</span></div></div>
+ <div class="field"><label for="model">추천 정보 출처</label><select id="model"><option value="-1" ${state.model===-1?"selected":""}>전체 관측 응답 · ${r.trials}건</option>${r.models.map((m,i)=>`<option value="${i}" ${state.model===i?"selected":""}>${esc(m.name)} · ${m.trials}건</option>`).join("")}</select></div>
+ <div class="field"><label for="scope">가상 선택 범위</label><select id="scope"><option value="city" ${state.scope==="city"?"selected":""}>이번 실험 후보 모두 (${shops.length}곳)</option><option value="scenario" ${state.scope==="scenario"?"selected":""}>각 상황별 3곳</option></select></div>
+ <div class="field"><label for="removed">추천 노출 끄기</label><select id="removed"><option value="-1">개입 없음</option>${[...shops].sort((a,b)=>b.mentions-a.mentions||a.id-b.id).map(s=>`<option value="${s.id}" ${s.id===state.removed?"selected":""}>${esc(s.name)}</option>`).join("")}</select><p class="meta">해당 매장을 없애지 않고, 가상의 실험에서 추천 신호만 0으로 설정합니다.</p></div>
+ ${has?`<div class="field"><label class="checkbox-row"><input type="checkbox" id="personal" ${state.personal?"checked":""}><span>내 첫 선택을 선호하는 가상 소비자 설정<br><span class="meta">특정 후보에 임의 가중치를 더하는 가정입니다. 실제 표본 데이터와는 구분됩니다.</span></span></label></div>`:""}
+ <div class="button-row"><button class="small-btn" id="resetLab">초기화</button><button class="small-btn" id="rerun">새 가상 표본</button></div>
+ <div class="notice"><b>실제 GenRank 스냅샷</b><br>${esc(r.name)} · ${esc(r.from_week)} ~ ${esc(r.week)}<br>${r.models.length}개 AI · ${r.trials}개 관측 응답<br>${shops.length}곳 중 상위 10곳 밖에서 선택된 후보 ${r.selectionComparison}곳<br><a href="${esc(safeUrl(r.source_url))}" target="_blank" rel="noopener" style="color:var(--teal)">출처: GenRank.com</a><br>도시 모형의 위치는 실제 지도와 다릅니다. 저장된 응답 데이터를 사용합니다.</div></aside>
+ <div class="lab-vis"><div class="panel"><div class="segmented sim-mobile-toggle" aria-label="모바일 도시 비교"><button id="mobileBase" aria-pressed="false">추천 없음</button><button id="mobileAfter" class="active" aria-pressed="true">추천 적용</button></div><div class="lab-animation-toolbar"><p class="meta" id="labAnimationNote">추천 없는 상태에서 적용 후의 목적지로 이동합니다.</p><button class="small-btn" id="replayLab" type="button">이동 다시 보기</button></div><div class="sim-canvases"><div class="sim-city off-mobile" id="baseCityWrap"><h3>추천 없는 도시</h3><canvas id="cityBase" aria-label="추천 정보 없는 가상 소비자 분포"></canvas><p class="vis-caption">추천 신호 제외 · 120명</p><p id="baseCanvasError" class="meta canvas-error hidden">이 환경에서는 도시 그림을 표시할 수 없어요. 아래 수치 비교는 계속 이용할 수 있습니다.</p></div><div class="sim-city" id="afterCityWrap"><h3>추천이 있는 도시</h3><canvas id="cityAfter" aria-label="추천 정보 있는 가상 소비자 분포"></canvas><p class="vis-caption" id="simAfterCaption"></p><p id="afterCanvasError" class="meta canvas-error hidden">이 환경에서는 도시 그림을 표시할 수 없어요. 아래 수치 비교는 계속 이용할 수 있습니다.</p></div></div><div class="legend" style="margin-top:12px"><span><i class="dot"></i>가상 소비자</span><span><i class="dot coral"></i>선택 목적지가 달라진 가상 소비자</span></div></div>
+ <div class="metrics" id="metrics"></div><div class="panel hidden" id="intervention"></div>
+ <div class="panel"><h3>선택은 어디로 이동했을까?</h3><div class="legend" style="margin-top:8px"><span><i class="dot" style="background:#a5b6ad"></i>추천 없음</span><span><i class="dot"></i>추천 적용</span><span>인원 전후</span></div><div class="compare-tiles" id="compareRows"></div></div>
+ <details class="panel"><summary style="font-size:13px;font-weight:800;cursor:pointer">계산 방식과 한계</summary><p class="meta" style="margin-top:10px">각 가상 소비자의 후보별 선호(고정된 Gumbel 난수)와 AI 이용 우선순위를 고정합니다. 설정한 이용률에 맞춰 120명 중 해당 인원을 선택하고, 이용자에 한해 2.4 × 언급 횟수 ÷ 해당 응답 수를 후보 효용에 더합니다. 가장 큰 효용의 후보를 선택합니다. 내 첫 선택 반영은 해당 상황의 첫 후보 효용에 0.7을 더하는 임의 가정입니다. 한 매장의 추천 신호만 줄이면 기존에 그 매장을 고른 소비자만 선택을 변경할 수 있습니다. 실제 방문객·혼잡·매출의 예측은 아닙니다. 위치가 검증되지 않았거나 언급 수가 확인되지 않은 매장은 선택 실험에서 제외됩니다.</p></details></div></div></section>`;
+ function showMobileCity(after){$("#baseCityWrap").classList.toggle("off-mobile",after);$("#afterCityWrap").classList.toggle("off-mobile",!after);$("#mobileBase").classList.toggle("active",!after);$("#mobileAfter").classList.toggle("active",after);$("#mobileBase").setAttribute("aria-pressed",!after);$("#mobileAfter").setAttribute("aria-pressed",after);cities?.base?.refresh();cities?.after?.refresh()}
+ $("#mobileBase").onclick=()=>showMobileCity(false);$("#mobileAfter").onclick=()=>showMobileCity(true);$("#backResults")?.addEventListener("click",()=>setPage("result"));$("#toShareLab")?.addEventListener("click",()=>setPage("share"));$("#startFromLab")?.addEventListener("click",start);
+ const run=()=>simulate(r,state,has?state.records:[]);
+ let result=run();updateLab(shops,result,false);
+ const canvasError=id=>()=>{$(id)?.classList.remove("hidden")};
+ cities={base:mountCity($("#cityBase"),shops,result.before,{animate:true,small:true,onError:canvasError("#baseCanvasError")}),after:mountCity($("#cityAfter"),shops,result.after,{animate:true,small:true,from:result.before,changed:result.before.map((v,i)=>v!==result.after[i]),onError:canvasError("#afterCanvasError")})};
+ $("#replayLab").onclick=()=>{showMobileCity(true);let v=state.lastLab;if(v){cities.after.setChanged(v.before.map((id,i)=>id!==v.after[i]));cities.after.replayFrom(v.before,v.after);$("#labAnimationNote").textContent="추천 없는 도시의 선택에서 추천 적용 후의 선택으로 이동합니다."}};
+ function queue(){if(labAnimation)cancelAnimationFrame(labAnimation);labAnimation=requestAnimationFrame(()=>{labAnimation=0;updateLab(shops,run(),true)})}
+ $("#adoption").oninput=e=>{state.adoption=Number(e.target.value);$("#adoptionValue").textContent=state.adoption+"%";queue()};
+ $("#removed").onchange=e=>{state.removed=Number(e.target.value);queue()};$("#model").onchange=e=>{state.model=Number(e.target.value);queue()};$("#scope").onchange=e=>{state.scope=e.target.value;queue()};$("#personal")?.addEventListener("change",e=>{state.personal=e.target.checked;queue()});
+ $("#resetLab").onclick=()=>{Object.assign(state,{adoption:60,removed:-1,personal:false,scope:"city",model:-1,seed:20261227});render()};$("#rerun").onclick=()=>{state.seed=(state.seed+101)>>>0;queue();toast("새로운 가상 표본을 생성했어요.")};
+}
+function updateLab(shops,r,animate){state.lastLab=r;
+ let topDelta=r.topAfter-r.topBefore,hd=(r.hhiAfter-r.hhiBefore)*100;
+ $("#metrics").innerHTML=`<div class="metric"><div class="meta">목적지가 바뀐 가상 인원</div><b>${r.changed}<small> / ${r.n}명</small></b><small>나머지 ${r.n-r.changed}명은 목적지 유지</small></div><div class="metric"><div class="meta">최다 선택 매장</div><b>${r.topBefore} → ${r.topAfter}</b><small>${deltaLabel(topDelta,"명")}</small></div><div class="metric"><div class="meta">선택 집중도 (HHI × 100)</div><b>${deltaLabel(Number(hd.toFixed(1)))}</b><small>${(r.hhiBefore*100).toFixed(1)} → ${(r.hhiAfter*100).toFixed(1)}</small></div>`;
+ $("#compareRows").innerHTML=shops.map((s,i)=>`<div class="compare-line"><span class="compare-name"><span class="meta">${i+1}.</span> ${esc(s.name)} <span class="meta">${r.signals[i]}/${r.trials}${s.group==="comparison"?" · 상위 밖":""}</span></span><div class="mini-bars"><div class="mini-bar" title="추천 없음 ${r.a[i]}명"><i style="width:${r.a[i]/r.n*100}%"></i></div><div class="mini-bar" title="추천 적용 ${r.b[i]}명"><i class="after" style="width:${r.b[i]/r.n*100}%"></i></div></div><span class="delta ${r.b[i]>r.a[i]?"up":r.b[i]<r.a[i]?"down":""}" title="${r.a[i]}명 → ${r.b[i]}명">${r.a[i]}→${r.b[i]}</span></div>`).join("");
+ $("#simAfterCaption").textContent=`AI 정보 이용 ${r.using}/${r.n}명 · ${state.removed>=0?"선택한 매장 노출 제외":"노출 개입 없음"}`;
+ let box=$("#intervention");box.classList.toggle("hidden",state.removed<0);if(state.removed>=0){let id=state.removed,moves=r.flows[id].map((n,j)=>({n,j})).filter(d=>d.n>0).sort((a,b)=>b.n-a.n);box.innerHTML=`<h3>추천 노출을 끄면 어디로 이동할까?</h3><p class="sub" style="margin-top:8px">추천 노출을 유지한 경우와 비교해 ${r.interventionMoves}명이 다른 목적지를 선택했습니다.</p><div class="flow-card">${moves.length?moves.map(m=>`<div class="flow-row"><div class="left">${esc(shops[id].name)}</div><div class="flow-stroke change" style="height:${Math.max(4,Math.min(19,m.n*1.5))}px"></div><div class="right">${esc(shops[m.j].name)} <b style="color:var(--teal)">+${m.n}명</b></div></div>`).join(""):'<p class="meta">이 조건의 가상 소비자 중 해당 매장에서 다른 매장으로 이동한 인원이 없습니다.</p>'}</div><p class="meta" style="margin-top:10px">기본 추천 상태와의 쌍별 비교입니다. 실제 유동 인구가 아닙니다.</p>`}
+ if(animate&&cities){cities.base.update(r.before);cities.after.setChanged(r.before.map((v,i)=>v!==r.after[i]));cities.after.replayFrom(r.before,r.after)}
+}
+function encode(records){if(!complete())return "";return "RR2-"+edition().edition+"-"+records.map(v=>v.before.toString(36).toUpperCase()+v.after.toString(36).toUpperCase()).join("-")}
+function decode(value){let p=String(value).trim().toUpperCase().split("-"),r=edition();if(p[0]!=="RR2"||p[1]!==r.edition||p.length!==r.rounds.length+2)return null;let a=p.slice(2).map(v=>/^[0-9A-Z]{2}$/.test(v)?{before:parseInt(v[0],36),after:parseInt(v[1],36)}:null);return a.every((v,i)=>v&&r.rounds[i].options.includes(v.before)&&r.rounds[i].options.includes(v.after))?a:null}
+async function copyText(text,fallback){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);toast("비교 코드를 복사했어요.");return}throw Error("clipboard")}catch{try{fallback.focus();fallback.select();if(document.execCommand("copy")){toast("비교 코드를 복사했어요.");return}}catch{}toast("자동 복사가 제한되어 있어요. 선택된 코드를 직접 복사해 주세요.")}}
+function renderShare(){if(!complete()){setPage("home");return}let r=edition(),n=countRounds(),shops=getShops(),own=summarize(state.records),friend=state.friend?summarize(state.friend):null;main.innerHTML=`<section class="screen"><div class="section-head"><div><div class="eyebrow">친구 비교 · ${esc(r.name)}</div><h2>같은 골목, 다른 선택</h2><p class="sub">친구와 동일한 상황을 체험하고 결과를 나란히 비교하세요.</p></div><button class="btn outline" id="backFromShare">내 결과</button></div><div class="share-layout"><div class="panel"><h3>내 비교 코드</h3><p class="sub">친구에게 이 HTML 파일과 코드를 보내세요. 친구가 같은 지역의 같은 회차를 체험한 뒤 코드를 입력하면 비교할 수 있어요.</p><textarea id="myCode" readonly class="share-code" aria-label="내 비교 코드">${encode(state.records)}</textarea><button class="btn primary" id="copyCode">코드 복사하기</button><p class="meta">선택만 담긴 코드입니다. 서버로 전송하지 않습니다.</p></div><div class="panel"><h3>친구의 코드 입력</h3><p class="sub">친구가 체험하고 받은 RR2 코드를 입력하세요.</p><input id="friendCode" type="text" class="share-code" style="min-height:48px" placeholder="RR2-…" maxlength="80" value="${esc(state.shareValue)}" aria-label="친구 비교 코드"><button id="compareFriend" class="btn primary">결과 비교</button><p id="codeError" role="status" style="font-size:12px;color:#aa4b36">${esc(state.friendError)}</p></div></div>${friend?`<div class="panel" style="margin-top:16px"><h3>두 사람의 선택 변화</h3><div class="compare-persons" style="margin:16px 0"><div class="person-card"><span>나 · 선택 변경</span><b>${own.changed}/${n}</b></div><div class="person-card"><span>친구 · 선택 변경</span><b>${friend.changed}/${n}</b></div></div><div class="friend-summary"><span>첫 선택이 같았던 상황</span><b>${state.records.filter((v,i)=>v.before===state.friend[i].before).length}/${n}</b></div><div class="friend-summary"><span>최종 선택이 같았던 상황</span><b>${state.records.filter((v,i)=>v.after===state.friend[i].after).length}/${n}</b></div>${scenarios().map((s,i)=>`<div class="friend-summary"><span>${esc(s.label)}</span><span><b style="font-size:13px">${esc(shops[state.records[i].after].name)}</b> · ${esc(shops[state.friend[i].after].name)}</span></div>`).join("")}</div>`:""}<div class="after-actions"><button class="btn primary" id="again">새롭게 실험하기 →</button></div></section>`;
+ $("#backFromShare").onclick=()=>setPage("result");$("#copyCode").onclick=()=>copyText(encode(state.records),$("#myCode"));$("#friendCode").oninput=e=>{state.shareValue=e.target.value;$("#codeError").textContent="";state.friendError=""};
+ function compare(){let v=$("#friendCode").value.trim();state.shareValue=v;let decoded=decode(v);if(!decoded){state.friend=null;state.friendError="코드가 올바르지 않거나 지역·데이터 회차가 다릅니다.";renderShare();return}state.friend=decoded;state.friendError="";renderShare()}
+ $("#compareFriend").onclick=compare;$("#friendCode").onkeydown=e=>{if(e.key==="Enter")compare()};$("#again").onclick=start;
+}
+// Canvas-based 2.5D diorama. Positions are schematic, not geographic coordinates.
+function countsToTargets(counts){return counts.flatMap((n,id)=>Array(n).fill(id))}
+function colorShade(hex,amount){let n=parseInt(hex.slice(1),16),clamp=x=>Math.max(0,Math.min(255,x));return "rgb("+[clamp((n>>16)+amount),clamp(((n>>8)&255)+amount),clamp((n&255)+amount)].join(",")+")"}
+function mountCity(canvas,shops,initial,opts={}){
+ let ctx=null;try{ctx=canvas?.getContext("2d")}catch(e){}
+ const noop=()=>{};
+ if(!ctx){opts.onError?.();return{update:noop,setChanged:noop,replayFrom:noop,refresh:noop,stop:noop}}
+ let targets=[...initial],previous=opts.from?[...opts.from]:null,changed=opts.changed??[],w=0,h=0,dpr=1,frame=0,stopped=false,lastTime=performance.now(),progress=0,failed=false;
+ let layout=shops.length>6?{maxX:12,maxY:12}:{maxX:10,maxY:8},mx=layout.maxX,my=layout.maxY;
+ const reduce=!motion(),duration=opts.hero?1700:1050;
+ function fail(error){failed=true;if(frame)cancelAnimationFrame(frame);frame=0;console.warn("RankRipple 도시 그림을 표시할 수 없습니다.",error);opts.onError?.()}
+ function schedule(){if(!reduce&&!stopped&&!failed&&!frame&&w>0&&h>0&&(progress<1||opts.hero))frame=requestAnimationFrame(loop)}
+ function replayFrom(from,target){if(stopped||failed)return;previous=[...from];targets=[...target];lastTime=performance.now();progress=reduce?1:0;drawNow();schedule()}
+ function start(target){if(target.length===targets.length&&target.every((id,i)=>id===targets[i]))return;replayFrom(targets,target)}
+ function counts(arr){let result=shops.map(()=>0);arr.forEach(x=>{if(result[x]!==undefined)result[x]++});return result}
+ function size(){
+   if(stopped||failed)return;
+   const rect=canvas.getBoundingClientRect(),nw=Math.round(rect.width),nh=Math.round(rect.height);
+   // display:none / collapsed layout returns 0×0. Never compute a negative map scale.
+   const minW=opts.hero?34:18,minH=opts.hero?106:26;
+   if(!Number.isFinite(nw)||!Number.isFinite(nh)||nw<=minW||nh<=minH){w=h=0;if(frame)cancelAnimationFrame(frame);frame=0;return}
+   let nextDpr=Math.max(1,Math.min(window.devicePixelRatio||1,2));
+   if(nw!==w||nh!==h||nextDpr!==dpr||canvas.width!==Math.round(nw*nextDpr)||canvas.height!==Math.round(nh*nextDpr)){w=nw;h=nh;dpr=nextDpr;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);try{ctx.setTransform(dpr,0,0,dpr,0,0)}catch(e){fail(e);return}}
+   drawNow();schedule();
+ }
+ const observer=typeof ResizeObserver==="function"?new ResizeObserver(size):null;
+ if(observer)observer.observe(canvas);else window.addEventListener?.("resize",size);
+ function drawNow(now=performance.now()){if(stopped||failed||!w||!h)return;const elapsed=Math.max(0,now-lastTime);progress=reduce?1:Math.min(1,elapsed/duration);try{draw(progress,now)}catch(e){fail(e)}}
+ function loop(ts){frame=0;drawNow(ts);schedule()}
+ function draw(p,ts){ctx.clearRect(0,0,w,h);ctx.fillStyle="#e5ebdf";ctx.fillRect(0,0,w,h);
+ const marginX=opts.hero?16:8,marginY=opts.hero?52:12,scale=Math.min((w-marginX*2)/(mx+my+1),(h-marginY*2)/((mx+my)*.49+3.1));if(!Number.isFinite(scale)||scale<=0)return;
+ const ox=w/2-(mx-my)*scale/2,oy=(h-((mx+my)*.49)*scale)/2+scale*.7+(opts.hero?18:0);
+ const P=(x,y,z=0)=>[ox+(x-y)*scale,oy+(x+y)*scale*.49-z*scale];
+ const poly=(pts,fill,stroke=null,lw=1)=>{ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}};
+ const ground=(x,y,ww,dd,fill,stroke=null)=>poly([P(x,y),P(x+ww,y),P(x+ww,y+dd),P(x,y+dd)],fill,stroke);
+ function cuboid(x,y,ww,dd,z,base,roof){let A=P(x,y,z),B=P(x+ww,y,z),C=P(x+ww,y+dd,z),D=P(x,y+dd,z),b=P(x+ww,y,0),c=P(x+ww,y+dd,0),d=P(x,y+dd,0);
+  poly([D,C,c,d],colorShade(base,-16));poly([B,C,c,b],colorShade(base,-38));poly([A,B,C,D],roof);return{A,B,C,D,b,c,d};}
+ const groundPts=[P(-.1,-.1),P(mx+.1,-.1),P(mx+.1,my+.1),P(-.1,my+.1)];
+ ctx.save();ctx.shadowColor="#32473c22";ctx.shadowBlur=18;ctx.shadowOffsetY=7;poly(groundPts,"#b7c9ac");ctx.restore();
+ ground(0,0,mx,my,"#dddcc7");
+ for(let x=.05;x<mx;x+=3)ground(x,0,.92,my,"#f7f5e8");
+ for(let y=.05;y<my;y+=4)ground(0,y,mx,.92,"#f7f5e8");
+ // block lawns, pavements and dashed street centers
+ for(let x=1;x<mx-.4;x+=3)for(let y=1;y<my-.4;y+=4)ground(x,y,Math.min(1.95,mx-x),Math.min(2.85,my-y),"#cad4b9");
+ ctx.strokeStyle="#a6afa1";ctx.lineWidth=Math.max(.6,scale*.025);ctx.setLineDash([scale*.16,scale*.18]);
+ for(let x=.52;x<mx;x+=3){ctx.beginPath();let a=P(x,.1),b=P(x,my-.1);ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
+ for(let y=.52;y<my;y+=4){ctx.beginPath();let a=P(.1,y),b=P(mx-.1,y);ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}ctx.setLineDash([]);
+ const buildings=shops.map((s,i)=>({s,i,x:s.loc[0],y:s.loc[1]})).sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+ const trees=[];
+ function tree(x,y){let [px,py]=P(x,y);ctx.fillStyle="#627e631f";ctx.beginPath();ctx.ellipse(px+scale*.11,py+scale*.04,scale*.25,scale*.1,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#88765a";ctx.lineWidth=scale*.055;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px,py-scale*.35);ctx.stroke();ctx.fillStyle="#789b70";ctx.beginPath();ctx.arc(px,py-scale*.39,scale*.18,0,Math.PI*2);ctx.fill();ctx.fillStyle="#90b084";ctx.beginPath();ctx.arc(px-scale*.065,py-scale*.46,scale*.135,0,Math.PI*2);ctx.fill()}
+ for(let x=1;x<mx-.2;x+=3)for(let y=1;y<my-.1;y+=4){trees.push([x+1.58,y+.28]);if(y+2.45<my)trees.push([x+.37,y+2.45]);}
+ // Draw buildings and street furniture in depth order.
+ const scene=[...buildings.map(b=>({...b,kind:"building"})),...trees.filter(([x,y])=>x<mx&&y<my).map(([x,y])=>({x,y,kind:"tree"}))].sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+ scene.forEach(item=>{if(item.kind==="tree"){tree(item.x,item.y);return}const {s,i,x,y}=item;
+   let ww=1.45,dd=1.57,z=opts.small?.87+(i%3)*.16:1.02+(i%3)*.16;
+   ground(x+.13,y+.15,ww+.15,dd+.22,"#b7c3ad");
+   cuboid(x,y,ww,dd,z,s.color,s.roof);
+   let roofTop=P(x+.18,y+.18,z+.055),roofB=P(x+ww-.18,y+.18,z+.055),roofC=P(x+ww-.18,y+dd-.18,z+.055),roofD=P(x+.18,y+dd-.18,z+.055);poly([roofTop,roofB,roofC,roofD],colorShade(s.roof,12));
+   // Storefront on the visible face.
+   function frontWindow(offs,len,z0,z1,fill){poly([P(x+offs,y+dd,z1),P(x+offs+len,y+dd,z1),P(x+offs+len,y+dd,z0),P(x+offs,y+dd,z0)],fill)}
+   frontWindow(.12,.46,.13,z*.64,"#46675f");frontWindow(.64,.26,0,z*.63,"#38584f");frontWindow(.97,.33,.13,z*.64,"#668778");
+   let awningColor=i%2?"#f6e9cf":"#b7d8a7";poly([P(x+.02,y+dd,z*.78),P(x+ww-.02,y+dd,z*.78),P(x+ww-.02,y+dd+.22,z*.66),P(x+.02,y+dd+.22,z*.66)],awningColor);
+   poly([P(x+ww,y+.22,z*.7),P(x+ww,y+.73,z*.7),P(x+ww,y+.73,z*.22),P(x+ww,y+.22,z*.22)],"#526e61");
+   let [tx,ty]=P(x+.72,y+.78,z+.1);ctx.font=`800 ${Math.max(8,Math.min(12,scale*.4))}px system-ui, sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#29433a";ctx.fillText(String(i+1),tx,ty);
+ });
+ // Each person is placed at an entrance. Stable indices make movements comparable.
+ const smooth=p*p*(3-2*p);const currentCount=counts(targets),oldCount=previous?counts(previous):null;
+ const slots=(arr)=>{let seen=shops.map(()=>0);return arr.map(id=>{let n=seen[id]++,s=shops[id];return [s.loc[0]+.15+(n%8)*.19,s.loc[1]+1.82+Math.floor(n/8)%4*.16+Math.floor(n/32)*.06]})};
+ const dests=slots(targets),orig=previous&&previous.length===targets.length?slots(previous):null;
+ let points=dests.map((d,i)=>{let a=orig?orig[i]:[.4+(i%8)*1.28,.33],t=smooth;
+ if(opts.hero&&!orig){t=1;let wobble=Math.sin(ts/1100+i*1.6)*.045;return {x:d[0]+wobble,y:d[1]+Math.cos(ts/1300+i)*.045,i}}
+ let x=a[0]+(d[0]-a[0])*t,y=a[1]+(d[1]-a[1])*t;
+ if(orig&&previous[i]!==targets[i]&&p<1&&p>0){
+   // Route toward the adjacent street first, then along the street.
+   let midY=Math.min(a[1],d[1])-.5;
+   if(p<.25){x=a[0];y=a[1]+(midY-a[1])*(p/.25)}else if(p<.75){x=a[0]+(d[0]-a[0])*((p-.25)/.5);y=midY}else{x=d[0];y=midY+(d[1]-midY)*((p-.75)/.25)}
+ }return{x,y,i};}).sort((a,b)=>a.x+a.y-b.x-b.y);
+ for(let dot of points){let [px,py]=P(dot.x,dot.y),rr=Math.max(opts.personal?3:1.45,Math.min(opts.personal?5.7:3.8,scale*(opts.personal?.16:.085)));
+  ctx.fillStyle="#28433721";ctx.beginPath();ctx.ellipse(px,py+rr*.7,rr*1.2,rr*.5,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=changed[dot.i]||opts.personal?"#d87750":"#287868";ctx.beginPath();ctx.arc(px,py-rr*.6,rr,0,Math.PI*2);ctx.fill();
+  if(opts.personal){ctx.strokeStyle="#fffdf5";ctx.lineWidth=1.4;ctx.stroke()}
+ }
+ if(opts.personal||opts.small){for(const {s,i} of buildings){let [px,py]=P(s.loc[0]+.73,s.loc[1]+.75,opts.small?1.75:1.95);
+   let count=currentCount[i];if(!count)continue;
+   const txt=String(count)+(opts.personal?"표":"");ctx.font=`800 ${Math.max(9,Math.min(13,scale*.41))}px system-ui, sans-serif`;let ww=ctx.measureText(txt).width+10,hh=opts.small?15:19;ctx.fillStyle=opts.personal?"#c96843":"#305f51";ctx.beginPath();if(typeof ctx.roundRect==="function")ctx.roundRect(px-ww/2,py-hh/2,ww,hh,5);else ctx.rect(px-ww/2,py-hh/2,ww,hh);ctx.fill();ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(txt,px,py);
+ }}
+}
+size();
+ function stop(){stopped=true;observer?.disconnect();if(!observer)window.removeEventListener?.("resize",size);if(frame)cancelAnimationFrame(frame);frame=0}
+ anims.push(stop);return{update:start,setChanged:a=>{changed=[...a];drawNow()},replayFrom,refresh:size,stop};
+}
+render();
