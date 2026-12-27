@@ -12,7 +12,7 @@ test('public pool preserves original GenRank data and marks unverified as null',
   assert.equal(JSON.stringify(r),original);
   assert.equal(recommendationSources(p).length,recommendationSources(r).length);
   const selected=selectRecommendationSource(p),e=experiment(selected,DEFAULTS);
-  assert.equal(e.observedTotal,r.shops.reduce((n,s)=>n+s.mentions,0));
+  assert.equal(e.observedTotal,p.shops.reduce((n,s)=>n+(s.mentions??0),0));
  }
 });
 test('unknown exposure varies to change only assumed signal, not observations or baseline',()=>{
@@ -69,4 +69,38 @@ test('corrupted stored model matrix is rejected before rendering',()=>{
  const r=structuredClone(regions[0]);
  const s=r.shops[0];delete s.model_mentions[Object.keys(s.model_mentions)[0]];
  assert.throws(()=>validateStoredRegion(r),/집계 오류/);
+});
+
+const policyFixture=JSON.parse(fs.readFileSync(new URL('./fixtures/policy-snapshot.json',import.meta.url)));
+test('fixed verified lower candidates match same API entity and retain exact observations',()=>{
+ const {locations,comparisons}=policyFixture;const regions=policyFixture.regions.regions;
+ const expected={'seoul-seongdong':[6,4],'seoul-gangnam':[2,8]};
+ for(const r of regions){
+  const p=buildPool(r,locations,comparisons);
+  assert.deepEqual([p.comparison_count-p.unknown_count,p.unknown_count],expected[r.id]);
+  const actual=p.shops.filter(s=>s.location?.match_method==='unique_name_region_nearby');
+  for(const s of actual){
+   const observed=r.observed_entities.find(x=>x.id===s.id);
+   assert.equal(s.mentions,observed.mentions);assert.deepEqual(s.model_mentions,observed.model_mentions);
+   assert.equal(s.observation,'measured');assert.ok(s.location.anchor_distance_m<=250);
+  }
+ }
+});
+test('malformed tentative match is rejected and stale observed ID is not treated as measured',()=>{
+ const {locations,comparisons}=policyFixture;const regions=policyFixture.regions.regions;
+ const c=structuredClone(comparisons);c.regions[0].measured_locations[0].anchor_distance_m=251;
+ assert.throws(()=>validateComparisonCatalog(c),/추가 관측 매장/);
+ const r=structuredClone(regions[0]),badId=comparisons.regions[0].measured_locations[0].shop_id;
+ r.observed_entities=r.observed_entities.filter(x=>x.id!==badId);
+ assert.ok(!buildPool(r,locations,comparisons).shops.some(s=>s.id===badId));
+});
+
+test('live edition can change: matched lower IDs preserve current observations',()=>{
+ for(const r of regions){
+  const p=buildPool(r,locations,comparisons);
+  for(const s of p.shops.filter(s=>s.location?.match_method==='unique_name_region_nearby')){
+   const observed=r.observed_entities.find(x=>x.id===s.id);
+   assert.ok(observed);assert.equal(s.mentions,observed.mentions);assert.deepEqual(s.model_mentions,observed.model_mentions);
+  }
+ }
 });

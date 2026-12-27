@@ -1,4 +1,4 @@
-import { DEFAULTS,experiment,normalizeOptions,validateStoredRegion,sensitivity,recommendationSources,selectRecommendationSource,compareRecommendationSources,attachLocations,buildPool,validateComparisonCatalog } from './sim.mjs';
+import { DEFAULTS,experiment,normalizeOptions,validateStoredRegion,sensitivity,recommendationSources,selectRecommendationSource,compareRecommendationSources,attachLocations,buildPool,validateComparisonCatalog,optimizePolicy } from './sim.mjs';
 import {mapLabel,mapViewport,layoutMap,pickMapShop,renderFlowMap} from './map.mjs';
 const $=id=>document.getElementById(id);
 const controls=['adoption','explore','n','strength','capacity','seed','unknownRate'];
@@ -7,7 +7,7 @@ let regions=[], rawRegion, baseRegion, region, locationCatalog={schema:1,locatio
 const percent=x=>(100*x).toFixed(1)+'%';
 const signed=(n,unit='')=>(n>0?'+':'')+n.toFixed(1)+unit;
 const round=n=>Math.round(n);
-let mapView='a',selectedShopId=null;
+let mapView='a',selectedShopId=null,policyResult=null,policyKey=null;
 const canvasLayouts=new WeakMap();
 const isMobileMap=()=>matchMedia('(max-width: 1000px)').matches;
 function setControls(){for(const k of controls)$(k).value=options[k];}
@@ -21,7 +21,7 @@ function renderMetrics(){
   ['가상 수용 기준 초과',a.metrics.excess+'명',b.metrics.excess+'명'],
   ['평균 직선거리',distanceText(a.metrics.meanDistance),distanceText(b.metrics.meanDistance)],
   ['AI 추천 이용자',a.aiCount+'명',b.aiCount+'명'],
-  ...(region.comparison_count?[['추가 비교 매장 선택 인원',a.metrics.comparisonCount+'명',b.metrics.comparisonCount+'명']]:[])
+  ...(region.comparison_count?[['추가 비교 매장 선택 인원',a.metrics.comparisonCount+'명',b.metrics.comparisonCount+'명'],['하위 관측 매장 선택 비중',percent(a.metrics.comparisonShare-a.metrics.unknownShare),percent(b.metrics.comparisonShare-b.metrics.unknownShare)],['언급 미확인 매장 선택 비중',percent(a.metrics.unknownShare),percent(b.metrics.unknownShare)]]:[])
  ];
  $('metrics').replaceChildren(...rows.map(row=>{const tr=node('tr');row.forEach((x,i)=>{const td=node(i===0?'th':'td',x);if(i===0)td.scope='row';tr.append(td)});return tr;}));
  const comparison=region.comparison_count>0;
@@ -49,18 +49,19 @@ function renderGroups(){
  $('group-summary').textContent='추가 비교 매장 '+(diff>0?'+':'')+diff+'명 · '+signed(diff/options.n*100,'%p')+' (가상 선택 변화)';
  const rep=result.sensitivity;
  $('group-repeated').textContent='20개 시드 평균 '+percent(rep.comparisonBaselineMean)+' → '+percent(rep.comparisonScenarioMean)+' ('+signed(rep.comparisonMeanDifference*100,'%p')+')'+(options.explore>0?' · 분산 전 '+percent(rep.comparisonUnmitigatedMean):'')+(region.unknown_count?'. 미확인 언급률 '+options.unknownRate+'% 가정.':'. 추가 후보 모두 관측 집계 사용.');
+ $('group-subgroups').textContent='20개 시드 평균 · 하위 관측 '+percent(rep.comparisonBaselineMean-rep.unknownBaselineMean)+' → '+percent(rep.comparisonScenarioMean-rep.unknownScenarioMean)+' / 미확인 '+percent(rep.unknownBaselineMean)+' → '+percent(rep.unknownScenarioMean);
 }
 function renderShops(){
  const {world,a,b}=result;
  const trList=world.shops.map((s,i)=>{
   const tr=node('tr'), name=node('td',undefined,'shop-name');
   name.append(node('span',mapLabel(s,i),'shop-id'+(s.group==='comparison'?' comparison':'')),document.createTextNode(s.name));
-  if(s.group==='comparison')name.append(node('div',s.observation==='unverified'?'공공 카페 · 언급 미확인':s.mentions===0?'API 관측 0회':'API 관측 추가 후보','observation-tag'));
+  if(s.group==='comparison')name.append(node('div',s.observation==='unverified'?'공공 카페 · 언급 미확인':s.mentions===0?'API 관측 0회':'API 관측 추가 후보'+(s.mention_rank?' · 전체 언급 '+s.mention_rank+'위':''),'observation-tag'));
   if(s.location){
    const meta=node('div',undefined,'address-meta');
    const adr=node('a',s.location.address);adr.href='https://www.openstreetmap.org/?mlat='+s.location.lat+'&mlon='+s.location.lon+'#map=18/'+s.location.lat+'/'+s.location.lon;adr.target='_blank';adr.rel='noopener noreferrer';
    const src=node('a','주소 근거');src.href=s.location.address_url;src.target='_blank';src.rel='noopener noreferrer';
-   const sourceLabel=s.location.source_type!=='public_csv'?'웹 공개 좌표':s.location.match_method==='public_comparison_record'?'공공 CSV · 비교 기록':s.location.match_method==='address_only_building'?'공공 CSV · 건물 주소':s.location.match_method==='same_name_address_shared_point'?'공공 CSV · 동일명 복수기록':'공공 CSV · 상호·주소 일치';
+   const sourceLabel=s.location.source_type!=='public_csv'?'웹 공개 좌표':s.location.match_method==='public_comparison_record'?'공공 CSV · 비교 기록':s.location.match_method==='unique_name_region_nearby'?'공공 CSV · 상호 기반 위치 후보':s.location.match_method==='address_only_building'?'공공 CSV · 건물 주소':s.location.match_method==='same_name_address_shared_point'?'공공 CSV · 동일명 복수기록':'공공 CSV · 상호·주소 일치';
    const coord=node('a',sourceLabel+(s.location.source_batch?' · '+s.location.source_batch:''));coord.href=s.location.coordinate_url;coord.target='_blank';coord.rel='noopener noreferrer';
    meta.append(adr,document.createTextNode(' · '),src,document.createTextNode(' · '),coord);name.append(meta);
   }
@@ -77,7 +78,7 @@ function renderShops(){
 }
 function renderSource(){
  $('observation').textContent=region.name+' · 카페';
- $('observed-stat').textContent=region.week+' 에디션 · '+region.recommendation_source.name+' · '+(result.observedTotal?result.observedTotal+'회 언급 중 최다 언급 3곳 '+percent(result.observedTop3):'선택 후보에서 언급 없음');
+ $('observed-stat').textContent=region.week+' 에디션 · '+(region.observed_entities?.length??region.primary_count)+'개 API 관측 항목 · 실험 후보 '+region.shops.length+'곳 · '+region.recommendation_source.name+' · '+(result.observedTotal?result.observedTotal+'회 언급 중 최다 언급 3곳 '+percent(result.observedTop3):'선택 후보에서 언급 없음');
  $('source-link').href=region.source_url;$('question-link').href=region.question_url;
  const api=region.source_type==='genrank_api_v2';
  const mismatch=params.has('week')&&params.get('week')!==region.week;
@@ -195,16 +196,17 @@ function update(animate=false){
  $('geometry').value=mode;$('geometry').querySelector('option[value="geo"]').disabled=!canGeo;
  const geoBase={...baseRegion,geometry_mode:mode};
  region=selectRecommendationSource(geoBase,sourceId);
- const direct=baseRegion.shops.filter(s=>s.location?.source_type==='public_csv'&&!['address_only_building','public_comparison_record'].includes(s.location.match_method)).length;
+ const direct=baseRegion.shops.filter(s=>s.location?.source_type==='public_csv'&&!['address_only_building','public_comparison_record','unique_name_region_nearby'].includes(s.location.match_method)).length;
  const publicOther=baseRegion.shops.filter(s=>s.location?.match_method==='public_comparison_record').length;
  const building=baseRegion.shops.filter(s=>s.location?.source_type==='public_csv'&&s.location.match_method==='address_only_building').length;
- const web=baseRegion.geoMatched-direct-building-publicOther;
- $('geo-status').textContent=canGeo?'좌표 '+baseRegion.geoMatched+'/'+baseRegion.shops.length+'곳 · 공공 CSV 매장 '+direct+', 비교 기록 '+publicOther+', 건물 '+building+', 웹 '+web+' · '+(mode==='geo'?'실제 위치 직선거리':'가상 배치 선택 중'):('위치 매칭 '+(baseRegion.geoMatched??0)+'/'+baseRegion.shops.length+'곳 · 누락 매장이 있어 전체 가상 배치 사용');
+ const matchedByName=baseRegion.shops.filter(s=>s.location?.match_method==='unique_name_region_nearby').length;
+ const web=baseRegion.geoMatched-direct-building-publicOther-matchedByName;
+ $('geo-status').textContent=canGeo?'좌표 '+baseRegion.geoMatched+'/'+baseRegion.shops.length+'곳 · 공공 CSV 매장 '+direct+', 상호 기반 '+matchedByName+', 비교 기록 '+publicOther+', 건물 '+building+', 웹 '+web+' · '+(mode==='geo'?'실제 위치 직선거리':'가상 배치 선택 중'):('위치 매칭 '+(baseRegion.geoMatched??0)+'/'+baseRegion.shops.length+'곳 · 누락 매장이 있어 전체 가상 배치 사용');
  $('map-caption-a').textContent=mode==='geo'?'AI 이용 0% · 실제 위치 좌표 도면 (도로망 미표시)':'AI 추천 이용 0% · 가상 배치도';
  $('geo-legend').textContent=mode==='geo'?'실제 매장 위치 근사값 · 소비자 출발점/수용량 가정':'실제 매장 위치 및 수용량 아님';
 
  $('pool').value=poolMode;
- $('pool-status').textContent='상위 '+baseRegion.primary_count+'곳 + 추가 '+baseRegion.comparison_count+'곳'+(baseRegion.comparison_count?' · 미확인 '+baseRegion.unknown_count+'곳':'')+(poolMode==='expanded'&&!baseRegion.comparison_count?' · 이용 가능한 추가 위치 자료 없음':'')+(baseRegion.comparison_count&&baseRegion.comparison_anchor_week&&baseRegion.comparison_anchor_week!==baseRegion.week?' · 주변 표본 기준 '+baseRegion.comparison_anchor_week:'');
+ $('pool-status').textContent='상위 '+baseRegion.primary_count+'곳 + 추가 '+baseRegion.comparison_count+'곳'+(baseRegion.comparison_count?' · API 관측 '+(baseRegion.comparison_count-baseRegion.unknown_count)+'곳, 미확인 '+baseRegion.unknown_count+'곳':'')+(poolMode==='expanded'&&!baseRegion.comparison_count?' · 이용 가능한 추가 위치 자료 없음':'')+(baseRegion.comparison_count&&baseRegion.comparison_anchor_week&&baseRegion.comparison_anchor_week!==baseRegion.week?' · 주변 표본 기준 '+baseRegion.comparison_anchor_week:'');
  $('unknownRate').disabled=!baseRegion.unknown_count;
  options=normalizeOptions(Object.fromEntries(controls.map(k=>[k,$(k).value])));
  result=experiment(region,options);
@@ -215,7 +217,31 @@ function update(animate=false){
  renderSource();renderMetrics();renderGroups();renderShops();renderModels(geoBase);refreshMapControls();
  const repeated=result.sensitivity;
  $('sensitivity').textContent='상위 3곳 평균 '+percent(repeated.baselineMean)+' → '+percent(repeated.scenarioMean)+' ('+signed(repeated.meanDifference*100,'%p')+'), 변화 범위 '+signed(repeated.minDifference*100,'%p')+' ~ '+signed(repeated.maxDifference*100,'%p')+(options.explore>0?' · 분산 전 평균 '+percent(repeated.unmitigatedMean):'');
+ if(policyKey!==currentPolicyKey())clearPolicy();
  draw(animate);
+}
+function currentPolicyKey(){
+ const {explore,...fixed}=options;
+ return JSON.stringify([region.id,region.week,region.geometry_mode,sourceId,poolMode,region.shops.map(s=>s.id),fixed,$('recovery').value,$('distance-budget').value]);
+}
+function clearPolicy(){
+ policyResult=null;policyKey=null;$('policy-result').hidden=true;$('apply-policy').disabled=true;
+ $('policy-status').textContent='현재 실험 조건에서 어떤 정책이 목표를 만족하는지 확인해 보세요.';
+}
+function findPolicy(){
+ try{
+  policyResult=optimizePolicy(region,options,{recovery:Number($('recovery').value),distanceBudget:Number($('distance-budget').value)});
+  policyKey=currentPolicyKey();const p=policyResult,r=p.recommended;
+  $('policy-result').hidden=false;$('apply-policy').disabled=!r;
+  $('policy-status').textContent='21개 분산 비율 × 20개 시드 비교 완료 · AI 이용률 '+options.adoption+'% 고정';
+  $('policy-headline').textContent=r?(r.explore===0?'현재 조건에서는 분산이 필요하지 않아요.':'최소 분산 비율 '+r.explore+'%'):'설정한 목표를 모두 만족하는 비율이 없어요.';
+  const target='목표: HHI '+Math.round(p.targetHHI)+' 이하'+(p.hasComparison?' · 추가 매장 '+percent(p.targetShare)+' 이상':'')+' · 거리 '+distanceText(p.maxDistance)+' 이하.';
+  $('policy-detail').textContent=target+(r?' 분산 전 HHI '+Math.round(p.unmitigated.hhi)+' → '+Math.round(r.hhi)+' · 추가 매장 '+percent(p.unmitigated.comparisonShare)+' → '+percent(r.comparisonShare)+' · 평균 거리 '+signed(r.distanceChangePct,'%')+'. 20개 시드 중 '+r.hhiImprovedSeeds+'개에서 집중도 감소.':' 거리 허용치 또는 회복 목표를 변경해 다시 탐색하세요.');
+  $('policy-track').replaceChildren(...p.rows.map(x=>{const el=node('span',x.explore%20===0?x.explore+'%':'','policy-cell'+(x.feasible?' feasible':'')+(r?.explore===x.explore?' chosen':''));el.title='분산 '+x.explore+'% · '+(x.feasible?'충족':'미충족');return el;}));
+  const row=x=>{const tr=node('tr');if(x===r)tr.className='policy-chosen';tr.append(node('th',x.explore+'%'),node('td',String(Math.round(x.hhi))),node('td',p.hasComparison?percent(x.comparisonShare):'—'),node('td',signed(x.distanceChangePct,'%')),node('td',x.feasible?'충족':'미충족'));return tr;};
+  const highlights=[p.rows[0],...(r&&r.explore!==0&&r.explore!==100?[r]:[]),p.rows.at(-1)];
+  $('policy-rows').replaceChildren(...highlights.map(row));$('all-policy-rows').replaceChildren(...p.rows.map(row));
+ }catch(err){clearPolicy();$('policy-status').textContent='정책 실험 실패: '+err.message;}
 }
 function scenarioURL(){
  const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('region',region.id);u.searchParams.set('week',region.week);u.searchParams.set('source',sourceId);u.searchParams.set('geometry',result.world.geometry.mode);u.searchParams.set('pool',poolMode);if(region.comparison_batch)u.searchParams.set('batch',region.comparison_batch);if(region.comparison_anchor_week)u.searchParams.set('anchor',region.comparison_anchor_week);
@@ -225,7 +251,7 @@ function report(){
  const {a,b,unmitigated,world}=result;
  const pack=s=>({metrics:s.metrics,distanceUnit:world.geometry.mode==='geo'?'km':'synthetic-unit',aiCount:s.aiCount,counts:s.counts});
  const data={title:'RankRipple 가상 상권 실험',notice:'가정에 기반한 시뮬레이션. 실제 방문객/매출/대기시간 예측 아님.',
-  source:region,sourceAggregate:baseRegion,sourceComparison:compareRecommendationSources({...baseRegion,geometry_mode:region.geometry_mode},options),options,pool:{mode:poolMode,primaryCount:region.primary_count,comparisonCount:region.comparison_count,unknownCount:region.unknown_count,unknownRateAssumption:options.unknownRate,batch:region.comparison_batch,anchorWeek:region.comparison_anchor_week},observed:{mentions:result.observedTotal,top3MentionShare:result.observedTop3},geometry:world.geometry,shopOrder:world.shops.map(s=>({id:s.id,name:s.name,layoutX:s.x,layoutY:s.y,location:s.location??null,assumedCapacity:s.capacity,group:s.group,observation:s.observation,observedMentions:s.mentions,recommendationSignal:s.recommendationSignal})),baseline:pack(a),scenario:pack(b),unmitigated:pack(unmitigated),sensitivity:result.sensitivity};
+  source:region,sourceAggregate:baseRegion,sourceComparison:compareRecommendationSources({...baseRegion,geometry_mode:region.geometry_mode},options),options,pool:{mode:poolMode,primaryCount:region.primary_count,comparisonCount:region.comparison_count,unknownCount:region.unknown_count,unknownRateAssumption:options.unknownRate,batch:region.comparison_batch,anchorWeek:region.comparison_anchor_week},observed:{mentions:result.observedTotal,top3MentionShare:result.observedTop3},geometry:world.geometry,shopOrder:world.shops.map(s=>({id:s.id,name:s.name,layoutX:s.x,layoutY:s.y,location:s.location??null,assumedCapacity:s.capacity,group:s.group,observation:s.observation,observedMentions:s.mentions,recommendationSignal:s.recommendationSignal})),baseline:pack(a),scenario:pack(b),unmitigated:pack(unmitigated),sensitivity:result.sensitivity,policyExperiment:policyResult};
  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
  const url=URL.createObjectURL(blob),anchor=node('a');anchor.href=url;anchor.download='ai-city-'+region.id+'-'+region.week+'.json';document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  $('action-status').textContent='실험 데이터와 가정, 결과를 JSON으로 저장했습니다.';
@@ -242,8 +268,11 @@ function ready(){
  $('source').addEventListener('change',()=>{sourceId=$('source').value;update(true);});
  for(const k of controls)$(k).addEventListener('input',()=>update(false));
  $('play').addEventListener('click',()=>draw(true));
- $('reset').addEventListener('click',()=>{options={...DEFAULTS};sourceId='all';geometryMode='geo';poolMode='expanded';shareWarnings=[];selectedShopId=null;showMap('a',false);rebuildPool();setControls();update(true);});
- $('policy').addEventListener('click',()=>{$('explore').value=50;update(true);$('action-status').textContent='같은 AI 이용 비율에서 분산 50% 실험을 실행했습니다.';});
+ $('reset').addEventListener('click',()=>{options={...DEFAULTS};$('recovery').value='50';$('distance-budget').value='5';clearPolicy();sourceId='all';geometryMode='geo';poolMode='expanded';shareWarnings=[];selectedShopId=null;showMap('a',false);rebuildPool();setControls();update(true);});
+ $('recovery').value='50';$('distance-budget').value='5';
+ for(const k of ['recovery','distance-budget'])$(k).addEventListener('change',clearPolicy);
+ $('policy').addEventListener('click',findPolicy);
+ $('apply-policy').addEventListener('click',()=>{if(!policyResult?.recommended||policyKey!==currentPolicyKey())return;$('explore').value=policyResult.recommended.explore;update(true);$('action-status').textContent='추천 분산 '+options.explore+'%를 지도에 적용했습니다.';});
  $('download').addEventListener('click',report);
  $('share').addEventListener('click',async()=>{const url=scenarioURL();try{await navigator.clipboard.writeText(url);$('action-status').textContent='조건 링크를 복사했습니다.';}catch{const input=node('input');input.value=url;input.readOnly=true;input.setAttribute('aria-label','복사할 실험 링크');$('action-status').replaceChildren(document.createTextNode('아래 링크를 복사하세요. '),input);input.select();}});
  update(true);

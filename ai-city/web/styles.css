@@ -35,7 +35,11 @@
  .selection-counts span{font-size:12px}.selection-counts strong{font-size:21px}.map-switch button{padding:9px 10px}
  .controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 10px}.controls label{min-width:0;overflow-wrap:anywhere}.controls input[type=range]{min-width:0}.controls output{flex:none}
 }
-
+.policy-lab{border:1px solid #dce4df;background:#f8fbf8;padding:18px;border-radius:14px;margin:20px 0;min-width:0}
+.policy-lab h2{margin:0 0 8px;font-size:1.15rem}.policy-lab h3{font-size:1.2rem;margin:12px 0 6px}
+.policy-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.policy-inputs select{width:100%;box-sizing:border-box}.policy-inputs label{display:block;font-size:.85rem;margin-bottom:6px}
+.policy-track{display:grid;grid-template-columns:repeat(21,minmax(0,1fr));gap:2px;min-height:30px;margin:12px 0 4px}.policy-cell{display:flex;align-items:center;justify-content:center;min-height:24px;background:#e2e8e4;color:#35463c;font-size:10px;border-radius:3px;overflow:visible;white-space:nowrap}.policy-cell.feasible{background:#80c7a3;color:#164629}.policy-cell.chosen{outline:2px solid #14643b;outline-offset:1px;font-weight:bold}.policy-table{font-size:.83rem;min-width:0}.policy-table th,.policy-table td{padding:8px 4px;white-space:nowrap}.policy-chosen{background:#e0f5e7}.policy-lab details{margin-top:12px}.policy-lab button{margin-top:8px}.policy-lab [hidden]{display:none!important}
+@media(max-width:500px){.policy-lab{padding:12px}.policy-track{gap:1px;min-height:22px}.policy-cell{font-size:8px}.policy-table{font-size:.76rem}.policy-table th,.policy-table td{padding:7px 3px}}
 
 /* Rank legend matches the three scenario-specific label colors. */
 .rank-key{display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:2px;border:1px solid;margin:0 3px 0 5px}

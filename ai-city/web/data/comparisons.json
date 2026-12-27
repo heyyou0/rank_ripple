@@ -3,7 +3,7 @@
   "source_url": "https://www.data.go.kr/data/15083033/fileData.do",
   "batch": "2026-09-30",
   "input_sha256": "5fda9fecf73fd9f73a4e507ef34aeaf42e3613cb8a18cc498371b7be924c4723",
-  "selection": "상위 후보별 15~250m 이내 가장 가까운 독립 공공 카페 기록 1곳, 상호·도로명 주소·기록 ID 중복 제외; 측정된 GenRank 언급 여부 미확인",
+  "selection": "상위 외 API 관측 매장 중 구 내 유일 상호·250m 근접 후보 최대 6곳, 나머지는 15~250m의 독립 공공 카페 기록; 주소 동일성 미확인, 독립 공공 기록의 언급 여부 미확인",
   "regions": [
     {
       "id": "seoul-seongdong",
@@ -74,30 +74,30 @@
           "anchor_distance_m": 34.3
         },
         {
-          "record_id": "MA0101202303A0035034",
-          "name": "퍼프아웃",
-          "source_name": "퍼프아웃",
+          "record_id": "MA010120220811878847",
+          "name": "업.사이드",
+          "source_name": "업.사이드",
           "branch": "",
-          "address": "서울 성동구 연무장길 84",
-          "lat": 37.54139,
-          "lon": 127.05852,
+          "address": "서울 성동구 연무장13길 3",
+          "lat": 37.54201,
+          "lon": 127.05792,
           "industry_code": "I21201",
           "industry": "카페",
           "anchor_id": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
-          "anchor_distance_m": 42.4
+          "anchor_distance_m": 44.7
         },
         {
-          "record_id": "MA0101202603A0003981",
-          "name": "로우키",
-          "source_name": "로우키",
+          "record_id": "MA0101202501A0019841",
+          "name": "지크커피",
+          "source_name": "지크커피",
           "branch": "",
-          "address": "서울 성동구 연무장3길 6",
-          "lat": 37.5442,
-          "lon": 127.05158,
+          "address": "서울 성동구 연무장3길 10-1",
+          "lat": 37.54457,
+          "lon": 127.05183,
           "industry_code": "I21201",
           "industry": "카페",
           "anchor_id": "7d555fbc-2523-42e7-a161-718942b17a41",
-          "anchor_distance_m": 47.1
+          "anchor_distance_m": 50.0
         },
         {
           "record_id": "MA010120220810406602",
@@ -150,6 +150,146 @@
           "industry": "카페",
           "anchor_id": "b4864416-f831-485f-b715-e9394f8aa5c3",
           "anchor_distance_m": 38.5
+        }
+      ],
+      "measured_locations": [
+        {
+          "shop_id": "c256f861-869b-4a45-b99a-0b70cf47ab45",
+          "region_id": "seoul-seongdong",
+          "name": "따우전드 성수점",
+          "aliases": [
+            "따우전드",
+            "따우전드성수점"
+          ],
+          "source_name": "따우전드",
+          "address": "서울 성동구 연무장1길 7",
+          "lat": 37.54464,
+          "lon": 127.05031,
+          "source_type": "public_csv",
+          "match_method": "unique_name_region_nearby",
+          "source_batch": "2026-09-30",
+          "source_record_ids": [
+            "MA0101202406A0140494"
+          ],
+          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "anchor_id": "7d555fbc-2523-42e7-a161-718942b17a41",
+          "anchor_distance_m": 166.8
+        },
+        {
+          "shop_id": "299661d0-c216-492b-8259-b04c35f741fc",
+          "region_id": "seoul-seongdong",
+          "name": "차백도 성수점",
+          "aliases": [
+            "차백도",
+            "차백도성수점"
+          ],
+          "source_name": "차백도",
+          "address": "서울 성동구 연무장5길 14",
+          "lat": 37.54429,
+          "lon": 127.05305,
+          "source_type": "public_csv",
+          "match_method": "unique_name_region_nearby",
+          "source_batch": "2026-09-30",
+          "source_record_ids": [
+            "MA0101202604A0029700"
+          ],
+          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "anchor_id": "7d555fbc-2523-42e7-a161-718942b17a41",
+          "anchor_distance_m": 83.6
+        },
+        {
+          "shop_id": "e38201fc-4404-4ef3-9c8b-19028cbd9c0d",
+          "region_id": "seoul-seongdong",
+          "name": "라에비뉴",
+          "aliases": [
+            "라에비뉴",
+            "라에비뉴"
+          ],
+          "source_name": "라에비뉴",
+          "address": "서울 성동구 성수일로10길 33",
+          "lat": 37.54656,
+          "lon": 127.05398,
+          "source_type": "public_csv",
+          "match_method": "unique_name_region_nearby",
+          "source_batch": "2026-09-30",
+          "source_record_ids": [
+            "MA010120220800450670"
+          ],
+          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "anchor_id": "993bc6af-83f3-4dcc-af0d-ffa13ea3d2f4",
+          "anchor_distance_m": 64.0
+        },
+        {
+          "shop_id": "eb79fe15-d04a-4176-a33e-de2c4d8b2d9c",
+          "region_id": "seoul-seongdong",
+          "name": "브루잉 세레모니",
+          "aliases": [
+            "브루잉세레모니",
+            "브루잉세레모니"
+          ],
+          "source_name": "브루잉세레모니",
+          "address": "서울 성동구 연무장5가길 22-1",
+          "lat": 37.54327,
+          "lon": 127.05514,
+          "source_type": "public_csv",
+          "match_method": "unique_name_region_nearby",
+          "source_batch": "2026-09-30",
+          "source_record_ids": [
+            "MA010120220804611455"
+          ],
+          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "anchor_id": "7f8163eb-42c4-40ce-a881-bed8b23d015b",
+          "anchor_distance_m": 37.4
+        },
+        {
+          "shop_id": "3ab7d46e-e6c0-425d-8aa6-168f2dd3b810",
+          "region_id": "seoul-seongdong",
+          "name": "리사르커피 성수점",
+          "aliases": [
+            "리사르커피",
+            "리사르커피성수점"
+          ],
+          "source_name": "리사르커피",
+          "address": "서울 성동구 성수일로12길 26",
+          "lat": 37.54788,
+          "lon": 127.0538,
+          "source_type": "public_csv",
+          "match_method": "unique_name_region_nearby",
+          "source_batch": "2026-09-30",
+          "source_record_ids": [
+            "MA0101202409A0096929"
+          ],
+          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "anchor_id": "f6c5c929-d04a-466e-ac72-410777921070",
+          "anchor_distance_m": 68.5
+        },
+        {
+          "shop_id": "3cdd14f3-46bf-439a-90b9-81a208d0a333",
+          "region_id": "seoul-seongdong",
+          "name": "퍼프아웃",
+          "aliases": [
+            "퍼프아웃",
+            "퍼프아웃"
+          ],
+          "source_name": "퍼프아웃",
+          "address": "서울 성동구 연무장길 84",
+          "lat": 37.54139,
+          "lon": 127.05852,
+          "source_type": "public_csv",
+          "match_method": "unique_name_region_nearby",
+          "source_batch": "2026-09-30",
+          "source_record_ids": [
+            "MA0101202303A0035034"
+          ],
+          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "anchor_id": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
+          "anchor_distance_m": 42.4
         }
       ]
     },
@@ -298,6 +438,54 @@
           "industry": "카페",
           "anchor_id": "69a552d0-790e-418d-8470-1072fa891f21",
           "anchor_distance_m": 20.7
+        }
+      ],
+      "measured_locations": [
+        {
+          "shop_id": "3e2f04df-30c0-40dd-bb85-55420ac6ddf0",
+          "region_id": "seoul-gangnam",
+          "name": "프라텔리",
+          "aliases": [
+            "프라텔리",
+            "프라텔리"
+          ],
+          "source_name": "프라텔리",
+          "address": "서울 강남구 봉은사로4길 31",
+          "lat": 37.50284,
+          "lon": 127.02692,
+          "source_type": "public_csv",
+          "match_method": "unique_name_region_nearby",
+          "source_batch": "2026-09-30",
+          "source_record_ids": [
+            "MA0101202212A0028110"
+          ],
+          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "anchor_id": "64d35328-3350-4020-8f90-8e02c67de96d",
+          "anchor_distance_m": 46.6
+        },
+        {
+          "shop_id": "a3af1ad0-2c96-4953-8ab6-f3a3deadbaed",
+          "region_id": "seoul-gangnam",
+          "name": "사운즈커피 프리미어 강남",
+          "aliases": [
+            "사운즈커피프리미어강남",
+            "사운즈커피프리미어강남"
+          ],
+          "source_name": "사운즈커피프리미어강남",
+          "address": "서울 강남구 강남대로 358",
+          "lat": 37.49506,
+          "lon": 127.0298,
+          "source_type": "public_csv",
+          "match_method": "unique_name_region_nearby",
+          "source_batch": "2026-09-30",
+          "source_record_ids": [
+            "MA0101202406A0589590"
+          ],
+          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "anchor_id": "11cab920-ee97-4ca9-8182-badea95e5ecb",
+          "anchor_distance_m": 159.7
         }
       ]
     }

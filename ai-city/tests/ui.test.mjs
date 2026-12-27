@@ -4,7 +4,7 @@ import {layoutMap} from '../web/map.mjs';
 const html=readFileSync(new URL('../web/index.html',import.meta.url),'utf8');
 const data=filename=>JSON.parse(readFileSync(new URL('../web/data/'+filename,import.meta.url)));
 let index=0;
-async function setup({missing=[],query='',short=false,corrupt=[],preview=false,mobileWidth=null,dpr=1,desktop=false}={}){
+async function setup({missing=[],query='',short=false,corrupt=[],preview=false,mobileWidth=null,dpr=1,desktop=false,policyFixture=false}={}){
  class E{
   constructor(){this.children=[];this.events={};this.style={};this.width=520;this.height=390;this.option={};this.attrs={};}
   append(...children){this.children.push(...children)}replaceChildren(...children){this.children=children}
@@ -18,7 +18,7 @@ async function setup({missing=[],query='',short=false,corrupt=[],preview=false,m
  globalThis.location={search:query,href:'http://localhost:8000/'+query};
  globalThis.fetch=async path=>{
   const f=path.split('/').pop();
-  return{ok:!missing.includes(f),json:async()=>{if(corrupt.includes(f))return {};const x=data(f);if(short&&f==='regions.json'&&x.regions[0].shops.length>3)x.regions[0].shops.pop();return x;}};
+  return{ok:!missing.includes(f),json:async()=>{if(corrupt.includes(f))return {};const x=policyFixture?JSON.parse(readFileSync(new URL('./fixtures/policy-snapshot.json',import.meta.url)))[f.replace('.json','')]:data(f);if(short&&f==='regions.json'&&x.regions[0].shops.length>3)x.regions[0].shops.pop();return x;}};
  };
  globalThis.cancelAnimationFrame=()=>{};globalThis.requestAnimationFrame=()=>1;globalThis.matchMedia=query=>({matches:query.includes('max-width')?!desktop:true});
  if(preview){
@@ -102,4 +102,14 @@ test('desktop still renders both same-size maps and supports changing selected s
  assert.equal(e['map-a'].width,960);assert.equal(e['map-b'].width,960);
  const option=e['map-shop'].children.at(-1);e['map-shop'].value=option.value;e['map-shop'].events.change();
  assert.equal(e['map-shop'].value,option.value);assert.match(e['selected-name'].textContent,/·/);
+});
+test('policy search, apply, stale result invalidation, and impossible targets',async()=>{
+ const e=await setup({policyFixture:true});
+ e.policy.events.click();assert.equal(e['policy-result'].hidden,false);assert.match(e['policy-headline'].textContent,/60%/);
+ assert.equal(e['all-policy-rows'].children.length,21);assert.equal(e['apply-policy'].disabled,false);
+ e['apply-policy'].events.click();assert.equal(e['explore-val'].textContent,'60%');assert.equal(e['policy-result'].hidden,false);
+ e.adoption.value=75;e.adoption.events.input();assert.equal(e['policy-result'].hidden,true);assert.equal(e['apply-policy'].disabled,true);
+ e.region.value='seoul-gangnam';e.region.events.change();e.adoption.value=60;e.adoption.events.input();
+ e.recovery.value=100;e['distance-budget'].value=0;e.recovery.events.change();e.policy.events.click();
+ assert.match(e['policy-headline'].textContent,/없어요/);assert.equal(e['apply-policy'].disabled,true);
 });

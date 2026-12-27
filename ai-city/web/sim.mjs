@@ -28,7 +28,7 @@ export function validateStoredRegion(region){
  const check=s=>s.model_mentions&&Object.keys(s.model_mentions).length===region.models.length&&region.models.every(m=>Number.isInteger(s.model_mentions[m.id])&&s.model_mentions[m.id]>=0&&s.model_mentions[m.id]<=m.trials)&&region.models.reduce((a,m)=>a+s.model_mentions[m.id],0)===s.mentions&&panel.reduce((a,m)=>a+s.model_mentions[m.id],0)===s.panel_mentions;
  if(!region.shops.every(check))throw new Error('저장 매장별 모델 집계 오류');
  if(region.observed_entities!==undefined){
-  if(!Array.isArray(region.observed_entities)||new Set(region.observed_entities.map(s=>s.id)).size!==region.observed_entities.length||!region.observed_entities.every(check))
+  if(!Array.isArray(region.observed_entities)||new Set(region.observed_entities.map(s=>s.id)).size!==region.observed_entities.length||!region.observed_entities.every(s=>typeof s.id==='string'&&s.id&&typeof s.name==='string'&&s.name.trim()&&check(s)))
    throw new Error('저장 전체 관측 집계 오류');
   const lookup=new Map(region.observed_entities.map(s=>[s.id,s]));
   if(!region.shops.every(s=>lookup.get(s.id)?.mentions===s.mentions))throw new Error('저장 상위 후보 / 전체 집계 불일치');
@@ -65,7 +65,7 @@ export function validLocation(loc){
  return !!loc&&typeof loc.shop_id==='string'&&typeof loc.name==='string'&&typeof loc.address==='string'&&loc.address.length>0
    &&Number.isFinite(loc.lat)&&loc.lat>37.4&&loc.lat<37.7&&Number.isFinite(loc.lon)&&loc.lon>126.8&&loc.lon<127.2
    &&geoSources.has(loc.source_type)
-   && (loc.source_type!=='public_csv'||['exact_name_address','same_name_address_shared_point','address_only_building','public_comparison_record'].includes(loc.match_method))
+   && (loc.source_type!=='public_csv'||['exact_name_address','same_name_address_shared_point','address_only_building','public_comparison_record','unique_name_region_nearby'].includes(loc.match_method))
    &&[loc.address_url,loc.coordinate_url].every(u=>typeof u==='string'&&u.startsWith('https://'));
 }
 export function attachLocations(region,catalog){
@@ -90,7 +90,8 @@ export function buildPool(region,locations,comparisonCatalog,mode='expanded'){
  const primary=attachLocations(region,locations);
  const top=primary.shops.map(s=>({...s,group:'primary',observation:'measured'}));
  const topIds=new Set(top.map(s=>s.id));
- const byRegion=locations.locations.filter(l=>l.region_id===region.id);
+ const pool=comparisonCatalog?.regions?.find(p=>p.id===region.id);
+ const byRegion=[...locations.locations,...(pool?.measured_locations??[])].filter(l=>l.region_id===region.id);
  const topLocs=byRegion.filter(l=>topIds.has(l.shop_id));
  const names=new Set(top.flatMap(s=>[normName(s.name),...(s.location?.aliases??[]).map(normName)]));
  const addresses=new Set(topLocs.map(l=>normAddress(l.address)));
@@ -106,19 +107,19 @@ export function buildPool(region,locations,comparisonCatalog,mode='expanded'){
    const measured=observed.filter(s=>!topIds.has(s.id)).sort((a,b)=>b.mentions-a.mentions||a.id.localeCompare(b.id));
    for(const s of measured){
      const l=byRegion.find(l=>l.shop_id===s.id&&normName(l.name)===normName(s.name));
-     if(l&&Number.isInteger(s.mentions)&&s.mentions>=0&&s.mentions<=region.trials&&Number.isInteger(s.panel_mentions)
+     if(validLocation(l)&&Number.isInteger(s.mentions)&&s.mentions>=0&&s.mentions<=region.trials&&Number.isInteger(s.panel_mentions)
        &&Array.isArray(region.models)&&region.models.every(m=>Number.isInteger(s.model_mentions?.[m.id])&&s.model_mentions[m.id]>=0&&s.model_mentions[m.id]<=m.trials)
        &&region.models.reduce((sum,m)=>sum+s.model_mentions[m.id],0)===s.mentions
        &&region.models.filter(m=>m.in_question_panel).reduce((sum,m)=>sum+s.model_mentions[m.id],0)===s.panel_mentions)
        use({...s,group:'comparison',observation:'measured',location:l});
    }
-   const pool=comparisonCatalog?.regions?.find(p=>p.id===region.id);
+   const observedNames=new Set(observed.map(s=>normName(s.name)));
    for(const s of pool?.shops??[]){
      const id='csv:'+s.record_id;
      const l={shop_id:id,region_id:region.id,name:s.name,source_name:s.source_name,aliases:[s.source_name].filter(Boolean),address:s.address,lat:s.lat,lon:s.lon,
        source_type:'public_csv',match_method:'public_comparison_record',source_batch:comparisonCatalog.batch,
        source_record_ids:[s.record_id],address_url:comparisonCatalog.source_url,coordinate_url:comparisonCatalog.source_url};
-     if(validLocation(l))use({id,name:s.name,mentions:null,panel_mentions:null,model_mentions:null,group:'comparison',observation:'unverified',location:l,anchor_id:s.anchor_id,anchor_distance_m:s.anchor_distance_m});
+     if(validLocation(l)&&![s.name,s.source_name].some(n=>observedNames.has(normName(n))))use({id,name:s.name,mentions:null,panel_mentions:null,model_mentions:null,group:'comparison',observation:'unverified',location:l,anchor_id:s.anchor_id,anchor_distance_m:s.anchor_distance_m});
    }
  }
  const shops=[...top,...extras],matched=shops.filter(s=>validLocation(s.location)).length;
@@ -129,10 +130,21 @@ export function buildPool(region,locations,comparisonCatalog,mode='expanded'){
 const normAddress=s=>normName(String(s??'').replace(/서울특별시|서울시/g,'서울'));
 export function validateComparisonCatalog(c){
  if(c?.schema!==1||!Array.isArray(c.regions)||!/^https:\/\/www\.data\.go\.kr\//.test(c.source_url)||!/^\d{4}-\d{2}-\d{2}$/.test(c.batch))throw new Error('비교 매장 자료 형식 오류');
- const regions=new Set(),records=new Set();
+ const regions=new Set(),records=new Set(),measuredIds=new Set();
  for(const p of c.regions){
   if(typeof p.id!=='string'||regions.has(p.id)||!Array.isArray(p.shops)||p.shops.length>10)throw new Error('비교 매장 지역 오류');
   regions.add(p.id);
+  if(p.measured_locations!==undefined){
+   if(!Array.isArray(p.measured_locations)||p.measured_locations.length>6)throw new Error('추가 관측 매장 형식 오류');
+   for(const l of p.measured_locations){
+    if(!validLocation(l)||l.match_method!=='unique_name_region_nearby'||l.region_id!==p.id||measuredIds.has(l.shop_id)||
+      !Array.isArray(l.source_record_ids)||l.source_record_ids.length!==1||typeof l.source_record_ids[0]!=='string'||!l.source_record_ids[0]||records.has(l.source_record_ids[0])||
+      l.source_batch!==c.batch||l.address_url!==c.source_url||l.coordinate_url!==c.source_url||
+      !Array.isArray(p.anchor_ids)||!p.anchor_ids.includes(l.anchor_id)||!Number.isFinite(l.anchor_distance_m)||l.anchor_distance_m<0||l.anchor_distance_m>250||
+      !Array.isArray(l.aliases)||!l.aliases.some(n=>normName(n)===normName(l.name)))throw new Error('추가 관측 매장 값 오류');
+    measuredIds.add(l.shop_id);records.add(l.source_record_ids[0]);
+   }
+  }
   for(const s of p.shops){
    if(typeof s.record_id!=='string'||!s.record_id||records.has(s.record_id)||typeof s.name!=='string'||!s.name.trim()||typeof s.address!=='string'||!s.address.trim()||
      s.industry_code!=='I21201'||!Number.isFinite(s.lat)||s.lat<=37.4||s.lat>=37.7||!Number.isFinite(s.lon)||s.lon<=126.8||s.lon>=127.2||
@@ -210,9 +222,48 @@ export function sensitivity(region,o,repetitions=20){
   runs.push({seed,baselineTop3:e.a.metrics.top3,scenarioTop3:e.b.metrics.top3,
      difference:e.b.metrics.top3-e.a.metrics.top3,
      unmitigatedTop3:e.unmitigated.metrics.top3,baselineComparison:e.a.metrics.comparisonShare,scenarioComparison:e.b.metrics.comparisonShare,
-     comparisonDifference:e.b.metrics.comparisonShare-e.a.metrics.comparisonShare,unmitigatedComparison:e.unmitigated.metrics.comparisonShare});
+     comparisonDifference:e.b.metrics.comparisonShare-e.a.metrics.comparisonShare,unmitigatedComparison:e.unmitigated.metrics.comparisonShare,
+     baselineUnknown:e.a.metrics.unknownShare,scenarioUnknown:e.b.metrics.unknownShare});
  }
  const mean=k=>runs.reduce((s,r)=>s+r[k],0)/runs.length;
- return {repetitions,comparisonBaselineMean:mean("baselineComparison"),comparisonScenarioMean:mean("scenarioComparison"),comparisonMeanDifference:mean("comparisonDifference"),comparisonUnmitigatedMean:mean("unmitigatedComparison"),baselineMean:mean('baselineTop3'),scenarioMean:mean('scenarioTop3'),meanDifference:mean('difference'),
+ return {repetitions,unknownBaselineMean:mean('baselineUnknown'),unknownScenarioMean:mean('scenarioUnknown'),comparisonBaselineMean:mean("baselineComparison"),comparisonScenarioMean:mean("scenarioComparison"),comparisonMeanDifference:mean("comparisonDifference"),comparisonUnmitigatedMean:mean("unmitigatedComparison"),baselineMean:mean('baselineTop3'),scenarioMean:mean('scenarioTop3'),meanDifference:mean('difference'),
   unmitigatedMean:mean('unmitigatedTop3'),minDifference:Math.min(...runs.map(r=>r.difference)),maxDifference:Math.max(...runs.map(r=>r.difference)),runs};
+}
+
+// Search the smallest tested intervention meeting both recovery targets and a distance budget.
+// Fixed paired seed worlds, 5%-point grid; no claims about real customers.
+export function optimizePolicy(region,o,{recovery=50,distanceBudget=5,repetitions=20}={}){
+ const opt=normalizeOptions(o);
+ const goal=clamp(Number.isFinite(+recovery)?+recovery:50,0,100)/100;
+ const budget=clamp(Number.isFinite(+distanceBudget)?+distanceBudget:5,0,100)/100;
+ const n=clamp(Number.isInteger(repetitions)?repetitions:20,1,50);
+ const grid=Array.from({length:21},(_,i)=>i*5);
+ const keys=['hhi','comparisonShare','meanDistance','top3','excess'];
+ const tally=()=>Object.fromEntries(keys.map(k=>[k,0]));
+ const base=tally(), rows=grid.map(explore=>({explore,...tally(),hhiImprovedSeeds:0}));
+ const add=(a,b)=>{for(const k of keys)a[k]+=b[k]/n;};
+ for(let i=0;i<n;i++){
+  const world=setup(region,{...opt,seed:(opt.seed+Math.imul(i,2654435761))>>>0});
+  add(base,run(world,0,0).metrics);
+  const no=run(world,opt.adoption,0).metrics;
+  for(const row of rows){
+   const m=row.explore===0?no:run(world,opt.adoption,row.explore).metrics;
+   add(row,m);if(m.hhi<no.hhi-1e-9)row.hhiImprovedSeeds++;
+  }
+ }
+ const no=rows[0],hhiHarm=Math.max(0,no.hhi-base.hhi),shareHarm=Math.max(0,base.comparisonShare-no.comparisonShare);
+ const targetHHI=no.hhi-hhiHarm*goal,targetShare=no.comparisonShare+shareHarm*goal,
+       maxDistance=no.meanDistance*(1+budget),hasComparison=region.shops.some(s=>s.group==='comparison');
+ const eps=1e-9;
+ for(const row of rows){
+  row.distanceChangePct=no.meanDistance>0?100*(row.meanDistance/no.meanDistance-1):0;
+  row.hhiRecoveryPct=hhiHarm>eps?100*(no.hhi-row.hhi)/hhiHarm:null;
+  row.shareRecoveryPct=hasComparison&&shareHarm>eps?100*(row.comparisonShare-no.comparisonShare)/shareHarm:null;
+  row.passesHHI=row.hhi<=targetHHI+eps;
+  row.passesShare=!hasComparison||row.comparisonShare>=targetShare-eps;
+  row.passesDistance=row.meanDistance<=maxDistance+eps;
+  row.feasible=row.passesHHI&&row.passesShare&&row.passesDistance;
+ }
+ return {repetitions:n,recovery:goal*100,distanceBudget:budget*100,hasComparison,baseline:base,unmitigated:no,
+  targetHHI,targetShare,maxDistance,hhiHarm,shareHarm,rows,recommended:rows.find(r=>r.feasible)??null};
 }
