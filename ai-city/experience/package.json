@@ -1,13 +1,13 @@
 {
   "name": "rankripple-experience-rooms",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "engines": {"node": ">=24"},
   "scripts": {
     "start": "node server.mjs",
     "build": "node build_experience.mjs --pinned preview.html",
-    "test": "node --test test_rooms.mjs",
+    "test": "node --test test_rooms.mjs test_community.mjs",
     "test:ui": "node test_mock.cjs preview.html"
   }
 }

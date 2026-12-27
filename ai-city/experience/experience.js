@@ -1,4 +1,4 @@
-// RankRipple experience, v0.4.0: source-backed choices and paired counterfactual.
+// RankRipple experience, v0.5.0: source-backed choices and paired counterfactual.
 const $=(s,root=document)=>root.querySelector(s), $$=(s,root=document)=>[...root.querySelectorAll(s)];
 const main=$("#main"),steps=$("#steps");
 const COLORS=[["#c5a477","#d2b68c"],["#859b9e","#a0b3b1"],["#80a488","#a7bb85"],["#decdaa","#e7d9bd"],["#bd8469","#d49c7e"],["#7eaa97","#c0d4b1"]];

@@ -139,10 +139,10 @@ function chooseThrough(ui,change=false){
 for(const width of [1440,390,320]){
  const storage=memoryStorage();let ui=boot(width,code,true,{storage});let {run,click}=ui;
  click('openGroupHome');assert.match(DOM.main.innerHTML,/기기 내 모아보기/);
- click('toggleGroupDemo');assert.match(DOM.main.innerHTML,/가상 예시 응답 · 실제 제출 아님/);assert.equal(run('localAggregate().members'),4);assert.equal(run('groupState.codes.length'),0);assert.ok(DOM.groupCity.width>10);
+ click('toggleGroupDemo');assert.match(DOM.main.innerHTML,/가상 예시 응답 · 실제 제출 아님/);assert.match(DOM.main.innerHTML,/가상 비교 예시 · 실제 데이터 아님/);assert.equal(run('localAggregate().members'),4);assert.equal(run('groupState.codes.length'),0);assert.ok(DOM.groupCity.width>10);
  click('toggleGroupDemo');assert.equal(run('localAggregate().members'),0);
  click('groupLocalStart');chooseThrough(ui,true);click('openGroupResult');click('addOwnGroup');
- assert.equal(run('localAggregate().members'),1);assert.equal(run('groupState.demo'),false);
+ assert.equal(run('localAggregate().members'),1);assert.equal(run('groupState.demo'),false);assert.doesNotMatch(DOM.main.innerHTML,/가상 비교 예시/);
  const another=run('GroupCore.encode(groupState.localRegion,groupState.localRegion.rounds.map(r=>({before:r.options[2],after:r.options[1]})))');
  DOM.groupLocalCode.value=another;click('addLocalRecord');assert.equal(run('localAggregate().members'),2);assert.ok(DOM.groupCity.width>10);
  DOM.groupLocalCode.value=another;click('addLocalRecord');assert.equal(run('localAggregate().members'),2);assert.match(DOM.main.innerHTML,/중복 집계하지 않아요/);
@@ -160,6 +160,8 @@ async function liveUI(){
   let ui=boot(390,code,true,mk(owner));await ui.run('probeGroupServer()');ui.click('openGroupHome');assert.ok(DOM.createRoom);
   DOM.roomConsent.checked=true;await ui.click('createRoom');const roomCode=ui.run('groupState.room.code');assert.match(roomCode,/^[A-F0-9]{12}$/);assert.match(DOM.roomInviteLink.value,new RegExp('room='+roomCode));assert.ok(!DOM.roomInviteLink.value.includes(ui.run('groupState.token')));
   ui.click('startRoomExperiment');chooseThrough(ui,true);ui.click('openGroupResult');assert.ok(DOM.submitGroupChoices);await ui.click('submitGroupChoices');assert.equal(ui.run('groupState.room.completed'),1);assert.equal(ui.run('groupState.room.aggregate'),null);
+  assert.ok(DOM.communityOptIn);await ui.click('communityOptIn');assert.match(DOM.main.innerHTML,/동의를 먼저/);assert.equal(ui.run('groupState.room.communityOptIn'),false);
+  DOM.communityConsent.checked=true;await ui.click('communityOptIn');assert.equal(ui.run('groupState.room.community.status'),'waiting_room');
   ui=boot(390,code,true,mk(friend));await ui.run('probeGroupServer()');ui.click('openGroupHome');DOM.roomJoinCode.value=roomCode;await ui.click('inspectRoom');assert.ok(DOM.confirmRoomJoin);DOM.roomConsent.checked=true;await ui.click('confirmRoomJoin');assert.equal(ui.run('groupState.room.joined'),2);assert.equal(ui.run('groupState.room.aggregate'),null);
   ui.click('startRoomExperiment');chooseThrough(ui,false);ui.click('openGroupResult');await ui.click('submitGroupChoices');assert.equal(ui.run('groupState.room.completed'),2);assert.equal(ui.run('groupState.room.aggregate.members'),2);assert.ok(DOM.groupCity.width>10);assert.match(DOM.main.innerHTML,/실제 제출 집계/);
   // Invite-link path uses an independent storage, not the inviter's token.
@@ -167,8 +169,26 @@ async function liveUI(){
   for(let i=0;i<100&&!inviteClient.run('groupState.invite');i++)await new Promise(r=>setTimeout(r,10));
   assert.equal(inviteClient.run('groupState.invite.code'),roomCode);assert.ok(DOM.confirmRoomJoin);DOM.roomConsent.checked=true;await inviteClient.click('confirmRoomJoin');assert.equal(inviteClient.run('groupState.room.aggregate'),null);
   ui=boot(320,code,true,mk(owner));await ui.run('probeGroupServer()');ui.click('openGroupHome');await ui.click('resumeRoom');assert.equal(ui.run('groupState.room.completed'),2);assert.equal(ui.run('groupState.room.submitted'),true);assert.ok(DOM.groupCity.width>10);assert.equal(ui.run('GroupCore.summarize(groupState.room.region,groupState.room.aggregate).changed'),1);
+  assert.equal(ui.run('groupState.room.community.status'),'waiting');assert.match(DOM.main.innerHTML,/다른 방의 참여 기록이 모이고 있어요/);
+  // Feed separately consented, genuine HTTP test submissions from three other rooms.
+  const region=JSON.parse(JSON.stringify(ui.run('groupState.room.region')));
+  const records=region.rounds.map(r=>({before:r.options[0],after:r.options[1]}));
+  async function post(url,body,token){
+   const res=await fetch(origin+url,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
+   assert.ok(res.ok);return res.json();
+  }
+  for(const n of [4,3,3]){
+   const created=await post('/api/rooms',{regionId:region.id,edition:region.edition,consent:true}),url='/api/rooms/'+created.room.code;
+   for(let i=0;i<n;i++){
+    const token=i===0?created.token:(await post(url+'/join',{edition:region.edition,consent:true})).token;
+    await post(url+'/submit',{edition:region.edition,records},token);
+    await post(url+'/community',{edition:region.edition,optIn:true},token);
+   }
+  }
+  await ui.click('refreshRoom');assert.equal(ui.run('groupState.room.community.status'),'ready');assert.match(DOM.main.innerHTML,/10개<\/b> 비교 기록/);assert.match(DOM.main.innerHTML,/약 100%/);
+  await ui.click('communityOptOut');assert.equal(ui.run('groupState.room.community.status'),'not_opted_in');assert.doesNotMatch(DOM.main.innerHTML,/10개<\/b> 비교 기록/);assert.equal(ui.run('groupState.room.aggregate.members'),2);
   await ui.run('leaveRoom()');assert.equal(ui.run('groupState.room'),null);assert.equal(owner.getItem('rankripple.room.token.'+roomCode),null);
-  console.log('PASS live UI real HTTP: create, invite, independent browser join, gated aggregate, exact submission, persisted resume, withdrawal');
+  console.log('PASS live UI real HTTP: create, invite, independent browser join, gated aggregate, exact submission, persisted resume, community consent/threshold/rates/withdrawal, room withdrawal');
  }finally{await new Promise(resolve=>server.close(resolve))}
 }
 liveUI().catch(e=>{console.error(e);process.exitCode=1});

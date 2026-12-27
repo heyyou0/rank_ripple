@@ -43,6 +43,21 @@ const GroupCore=(()=>{
   const votes=candidates.map(k=>{const f=aggregate.rounds[k].flow,c=Array(m).fill(0);f.forEach(row=>row.forEach((v,j)=>c[j]+=v));const ids=region.rounds[k].options,max=Math.max(...ids.map(j=>c[j]));return{round:k,winners:max>0?ids.filter(j=>c[j]===max):[],votes:max};});
   return{n,members:aggregate.members,changed,kept:n-changed,toward,away,equal,a,b,before,after,flow,outside:{before:outer(a),after:outer(b)},votes};
  }
- return Object.freeze({MAX_MEMBERS,validRecords,normalizeRecords,encode,decode,aggregate,summarize});
+ const MIN_COMMUNITY_RECORDS=10,MIN_COMMUNITY_ROOMS=3;
+ function rateSummary(n,counts,step=1){
+  if(!Number.isInteger(n)||n<1||![1,5].includes(step))throw Error("INVALID_RATES");
+  return Object.fromEntries(Object.entries(counts).map(([key,value])=>[key,Math.max(0,Math.min(100,Math.round(100*value/n/step)*step))]));
+ }
+ function ratesFromSummary(s,step=1){return rateSummary(s.n,{changed:s.changed,toward:s.toward,away:s.away,outsideAfter:s.outside.after},step)}
+ function communityRates(region,entries){
+  if(!Array.isArray(entries)||entries.length<1||entries.length>10000)throw Error("INVALID_ENTRIES");
+  let n=0;const counts={changed:0,toward:0,away:0,outsideAfter:0};
+  for(const records of entries){
+   if(!validRecords(region,records))throw Error("INVALID_CHOICES");
+   for(const {before,after} of records){n++;const a=region.shops[before],b=region.shops[after];if(before!==after){counts.changed++;if(b.mentions>a.mentions)counts.toward++;if(b.mentions<a.mentions)counts.away++;}if(b.group==="comparison")counts.outsideAfter++}
+  }
+  return rateSummary(n,counts,5);
+ }
+ return Object.freeze({MAX_MEMBERS,MIN_COMMUNITY_RECORDS,MIN_COMMUNITY_ROOMS,validRecords,normalizeRecords,encode,decode,aggregate,summarize,ratesFromSummary,communityRates});
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=GroupCore;

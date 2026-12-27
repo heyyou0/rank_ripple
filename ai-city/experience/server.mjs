@@ -29,10 +29,12 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
  if(database!==':memory:')db.exec('PRAGMA journal_mode=WAL;');
  db.exec(`
  CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,region_id TEXT NOT NULL,edition TEXT NOT NULL,snapshot TEXT NOT NULL,created INTEGER NOT NULL,expires INTEGER NOT NULL);
- CREATE TABLE IF NOT EXISTS members(token_hash TEXT PRIMARY KEY,room_code TEXT NOT NULL REFERENCES rooms(code) ON DELETE CASCADE,joined INTEGER NOT NULL,submission TEXT,submitted INTEGER);
+ CREATE TABLE IF NOT EXISTS members(token_hash TEXT PRIMARY KEY,room_code TEXT NOT NULL REFERENCES rooms(code) ON DELETE CASCADE,joined INTEGER NOT NULL,submission TEXT,submitted INTEGER,community_opt_in INTEGER NOT NULL DEFAULT 0);
  CREATE INDEX IF NOT EXISTS room_members ON members(room_code);
  CREATE INDEX IF NOT EXISTS room_expiry ON rooms(expires);
  `);
+ if(!db.prepare("PRAGMA table_info(members)").all().some(c=>c.name==="community_opt_in"))db.exec("ALTER TABLE members ADD COLUMN community_opt_in INTEGER NOT NULL DEFAULT 0");
+ db.exec("CREATE INDEX IF NOT EXISTS community_rooms ON rooms(region_id,edition);");
  const clean=()=>db.prepare('DELETE FROM rooms WHERE expires<=?').run(clock());
  clean();const timer=setInterval(clean,60*60*1000);timer.unref();
  const rate=new Map();
@@ -54,12 +56,24 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
   const region=JSON.parse(r.snapshot);
   return{code:r.code,region,edition:r.edition,createdAt:r.created,expiresAt:r.expires,maxMembers:GroupCore.MAX_MEMBERS};
  }
+ function community(r,u,completed,region){
+  const minimumRecords=GroupCore.MIN_COMMUNITY_RECORDS,minimumRooms=GroupCore.MIN_COMMUNITY_ROOMS;
+  const base={minimumRecords,minimumRooms};
+  if(u.community_opt_in!==1||u.submission===null)return {...base,status:'not_opted_in'};
+  if(completed<2)return {...base,status:'waiting_room'};
+  const eligible=db.prepare(`SELECT m.submission,m.room_code FROM members m JOIN rooms rr ON rr.code=m.room_code
+    WHERE rr.region_id=? AND rr.edition=? AND rr.code<>? AND rr.expires>? AND m.community_opt_in=1 AND m.submission IS NOT NULL`).all(r.region_id,r.edition,r.code,clock());
+  const rooms=new Set(eligible.map(x=>x.room_code)).size;
+  if(eligible.length<minimumRecords||rooms<minimumRooms)return {...base,status:'waiting'};
+  return {...base,status:'ready',records:eligible.length,rooms,rates:GroupCore.communityRates(region,eligible.map(x=>JSON.parse(x.submission)))};
+ }
  function state(r,u){
   const completed=db.prepare('SELECT submission FROM members WHERE room_code=? AND submission IS NOT NULL ORDER BY token_hash').all(r.code);
   const joined=db.prepare('SELECT COUNT(*) AS n FROM members WHERE room_code=?').get(r.code).n;
   const region=JSON.parse(r.snapshot);
   return{...meta(r),joined,completed:completed.length,submitted:u.submission!==null,
-   aggregate:u.submission!==null&&completed.length>=2?GroupCore.aggregate(region,completed.map(x=>JSON.parse(x.submission))):null};
+   aggregate:u.submission!==null&&completed.length>=2?GroupCore.aggregate(region,completed.map(x=>JSON.parse(x.submission))):null,
+   communityOptIn:u.community_opt_in===1,community:community(r,u,completed.length,region)};
  }
  function newMember(r){
   const count=db.prepare('SELECT COUNT(*) AS n FROM members WHERE room_code=?').get(r.code).n;
@@ -78,7 +92,7 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
    }
    if(!url.pathname.startsWith('/api/')){send(res,404,{error:'NOT_FOUND'});return}
    limiter(req,method==='GET'?'read':'write');clean();
-   if(method==='GET'&&url.pathname==='/api/health'){send(res,200,{service:'rankripple-rooms',version:1});return}
+   if(method==='GET'&&url.pathname==='/api/health'){send(res,200,{service:'rankripple-rooms',version:2});return}
    if(method==='POST'&&url.pathname==='/api/rooms'){
     const body=await readJSON(req);consent(body);const region=catalog.find(r=>r.id===body.regionId&&r.edition===body.edition);
     if(!region)problem(409,'EDITION_MISMATCH');
@@ -89,7 +103,7 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
      return newMember(room(code));
     });send(res,201,result);return;
    }
-   const match=url.pathname.match(/^\/api\/rooms\/([A-F0-9]{12})(?:\/(join|submit|member))?$/);
+   const match=url.pathname.match(/^\/api\/rooms\/([A-F0-9]{12})(?:\/(join|submit|member|community))?$/);
    if(!match||!codePattern.test(match[1]))problem(404,'NOT_FOUND');
    const [,code,action]=match;
    if(method==='GET'&&!action){const r=room(code);send(res,200,req.headers.authorization?state(r,member(req,code)):meta(r));return}
@@ -103,6 +117,17 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
      if(u.submission!==null&&u.submission!==submission)problem(409,'ALREADY_SUBMITTED');
      if(u.submission===null)db.prepare('UPDATE members SET submission=?,submitted=? WHERE token_hash=?').run(submission,clock(),u.token_hash);
      return state(r,{...u,submission});
+    });send(res,200,result);return;
+   }
+   if(method==='POST'&&action==='community'){
+    const body=await readJSON(req);
+    const result=atomic(()=>{const r=room(code),u=member(req,code);
+     if(body.edition!==r.edition)problem(409,'EDITION_MISMATCH');
+     if(u.submission===null)problem(409,'SUBMISSION_REQUIRED');
+     if(typeof body.optIn!=='boolean')problem(400,'CONSENT_REQUIRED');
+     const flag=body.optIn?1:0;
+     db.prepare('UPDATE members SET community_opt_in=? WHERE token_hash=?').run(flag,u.token_hash);
+     return state(r,{...u,community_opt_in:flag});
     });send(res,200,result);return;
    }
    if(method==='DELETE'&&action==='member'){atomic(()=>{room(code);const u=member(req,code);db.prepare('DELETE FROM members WHERE token_hash=?').run(u.token_hash)});send(res,200,{withdrawn:true});return}
