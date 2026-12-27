@@ -17,7 +17,7 @@ class E{
  getBoundingClientRect(){let small=this.id==='cityBase'||this.id==='cityAfter';if(vw<=620&&small&&DOM[this.id==='cityBase'?'baseCityWrap':'afterCityWrap']?.attrs['off-mobile'])return{width:0,height:0};let w=vw<=420?(vw-45):(small?360:560);return{width:w,height:Math.round(w/(small?1.16:this.id==='heroCity'?1.13:1.36))}}
  getContext(t){const c=this.c.getContext(t);return new Proxy(c,{get(target,k){if(k==='ellipse')return (...args)=>{if(args[2]<0||args[3]<0)throw new Error('IndexSizeError: negative ellipse radius');return target.ellipse(...args)};if(k==='arc')return (...args)=>{if(args[2]<0)throw new Error('IndexSizeError: negative arc radius');return target.arc(...args)};const val=Reflect.get(target,k,target);return typeof val==='function'?val.bind(target):val},set(target,k,v){return Reflect.set(target,k,v,target)}})}
 }
-function boot(width,script=code,reduced=true){let time=1000,frameId=0,frames=new Map();vw=width;DOM={};classes=[];regions=[];canvasPaths=[];for(const k of ['main','steps','homeBtn','aboutBtn','modalRoot','toast'])DOM[k]=new E(k);const document={querySelector:s=>DOM[s.slice(1)]||null,querySelectorAll:s=>s==='.choice'?classes:s==='.region-option'?regions:[],addEventListener(){},createElement:t=>new E('',t),execCommand:()=>true};const cx={console,document,matchMedia:()=>({matches:reduced}),ResizeObserver:class{observe(){}disconnect(){}},performance:{now:()=>time},requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId},cancelAnimationFrame:id=>frames.delete(id),window:{devicePixelRatio:1,scrollTo(){},isSecureContext:false},navigator:{},setTimeout:()=>0,clearTimeout:()=>{},Math,Array,Number,JSON,Set,Map};vm.createContext(cx);vm.runInContext(script,cx);return{run:s=>vm.runInContext(s,cx),click:id=>(DOM[id].onclick||DOM[id].events.click)(),flush:(ms=100)=>{time+=ms;let batch=[...frames.entries()];for(let [id,f] of batch)if(frames.delete(id))f(time)},pending:()=>frames.size}}
+function boot(width,script=code,reduced=true,opts={}){let time=1000,frameId=0,frames=new Map();vw=width;DOM={};classes=[];regions=[];canvasPaths=[];for(const k of ['main','steps','homeBtn','aboutBtn','modalRoot','toast'])DOM[k]=new E(k);const document={querySelector:s=>DOM[s.slice(1)]||null,querySelectorAll:s=>s==='.choice'?classes:s==='.region-option'?regions:[],addEventListener(){},createElement:t=>new E('',t),execCommand:()=>true};const cx={console,document,matchMedia:()=>({matches:reduced}),ResizeObserver:class{observe(){}disconnect(){}},performance:{now:()=>time},requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId},cancelAnimationFrame:id=>frames.delete(id),window:{devicePixelRatio:1,scrollTo(){},isSecureContext:false,location:opts.location,localStorage:opts.storage},navigator:{},setTimeout:()=>0,clearTimeout:()=>{},Math,Array,Number,JSON,Set,Map,URL,AbortController,fetch:opts.fetch};vm.createContext(cx);vm.runInContext(script,cx);return{run:s=>vm.runInContext(s,cx),click:id=>(DOM[id].onclick||DOM[id].events.click)(),flush:(ms=100)=>{time+=ms;let batch=[...frames.entries()];for(let [id,f] of batch)if(frames.delete(id))f(time)},pending:()=>frames.size}}
 function journey(width,region){let {run,click,flush}=boot(width);if(region===1)regions[1].onclick();assert.equal(run('edition().name'),region?'강남':'성수');assert.ok(run('edition().selectionComparison')>=0);
  
  click('start');assert.equal(DOM.next.disabled,true);
@@ -29,7 +29,13 @@ function journey(width,region){let {run,click,flush}=boot(width);if(region===1)r
  }
  assert.equal(run('summarize(state.records).changed'),1);assert.equal(run('summarize(state.records).kept'),2);assert.equal(run('summarize(state.records).toward'),1);assert.match(DOM.main.innerHTML,/3번 중 2번은 처음 고른 카페를 유지했어요/);assert.match(DOM.main.innerHTML,/바꾼 1번의 선택은 언급이 더 많은 카페로 이동했어요/);assert.equal(run('complete()'),true);assert.ok(DOM.main.innerHTML.includes('지도 검색'));assert.equal((DOM.main.innerHTML.match(/class="round-actions"/g)||[]).length,3);
  click('viewBefore');assert.match(DOM.personalTag.textContent,/공개 전/);click('viewAfter');
- click('toLab');assert.equal(run('state.lastLab.a.reduce((a,b)=>a+b,0)'),120);assert.equal(run('state.lastLab.b.reduce((a,b)=>a+b,0)'),120);assert.equal(run('state.lastLab.using'),72);assert.ok(DOM.cityAfter.width>10);assert.equal(DOM.cityBase.width,width<=620?10:360);
+ click('toLab');assert.equal(run('state.labMode'),'personal');assert.equal(run('state.lastProjection.followers'),72);assert.equal(run('state.lastProjection.changed'),24);assert.equal(run('state.lastProjection.toward'),24);assert.match(DOM.projectionOutcome.innerHTML,/24<small>/);assert.ok(DOM.cityAfter.width>10);assert.match(DOM.projectionPaths.innerHTML,/24명/);
+ click('personalAll');flush();assert.equal(run('state.lastProjection.changed'),40);assert.equal(run('state.lastProjection.followers'),120);
+ click('personalZero');flush();assert.equal(run('state.lastProjection.changed'),0);assert.match(DOM.projectionPaths.innerHTML,/이동하는 가상 소비자가 없습니다/);
+ click('personalHalf');flush();assert.equal(run('state.lastProjection.changed'),20);assert.equal(run('state.lastProjection.followers'),60);
+ click('mobileBase');assert.ok(DOM.cityBase.width>10);click('mobileAfter');click('replayLab');assert.ok(DOM.cityAfter.width>10);
+ click('modeSandbox');assert.equal(run('state.labMode'),'sandbox');click('modePersonal');assert.equal(run('state.lastProjection.followers'),60);click('nextSandbox');
+ assert.equal(run('state.lastLab.a.reduce((a,b)=>a+b,0)'),120);assert.equal(run('state.lastLab.b.reduce((a,b)=>a+b,0)'),120);assert.equal(run('state.lastLab.using'),72);assert.ok(DOM.cityAfter.width>10);assert.equal(DOM.cityBase.width,width<=620?10:360);
  DOM.adoption.oninput({target:{value:'0'}});flush();assert.equal(run('state.lastLab.changed'),0);
  DOM.adoption.oninput({target:{value:'100'}});flush();assert.equal(run('state.lastLab.using'),120);
  DOM.removed.onchange({target:{value:'1'}});flush();assert.ok(DOM.intervention.innerHTML.includes('어디로 이동할까'));
@@ -77,3 +83,92 @@ console.log('PASS',tests,'paired simulation conditions, totals, determinism, rem
  click('mobileBase');assert.equal(pending(),0);assert.ok(DOM.cityBase.width>10);click('mobileAfter');assert.ok(pending()>0);flush(1200);assert.ok(DOM.cityAfter.c.toBuffer('image/png').equals(final));assert.equal(pending(),0);
  console.log('PASS real raster animation: start/intermediate/end, replay, suspend/resume mobile');
 }
+
+// User-driven projection: exhaustive 3x3 choices per round on both editions.
+{
+ let {run,click,flush,pending}=boot(390,code,false);
+ run('state.recordEdition=edition().edition;state.records=edition().rounds.map((s,i)=>({before:s.options[0],after:i===0?s.options[1]:s.options[0]}));state.labMode="personal";setPage("lab")');
+ const start=DOM.cityAfter.c.toBuffer('image/png');flush(525);const mid=DOM.cityAfter.c.toBuffer('image/png');flush(600);const end=DOM.cityAfter.c.toBuffer('image/png');
+ assert.ok(!start.equals(mid));assert.ok(!mid.equals(end));assert.equal(pending(),0);
+ click('replayLab');assert.ok(DOM.cityAfter.c.toBuffer('image/png').equals(start));click('mobileBase');assert.equal(pending(),0);click('mobileAfter');flush(1200);assert.ok(DOM.cityAfter.c.toBuffer('image/png').equals(end));
+ click('personalZero');flush();assert.equal(run('state.lastProjection.changed'),0);click('modeSandbox');assert.equal(run('state.labMode'),'sandbox');click('modePersonal');assert.equal(run('state.lastProjection.changed'),0);
+ console.log('PASS personal projection real raster, replay, mobile visibility, mode switching');
+}
+{
+ let {run}=boot(1440);
+ const count=run(`(()=>{
+  let checked=0;
+  const ok=(v,msg)=>{if(!v)throw Error(msg)};
+  for(const full of VALID)for(let k=1;k<=full.rounds.length;k++){
+   // Partial-edition cases use a remapped dense shop ID table because builder IDs are contiguous.
+   const selected=full.rounds.slice(0,k).flatMap(r=>r.options),map=new Map(selected.map((id,i)=>[id,i]));
+   const region={...full,shops:selected.map((id,i)=>({...full.shops[id],id:i})),rounds:full.rounds.slice(0,k).map(r=>({...r,options:r.options.map(id=>map.get(id))}))};
+   function visit(records){
+    if(records.length<k){const opts=region.rounds[records.length].options;for(const before of opts)for(const after of opts)visit([...records,{before,after}]);return}
+    let last=new Set();
+    for(const rate of [0,5,33,50,60,95,100]){
+     const r=projectPersonal(region,records,rate),n=r.n,follow=new Set(r.cohort);
+     ok(r.followers===Math.round(n*rate/100),'cohort size');
+     ok(r.a.reduce((a,b)=>a+b,0)===n&&r.b.reduce((a,b)=>a+b,0)===n,'population conservation');
+     ok(r.changed+r.kept===n&&r.changed===r.toward+r.away+r.equal,'direction conservation');
+     ok(r.flows.flat().reduce((a,b)=>a+b,0)===r.changed,'flow conservation');
+     ok(r.byRound.reduce((a,b)=>a+b.followers,0)===r.followers,'scenario totals');
+     ok(Math.max(...r.byRound.map(v=>v.followers))-Math.min(...r.byRound.map(v=>v.followers))<=1,'balanced allocation');
+     ok([...last].every(i=>follow.has(i)),'nested cohort');
+     ok(r.before.every((from,i)=>{let rec=records[i%k];return follow.has(i)?from===rec.before&&r.after[i]===rec.after:from===r.after[i]}),'paired choice fidelity');
+     if(rate===0)ok(r.changed===0,'zero cohort no shift');
+     if(rate===100)ok(r.changed===records.filter(v=>v.before!==v.after).length*n/k,'full replication exact');
+     if(records.every(v=>v.before===v.after))ok(r.changed===0,'all kept no shift');
+     for(let id=0;id<region.shops.length;id++)ok(r.b[id]-r.a[id]===r.flows.reduce((a,row)=>a+row[id],0)-r.flows[id].reduce((a,b)=>a+b,0),'shop net flow');
+     last=follow;checked++;
+    }
+   }
+   visit([]);
+  }
+  return checked;
+ })()`);
+ console.log('PASS',count,'projection combinations (1–3 rounds, 7 rates, all 9 choice pairs per round)');
+ assert.throws(()=>run('projectPersonal(edition(),[],60)'),/완료된 선택 기록/);
+}
+
+function memoryStorage(){const values=new Map();return{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)}}
+function chooseThrough(ui,change=false){
+ for(let i=0;i<3;i++){classes[0].onclick();ui.click('next');classes[change&&i===0?1:0].onclick();ui.click('next')}
+ assert.equal(ui.run('complete()'),true);
+}
+for(const width of [1440,390,320]){
+ const storage=memoryStorage();let ui=boot(width,code,true,{storage});let {run,click}=ui;
+ click('openGroupHome');assert.match(DOM.main.innerHTML,/기기 내 모아보기/);
+ click('toggleGroupDemo');assert.match(DOM.main.innerHTML,/가상 예시 응답 · 실제 제출 아님/);assert.equal(run('localAggregate().members'),4);assert.equal(run('groupState.codes.length'),0);assert.ok(DOM.groupCity.width>10);
+ click('toggleGroupDemo');assert.equal(run('localAggregate().members'),0);
+ click('groupLocalStart');chooseThrough(ui,true);click('openGroupResult');click('addOwnGroup');
+ assert.equal(run('localAggregate().members'),1);assert.equal(run('groupState.demo'),false);
+ const another=run('GroupCore.encode(groupState.localRegion,groupState.localRegion.rounds.map(r=>({before:r.options[2],after:r.options[1]})))');
+ DOM.groupLocalCode.value=another;click('addLocalRecord');assert.equal(run('localAggregate().members'),2);assert.ok(DOM.groupCity.width>10);
+ DOM.groupLocalCode.value=another;click('addLocalRecord');assert.equal(run('localAggregate().members'),2);assert.match(DOM.main.innerHTML,/중복 집계하지 않아요/);
+ DOM.groupLocalCode.value=run('GroupCore.encode(VALID[1],VALID[1].rounds.map(r=>({before:r.options[0],after:r.options[0]})))');click('addLocalRecord');assert.equal(run('localAggregate().members'),2);
+ DOM.groupRound.onchange({target:{value:'0'}});assert.match(DOM.groupCityLabel.innerHTML||DOM.main.innerHTML,/2개 선택/);click('groupBefore');assert.match(DOM.groupCityLabel.textContent,/공개 전/);click('groupReplay');assert.match(DOM.groupCityLabel.textContent,/공개 후/);
+ ui=boot(width,code,true,{storage});ui.click('openGroupHome');assert.equal(ui.run('localAggregate().members'),2);ui.click('removeLocal0');assert.equal(ui.run('localAggregate().members'),1);
+ console.log('PASS',width,'offline demo isolation, collect distinct choices, invalid code rejection, round filter, replay, local persistence');
+}
+async function liveUI(){
+ const {createRoomServer}=await import('./server.mjs'),{once}=require('node:events');const server=createRoomServer({enableRateLimit:false});server.listen(0,'127.0.0.1');await once(server,'listening');
+ const origin='http://127.0.0.1:'+server.address().port;
+ const mk=storage=>({storage,location:new URL(origin+'/'),fetch:(url,opts)=>fetch(new URL(url,origin),opts)});
+ const owner=memoryStorage(),friend=memoryStorage();
+ try{
+  let ui=boot(390,code,true,mk(owner));await ui.run('probeGroupServer()');ui.click('openGroupHome');assert.ok(DOM.createRoom);
+  DOM.roomConsent.checked=true;await ui.click('createRoom');const roomCode=ui.run('groupState.room.code');assert.match(roomCode,/^[A-F0-9]{12}$/);assert.match(DOM.roomInviteLink.value,new RegExp('room='+roomCode));assert.ok(!DOM.roomInviteLink.value.includes(ui.run('groupState.token')));
+  ui.click('startRoomExperiment');chooseThrough(ui,true);ui.click('openGroupResult');assert.ok(DOM.submitGroupChoices);await ui.click('submitGroupChoices');assert.equal(ui.run('groupState.room.completed'),1);assert.equal(ui.run('groupState.room.aggregate'),null);
+  ui=boot(390,code,true,mk(friend));await ui.run('probeGroupServer()');ui.click('openGroupHome');DOM.roomJoinCode.value=roomCode;await ui.click('inspectRoom');assert.ok(DOM.confirmRoomJoin);DOM.roomConsent.checked=true;await ui.click('confirmRoomJoin');assert.equal(ui.run('groupState.room.joined'),2);assert.equal(ui.run('groupState.room.aggregate'),null);
+  ui.click('startRoomExperiment');chooseThrough(ui,false);ui.click('openGroupResult');await ui.click('submitGroupChoices');assert.equal(ui.run('groupState.room.completed'),2);assert.equal(ui.run('groupState.room.aggregate.members'),2);assert.ok(DOM.groupCity.width>10);assert.match(DOM.main.innerHTML,/실제 제출 집계/);
+  // Invite-link path uses an independent storage, not the inviter's token.
+  const inviteClient=boot(390,code,true,{...mk(memoryStorage()),location:new URL(origin+'/?room='+roomCode)});
+  for(let i=0;i<100&&!inviteClient.run('groupState.invite');i++)await new Promise(r=>setTimeout(r,10));
+  assert.equal(inviteClient.run('groupState.invite.code'),roomCode);assert.ok(DOM.confirmRoomJoin);DOM.roomConsent.checked=true;await inviteClient.click('confirmRoomJoin');assert.equal(inviteClient.run('groupState.room.aggregate'),null);
+  ui=boot(320,code,true,mk(owner));await ui.run('probeGroupServer()');ui.click('openGroupHome');await ui.click('resumeRoom');assert.equal(ui.run('groupState.room.completed'),2);assert.equal(ui.run('groupState.room.submitted'),true);assert.ok(DOM.groupCity.width>10);assert.equal(ui.run('GroupCore.summarize(groupState.room.region,groupState.room.aggregate).changed'),1);
+  await ui.run('leaveRoom()');assert.equal(ui.run('groupState.room'),null);assert.equal(owner.getItem('rankripple.room.token.'+roomCode),null);
+  console.log('PASS live UI real HTTP: create, invite, independent browser join, gated aggregate, exact submission, persisted resume, withdrawal');
+ }finally{await new Promise(resolve=>server.close(resolve))}
+}
+liveUI().catch(e=>{console.error(e);process.exitCode=1});
