@@ -43,10 +43,10 @@ class DeploymentTest(unittest.TestCase):
 
     def test_hook_target(self):
         hook='https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/fake-test'
-        with patch.object(verify, 'urlopen', return_value=response({'success':True,'result':{'branch':'feature/cloudflare-deploy','worker':'rankripple'}})) as mock:
+        with patch.object(verify, 'urlopen', return_value=response({'success':True,'result':{'branch':'main','worker':'rankripple'}})) as mock:
             verify.trigger(hook)
             self.assertEqual(mock.call_args.args[0].method,'POST')
-        with patch.object(verify, 'urlopen', return_value=response({'success':True,'result':{'branch':'main'}})):
+        with patch.object(verify, 'urlopen', return_value=response({'success':True,'result':{'branch':'feature/cloudflare-deploy'}})):
             with self.assertRaises(ValueError):verify.trigger(hook)
         with patch.object(verify, 'urlopen') as mock:
             with self.assertRaises(ValueError):verify.trigger('https://other.example/fake')

@@ -173,7 +173,7 @@ v0.9.0의 개인 실험, 친구 공유 실험방, 실제 집단 도시, 주간 �
 |---|---|
 | Worker 이름 | `rankripple` (wrangler.toml과 같아야 함) |
 | Repository | `heyyou0/rank_ripple` |
-| Production branch | `feature/cloudflare-deploy` (초기 검증 배포) |
+| Production branch | `main` (운영) |
 | Root directory | `ai-city/experience` |
 | Build command | `npm ci && npm test` |
 | Deploy command | `npm run deploy:cloudflare` |
@@ -216,7 +216,7 @@ CLI를 사용하는 경우 Node.js 24 이상에서 `npm ci`, `npm test`, `npm ru
 
 ### 초기 GitHub 연동 후 재배포 확인
 
-- Production branch를 `feature/cloudflare-deploy`로 저장하고, 이 브랜치의 새 커밋으로 자동 빌드를 시작합니다. `main`에는 현재 `ai-city/experience`가 없으므로 기존 `main` 빌드의 Root directory 오류 기록은 새 배포 결과와 구분합니다.
+- 2026-12-28 기준 PR #2 통합 후 Production branch를 `main`으로 변경합니다. 이 브랜치의 새 커밋으로 자동 빌드가 시작됩니다. 기존 `feature/cloudflare-deploy`는 운영 전환 검증 및 복구용으로 유지합니다.
 - Cloudflare Deployments에서 새 빌드의 브랜치, 커밋과 마지막 로그를 확인합니다. 이전 실패 기록이나 Worker를 삭제할 필요는 없습니다. 새 빌드가 성공한 뒤 `/api/health` 및 실제 참여/철회를 검증합니다.
 - 첫 공개 배포 검증 전에는 실제 운영이 완료되었다고 간주하지 않습니다. Worker 이름과 저장소의 `wrangler.toml` 이름을 일치시킵니다.
 
@@ -225,10 +225,10 @@ CLI를 사용하는 경우 Node.js 24 이상에서 `npm ci`, `npm test`, `npm ru
 - 상단의 개발 버전 배지와 하단 프로토타입 표시를 제거했습니다.
 - 가상 주간 기록은 한국 시간의 이번 주 월요일부터 4주를 동적으로 계산합니다. 실제 선택 집계의 참여 주차와 GenRank의 일요일 기준 4주 측정 기간은 독립적으로 표시됩니다. 가상 예시가 실제 과거 관측이라는 뜻은 아닙니다.
 - 브라우저에서 GenRank API를 직접 호출하지 않습니다. `genrank-refresh-deploy.yml`에 등록된 GitHub Actions가 월~토 09:17 KST에 최신 집계를 확인합니다. GitHub 스케줄은 지연될 수 있으며 일요일에는 요청하지 않습니다. 한 실행당 일반적으로 API 요청 3건입니다.
-- 스케줄을 활성화하려면 **기본 브랜치 main에 워크플로 파일만** 추가하고, 나머지 변경 코드는 현재 배포 브랜치 `feature/cloudflare-deploy`에 반영해야 합니다. 워크플로는 이 배포 브랜치를 명시적으로 체크아웃합니다. 기존 repo secret `GENRANK_API_KEY`를 사용합니다. GitHub Actions의 쓰기 권한이 브랜치 정책에서 허용되어야 합니다.
+- 워크플로 및 운영 코드는 모두 **기본 브랜치 main**에서 관리합니다. 워크플로는 `main`을 명시적으로 체크아웃하고 검증된 데이터만 `main`에 커밋합니다. Cloudflare Production branch도 `main`으로 지정합니다. 기존 repo secret `GENRANK_API_KEY`를 사용합니다. GitHub Actions의 쓰기 권한이 브랜치 정책에서 허용되어야 합니다.
 - 양쪽 지역의 최신 4주 집계 → 전체 모델·매장 검증 → 위치 재매칭 → 후보 조합 재생성 → 테스트 통과 → 변경 파일만 GitHub에 커밋 → Cloudflare 배포 확인. API 실패, 이전 회차, 불충분한 후보, 다른 지역의 회차 불일치 시 배포본은 변경하지 않습니다. 새 측정 내용이 없으면 갱신 시각만 다른 파일을 커밋하지 않습니다.
 - `/release.json`은 배포된 버전, 측정 주, 공개 edition의 SHA-256 지문을 확인하기 위한 작은 메타데이터입니다. 기존 원본 JSON 및 비밀키는 계속 비공개입니다.
-- Cloudflare 자동 빌드가 지연/누락되는 경우의 복구용: Worker Settings → Builds → Deploy Hooks → 이름 지정, `feature/cloudflare-deploy` 선택 → 생성. 해당 URL을 GitHub Actions repository secret `CLOUDFLARE_DEPLOY_HOOK`으로 등록합니다. URL 자체는 비밀키로 취급하며 공유하지 않습니다. 스케줄러는 공개 배포 지문이 일치하지 않을 때만 hook을 사용합니다. 등록하지 않아도 일반 Git 연동이 작동하면 정상입니다.
+- Cloudflare 자동 빌드가 지연/누락되는 경우의 복구용: Worker Settings → Builds → Deploy Hooks → 이름 지정, `main` 선택 → 생성. 해당 URL을 GitHub Actions repository secret `CLOUDFLARE_DEPLOY_HOOK`으로 등록합니다. URL 자체는 비밀키로 취급하며 공유하지 않습니다. 스케줄러는 공개 배포 지문이 일치하지 않을 때만 hook을 사용합니다. 등록하지 않아도 일반 Git 연동이 작동하면 정상입니다.
 - `npm test`: 고정된 테스트 전용 측정판으로 기존 API 회귀 검증을 하고, 별도로 실제 현재 edition을 기준으로 양쪽 지역 후보/측정 기간/HTML/HTTP API를 검증합니다. 새 데이터에서 유효한 후보가 줄어드는 경우에 대비한 테스트 분리입니다. `test-fixtures/edition.json`은 테스트용으로만 사용하며 새 배포 데이터가 아닙니다.
 - `npm run test:ui`에서 현재 날짜 및 연말·연초 주차 이동, 모바일 및 데스크톱 화면, 가상/실제 참여의 경계를 검증합니다. `npm run test:cloudflare`는 실제 로컬 workerd와 SQLite Durable Object를 대상으로 합니다.
-- 이전 갱신 방식과 달리 스케줄 파일/검증 스크립트를 추가했습니다. 승인 전 로컬 검증은 실제 이전에 수집한 API 측정 자료 재생으로 수행했으며 GitHub secret의 실시간 호출 및 공개 배포는 아직 실행하지 않았습니다.
+- 이전 갱신 방식과 달리 스케줄 파일/검증 스크립트를 추가했습니다. 실제 GenRank 호출 및 공개 배포 지문 검증은 2026-12-28에 성공했습니다. 운영 브랜치 전환 이후에는 main 기준으로 재검증합니다.

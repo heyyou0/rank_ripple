@@ -77,7 +77,7 @@ def trigger(hook):
             if not isinstance(data, dict) or not data.get('success'):
                 raise ValueError('Cloudflare deploy hook 실패')
             result = data.get('result') or {}
-            if result.get('branch', 'feature/cloudflare-deploy') != 'feature/cloudflare-deploy' or result.get('worker', 'rankripple') != 'rankripple':
+            if result.get('branch', 'main') != 'main' or result.get('worker', 'rankripple') != 'rankripple':
                 raise ValueError('Cloudflare deploy hook 대상 브랜치/Worker 확인 필요')
     except (URLError, TimeoutError, OSError):
         raise ValueError('Cloudflare deploy hook 연결 실패') from None
