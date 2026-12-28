@@ -173,7 +173,7 @@ v0.9.0의 개인 실험, 친구 공유 실험방, 실제 집단 도시, 주간 �
 |---|---|
 | Worker 이름 | `rankripple` (wrangler.toml과 같아야 함) |
 | Repository | `heyyou0/rank_ripple` |
-| Production branch | 승인 후 Cloudflare 배포용 브랜치 |
+| Production branch | `feature/cloudflare-deploy` (초기 검증 배포) |
 | Root directory | `ai-city/experience` |
 | Build command | `npm ci && npm test` |
 | Deploy command | `npm run deploy:cloudflare` |
@@ -213,3 +213,9 @@ CLI를 사용하는 경우 Node.js 24 이상에서 `npm ci`, `npm test`, `npm ru
 - https://developers.cloudflare.com/workers/ci-cd/builds/
 - https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/
 - https://developers.cloudflare.com/durable-objects/platform/pricing/
+
+### 초기 GitHub 연동 후 재배포 확인
+
+- Production branch를 `feature/cloudflare-deploy`로 저장하고, 이 브랜치의 새 커밋으로 자동 빌드를 시작합니다. `main`에는 현재 `ai-city/experience`가 없으므로 기존 `main` 빌드의 Root directory 오류 기록은 새 배포 결과와 구분합니다.
+- Cloudflare Deployments에서 새 빌드의 브랜치, 커밋과 마지막 로그를 확인합니다. 이전 실패 기록이나 Worker를 삭제할 필요는 없습니다. 새 빌드가 성공한 뒤 `/api/health` 및 실제 참여/철회를 검증합니다.
+- 첫 공개 배포 검증 전에는 실제 운영이 완료되었다고 간주하지 않습니다. Worker 이름과 저장소의 `wrangler.toml` 이름을 일치시킵니다.
