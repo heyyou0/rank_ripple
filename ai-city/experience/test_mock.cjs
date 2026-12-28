@@ -266,6 +266,10 @@ for(const width of [320,390,1440]){
  ui.click('cityDemo');assert.match(DOM.main.innerHTML,/가상 예시 모드/);assert.match(DOM.main.innerHTML,/48개 기록이 만든 도시/);assert.ok(DOM.cityBefore&&DOM.cityAfter&&DOM.publicCityMap);assert.ok(DOM.publicCityMap.width>10);assert.equal(DOM.citySubmit,undefined);
  ui.click('cityBefore');assert.equal(ui.run('cityState.phase'),'before');ui.click('cityAfter');assert.equal(ui.run('cityState.phase'),'after');
  ui.click('cityWeeklyView');assert.match(DOM.main.innerHTML,/주간 도시 기록/);assert.match(DOM.main.innerHTML,/직전 주 동일 후보 카탈로그/);assert.ok(DOM.cityWeek0&&DOM.cityWeek3&&DOM.publicCityMap);assert.equal(ui.run('cityState.view'),'weekly');
+ assert.equal(ui.run('demoHistory(cityState.base,Date.parse("2026-12-27T23:59:59+09:00")).currentWeek'),'2026-12-21');
+ assert.equal(ui.run('demoHistory(cityState.base,Date.parse("2026-12-28T00:00:00+09:00")).currentWeek'),'2026-12-28');
+ assert.equal(ui.run('demoHistory(cityState.base,Date.parse("2027-01-04T00:00:00+09:00")).currentWeek'),'2027-01-04');
+ assert.equal(ui.run('demoHistory(cityState.base).weeks.every(w=>w.weekStart===w.studies[0].weekStart&&w.studies[0].datasetWeek===cityState.base.week)'),true);
  const firstWeek=ui.run('cityState.week'),firstRate=ui.run('activeHistory(demoHistory(cityState.base)).d.factors.ai.after');
  ui.click('cityWeek3');assert.notEqual(ui.run('cityState.week'),firstWeek);assert.match(DOM.main.innerHTML,/변화량은 비교하지 않습니다/);assert.ok(ui.run('activeHistory(demoHistory(cityState.base)).d.factors.ai.after')<firstRate);
  ui.click('cityWeek0');assert.equal(ui.run('cityState.week'),firstWeek);ui.click('cityBefore');assert.equal(ui.run('cityState.phase'),'before');assert.ok(DOM.publicCityMap);
@@ -283,7 +287,7 @@ for(const width of [320,390,1440]){
  console.log('PASS public city real raster changes with observed rate phase');
 }
 async function liveUI(){
- const {createRoomServer}=await import('./server.mjs'),{once}=require('node:events');let now=Date.parse('2026-12-27T23:30:00+09:00');const server=createRoomServer({enableRateLimit:false,clock:()=>now});server.listen(0,'127.0.0.1');await once(server,'listening');
+ const {createRoomServer}=await import('./server.mjs'),{once}=require('node:events');let now=Date.parse('2026-12-27T23:30:00+09:00');const server=createRoomServer({editionPath:require("node:path").join(__dirname,"test-fixtures","edition.json"),enableRateLimit:false,clock:()=>now});server.listen(0,'127.0.0.1');await once(server,'listening');
  const origin='http://127.0.0.1:'+server.address().port;
  const mk=storage=>({storage,crypto:require('node:crypto').webcrypto,location:new URL(origin+'/'),fetch:(url,opts)=>fetch(new URL(url,origin),opts)});
  const owner=memoryStorage(),friend=memoryStorage();

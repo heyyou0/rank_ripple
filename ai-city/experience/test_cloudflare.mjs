@@ -6,8 +6,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
-import {randomBytes} from 'node:crypto';
-const HERE=path.dirname(fileURLToPath(import.meta.url)),bundle=JSON.parse(readFileSync(path.join(HERE,'edition.json'),'utf8'));
+import {randomBytes,createHash} from 'node:crypto';
+const HERE=path.dirname(fileURLToPath(import.meta.url)),bundle=JSON.parse(readFileSync(path.join(HERE,'test-fixtures','edition.json'),'utf8'));
 const base=bundle.regions[0],other=bundle.regions[1],variant=bundle.challenges.find(r=>r.id===base.id);
 const token=()=>randomBytes(32).toString('hex');
 const choices=(r,kind='ai')=>r.rounds.map(q=>{const nearest=q.options[q.distance.indexOf(Math.min(...q.distance))];return{before:nearest,after:kind==='ai'?q.aiOption:nearest}});
@@ -37,11 +37,17 @@ function client(mf){
  };
 }
 test('Cloudflare compiled Worker + actual local workerd SQLite Durable Object: assets, API, consent, room, persistence, candidate revision, withdrawal and cache isolation',{timeout:120000},async()=>{
- const dir=mkdtempSync(path.join(tmpdir(),'rr-cf-test-')),out=path.join(dir,'build'),db=path.join(dir,'storage'),revision=path.join(dir,'revision'),out2=path.join(dir,'build2');let mf;
+ const dir=mkdtempSync(path.join(tmpdir(),'rr-cf-test-')),out=path.join(dir,'build'),db=path.join(dir,'storage'),initial=path.join(dir,'initial'),revision=path.join(dir,'revision'),out2=path.join(dir,'build2');let mf;
  try{
-  build(HERE,out);
-  mf=runtime(HERE,out,db);let req=client(mf);
-  const html=await mf.dispatchFetch(url+'/');assert.equal(html.status,200);assert.match(html.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(html.headers.get('x-content-type-options'),'nosniff');assert.equal(await html.text(),readFileSync(path.join(HERE,'preview.html'),'utf8'));
+  mkdirSync(initial);
+  for(const f of sourceFiles)copyFileSync(path.join(HERE,f),path.join(initial,f));
+  copyFileSync(path.join(HERE,'test-fixtures','edition.json'),path.join(initial,'edition.json'));
+  build(initial,out);
+  mf=runtime(initial,out,db);let req=client(mf);
+  const html=await mf.dispatchFetch(url+'/');assert.equal(html.status,200);assert.match(html.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(html.headers.get('x-content-type-options'),'nosniff');assert.equal(await html.text(),readFileSync(path.join(initial,'cf-public','index.html'),'utf8'));
+  const release=await mf.dispatchFetch(url+'/release.json');assert.equal(release.status,200);
+  const metadata=await release.json();assert.equal(metadata.editionSha256,createHash('sha256').update(readFileSync(path.join(initial,'edition.json'))).digest('hex'));
+  assert.deepEqual(metadata.regions.map(r=>r.week),bundle.regions.map(r=>r.week));
   for(const p of ['/edition.json','/backend.mjs','/.env','/package.json','/worker.mjs'])assert.equal((await mf.dispatchFetch(url+p)).status,404,p);
   assert.equal((await req('/api/health')).status,200);assert.equal((await req('/api/unknown')).status,404);assert.equal((await req(route(base))).data.status,'waiting');
   assert.equal((await req('/api/city','POST',body(base))).status,401);
@@ -70,7 +76,7 @@ test('Cloudflare compiled Worker + actual local workerd SQLite Durable Object: a
   assert.equal((await req(p,'GET',undefined,token())).status,401);assert.equal((await req(p)).data.aggregate,undefined);
   assert.equal((await req(route(base))).data.records,11);
   // Restart workerd, not just the application instance; both room and city must persist.
-  await mf.dispose();mf=runtime(HERE,out,db);req=client(mf);
+  await mf.dispose();mf=runtime(initial,out,db);req=client(mf);
   assert.equal((await req(route(base))).data.records,11);assert.equal((await req(p,'GET',undefined,auth)).data.aggregate.members,2);
   // Build a new catalog in isolation; retain the same worker/class name and persisted database.
   mkdirSync(revision);

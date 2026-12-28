@@ -115,7 +115,7 @@ async function withdrawCity(){
  }catch(e){if(seq===cityState.serial)cityState.error=cityErrors(e)}
  finally{if(seq===cityState.serial){cityState.busy=false;rerenderCity();if(!cityState.error)await refreshCityView()}}
 }
-function cityDemo(base,offset=0){
+function cityDemo(base,offset=0,weekStart=CityCore.weekStart(Date.now())){
  const sets=challengeSets(base).filter(r=>r.selectionPolicy===GroupCore.CONTRAST_POLICY);
  const entries=Array.from({length:48},(_,i)=>{
   const r=sets[i%sets.length];return {edition:r.edition,records:r.rounds.map((g,j)=>{
@@ -123,14 +123,16 @@ function cityDemo(base,offset=0){
    const after=(i+j)%4<Math.max(1,3-offset)?g.aiOption:before;return{before,after};
   })};
  });
- return {regionId:base.id,datasetEdition:base.edition,weekStart:CityCore.weekStart(Date.now()),retentionDays:CityCore.RETENTION_DAYS,submitted:false,...CityCore.summarize(sets,entries)};
+ return {regionId:base.id,datasetEdition:base.edition,weekStart,retentionDays:CityCore.RETENTION_DAYS,submitted:false,...CityCore.summarize(sets,entries)};
 }
-function demoHistory(base){
- const currentWeek=CityCore.weekStart(Date.parse(base.week+"T12:00:00+09:00"));
- return {regionId:base.id,currentWeek,retentionDays:30,weeks:Array.from({length:4},(_,i)=>({
-  weekStart:CityCore.weekStart(CityCore.weekEpoch(currentWeek)-i*7*CityCore.DAY),status:"ready",omitted:false,
-  studies:[{...cityDemo(base,i),studyId:"0".repeat(64),datasetWeek:base.week,fromWeek:base.from_week}]
- }))};
+function demoHistory(base,now=Date.now()){
+ // Participation/demo dates follow today's Korean calendar, not the pinned measurement date.
+ // Underlying measured candidates remain the current GenRank catalog; the choices are synthetic.
+ const currentWeek=CityCore.weekStart(now);
+ return {regionId:base.id,currentWeek,retentionDays:CityCore.RETENTION_DAYS,weeks:Array.from({length:4},(_,i)=>{
+  const weekStart=CityCore.weekStart(CityCore.weekEpoch(currentWeek)-i*7*CityCore.DAY);
+  return {weekStart,status:"ready",omitted:false,studies:[{...cityDemo(base,i,weekStart),studyId:"0".repeat(64),datasetWeek:base.week,fromWeek:base.from_week}]};
+ })};
 }
 function weekLabel(key){
  const end=new Date(Date.parse(key+"T00:00:00Z")+6*CityCore.DAY).toISOString().slice(0,10);
@@ -149,8 +151,8 @@ function historyHTML(h,active){
  const {week,d,previous}=active;const delta=(n)=> (n>0?"+":"")+n+"%p";
  const pastShops=new Map((previous?.shops||[]).map(s=>[s.id,s]));
  const changedShops=(d?.shops||[]).filter(s=>pastShops.has(s.id)).map(s=>({...s,prev:pastShops.get(s.id),delta:s.after-pastShops.get(s.id).after})).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)||a.id.localeCompare(b.id)).slice(0,3);
- return `<section class="panel week-panel"><div class="week-head"><div><h3>주간 도시 기록</h3><p class="meta">한국 시간 월요일 ~ 일요일 · 선택 완료 후 동의한 제출 시점 기준</p></div><span class="week-retention">최근 30일</span></div><div id="cityWeekStrip" class="week-strip" role="group" aria-label="주차 선택">${h.weeks.map((w,i)=>`<button id="cityWeek${i}" class="week-card ${week.weekStart===w.weekStart?"active":""}" aria-pressed="${week.weekStart===w.weekStart}"><b>${weekLabel(w.weekStart)}</b><small>${w.weekStart===h.currentWeek?"이번 주 · 진행 중":w.status==="ready"?"공개 가능":"표본 부족"}</small><span class="week-mini"><i style="width:${w.studies[0]?.factors.ai.after??0}%"></i></span><strong>${w.status==="ready"?"약 "+w.studies[0].factors.ai.after+"%":"—"}</strong></button>`).join("")}</div><p class="meta week-key">최신순 · 좌우로 넘겨 확인 · 막대는 해당 주의 최근 공개 가능한 후보 회차에서 AI 정보 공개 후 추천 후보 선택률</p>
- <div class="week-selected"><div><b>${weekLabel(week.weekStart)} · ${week.weekStart===h.currentWeek?"진행 중":"지난 주 기록"}</b>${d?`<p class="meta">GenRank 측정 기간: ${esc(d.fromWeek)} ~ ${esc(d.datasetWeek)} · 후보 회차 ${esc(d.studyId.slice(0,6))}</p>`:""}</div>${week.studies.length>1?`<label class="week-version">후보 회차<select id="cityStudy">${week.studies.map(x=>`<option value="${esc(x.studyId)}" ${x.studyId===d.studyId?"selected":""}>${esc(x.datasetWeek)} · ${esc(x.studyId.slice(0,6))}</option>`).join("")}</select></label>`:""}</div>
+ return `<section class="panel week-panel"><div class="week-head"><div><h3>주간 도시 기록</h3><p class="meta">한국 시간 월요일 ~ 일요일 · ${cityState.demo?"현재 날짜 기준 가상 기록":"선택 완료 후 동의한 제출 시점 기준"}</p></div><span class="week-retention">최근 30일</span></div><div id="cityWeekStrip" class="week-strip" role="group" aria-label="주차 선택">${h.weeks.map((w,i)=>`<button id="cityWeek${i}" class="week-card ${week.weekStart===w.weekStart?"active":""}" aria-pressed="${week.weekStart===w.weekStart}"><b>${weekLabel(w.weekStart)}</b><small>${w.weekStart===h.currentWeek?"이번 주 · 진행 중":w.status==="ready"?(cityState.demo?"가상 기록":"공개 가능"):"표본 부족"}</small><span class="week-mini"><i style="width:${w.studies[0]?.factors.ai.after??0}%"></i></span><strong>${w.status==="ready"?"약 "+w.studies[0].factors.ai.after+"%":"—"}</strong></button>`).join("")}</div><p class="meta week-key">최신순 · 좌우로 넘겨 확인 · 막대는 해당 주의 최근 공개 가능한 후보 회차에서 AI 정보 공개 후 추천 후보 선택률</p>
+ <div class="week-selected"><div><b>${weekLabel(week.weekStart)} · ${week.weekStart===h.currentWeek?"진행 중":"지난 주 기록"}</b>${d?`<p class="meta">${cityState.demo?"예시 기준 GenRank 측정 기간":"GenRank 측정 기간"}: ${esc(d.fromWeek)} ~ ${esc(d.datasetWeek)}${cityState.demo?" · 현재 후보 기반 합성 기록":" · 후보 회차 "+esc(d.studyId.slice(0,6))}</p>`:""}</div>${week.studies.length>1?`<label class="week-version">후보 회차<select id="cityStudy">${week.studies.map(x=>`<option value="${esc(x.studyId)}" ${x.studyId===d.studyId?"selected":""}>${esc(x.datasetWeek)} · ${esc(x.studyId.slice(0,6))}</option>`).join("")}</select></label>`:""}</div>
  ${week.omitted?'<p class="meta">이 주의 최근 공개 가능한 8개 후보 회차를 표시합니다.</p>':""}
  ${d&&previous?`<div class="week-deltas"><article><span>추천 후보 선택률 · 공개 후</span><strong>${delta(d.factors.ai.after-previous.factors.ai.after)}</strong><small>${previous.factors.ai.after}% → ${d.factors.ai.after}%</small></article><article><span>선택 변경률</span><strong>${delta(d.changed-previous.changed)}</strong><small>${previous.changed}% → ${d.changed}%</small></article></div><p class="meta">직전 주 동일 후보 카탈로그와의 관측값 비교 · 표본 구성은 달라질 수 있음</p>`:d?'<p class="meta week-warning">직전 주에 동일 후보 카탈로그의 공개 가능한 기록이 없어 변화량은 비교하지 않습니다.</p>':""}
  ${d&&previous&&changedShops.length?`<div class="week-shop-changes"><h4>매장별 주간 선택률 변화</h4>${changedShops.map(s=>`<div class="week-shop-line"><div><b>${esc(s.name)}</b><small>제시 ${s.prev.exposures}회 → ${s.exposures}회</small></div><span>${s.prev.after}% → ${s.after}%</span><strong class="${s.delta<0?"down":""}">${delta(s.delta)}</strong></div>`).join("")}<p class="meta">공개 후 · 두 주 모두 매장별 공개 기준을 충족한 후보 중 변화량 절댓값 상위 3곳</p></div>`:""}

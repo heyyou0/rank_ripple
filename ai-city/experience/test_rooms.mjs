@@ -6,11 +6,11 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {createRoomServer} from './server.mjs';
 import core from './group_core.cjs';
-const here=new URL('.',import.meta.url),regions=JSON.parse(readFileSync(new URL('edition.json',here),'utf8')).regions;
+const here=new URL('.',import.meta.url),regions=JSON.parse(readFileSync(new URL('test-fixtures/edition.json',here),'utf8')).regions;
 const first=regions[0],second=regions[1];
 const before=first.rounds.map(x=>({before:x.options[0],after:x.options[0]}));
 const after=first.rounds.map((x,i)=>({before:x.options[0],after:i===0?x.options[1]:x.options[0]}));
-async function open(opts={}){const s=createRoomServer({enableRateLimit:false,...opts});s.listen(0,'127.0.0.1');await once(s,'listening');const base='http://127.0.0.1:'+s.address().port;return{s,request:async(endpoint,method='GET',body,token)=>{
+async function open(opts={}){const s=createRoomServer({editionPath:new URL("test-fixtures/edition.json",import.meta.url),enableRateLimit:false,...opts});s.listen(0,'127.0.0.1');await once(s,'listening');const base='http://127.0.0.1:'+s.address().port;return{s,request:async(endpoint,method='GET',body,token)=>{
  let headers={};if(body!==undefined)headers['Content-Type']='application/json';if(token)headers.Authorization='Bearer '+token;
  const res=await fetch(base+endpoint,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
  return{status:res.status,data:await res.json()};

@@ -8,3 +8,5 @@ data/
 cf-public/
 .dev.vars
 .dev.vars.*
+
+.test-preview.html

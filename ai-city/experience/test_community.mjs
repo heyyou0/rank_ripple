@@ -7,11 +7,11 @@ import {DatabaseSync} from 'node:sqlite';
 import path from 'node:path';
 import {createRoomServer} from './server.mjs';
 import core from './group_core.cjs';
-const regions=JSON.parse(readFileSync(new URL('edition.json',import.meta.url),'utf8')).regions;
+const regions=JSON.parse(readFileSync(new URL('test-fixtures/edition.json',import.meta.url),'utf8')).regions;
 const first=regions[0],second=regions[1],old={...first,edition:'ABCDEF123456'};
 const records=(r,change=false)=>r.rounds.map(x=>({before:x.options[0],after:x.options[change?1:0]}));
 async function open(opts={}){
- const s=createRoomServer({enableRateLimit:false,...opts});s.listen(0,'127.0.0.1');await once(s,'listening');
+ const s=createRoomServer({editionPath:new URL("test-fixtures/edition.json",import.meta.url),enableRateLimit:false,...opts});s.listen(0,'127.0.0.1');await once(s,'listening');
  const base='http://127.0.0.1:'+s.address().port;
  const request=async(endpoint,method='GET',body,token)=>{
   const headers={};if(body!==undefined)headers['Content-Type']='application/json';if(token)headers.Authorization='Bearer '+token;
@@ -103,7 +103,7 @@ test('comparison supports more than a single room limit and matches exact aggreg
 });
 
 test('alternate challenge rooms accept only matching edition; community excludes other combinations',async()=>{
- const bundle=JSON.parse(readFileSync(new URL('edition.json',import.meta.url),'utf8'));
+ const bundle=JSON.parse(readFileSync(new URL('test-fixtures/edition.json',import.meta.url),'utf8'));
  const alt=bundle.challenges?.find(c=>c.id===first.id);if(!alt)return;
  const c=await open();
  try{

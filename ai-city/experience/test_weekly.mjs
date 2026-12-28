@@ -8,14 +8,14 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {createRoomServer} from './server.mjs';
 import CityCore from './city_core.cjs';
-const bundle=JSON.parse(readFileSync(new URL('edition.json',import.meta.url),'utf8')),base=bundle.regions[0],other=bundle.regions[1],variant=bundle.challenges.find(r=>r.id===base.id);
+const bundle=JSON.parse(readFileSync(new URL('test-fixtures/edition.json',import.meta.url),'utf8')),base=bundle.regions[0],other=bundle.regions[1],variant=bundle.challenges.find(r=>r.id===base.id);
 const token=i=>i.toString(16).padStart(64,'0'),hash=s=>createHash('sha256').update(s).digest('hex');
 const choices=(r,kind='ai')=>r.rounds.map(q=>{const nearest=q.options[q.distance.indexOf(Math.min(...q.distance))];return{before:nearest,after:kind==='ai'?q.aiOption:nearest}});
 const body=(r,kind)=>({regionId:r.id,edition:r.edition,consent:true,records:choices(r,kind)});
 const route=r=>'/api/city?regionId='+r.id+'&datasetEdition='+(r.datasetEdition??r.edition);
 const hist=r=>'/api/city/history?regionId='+r.id;
 async function open(opts={}){
- const server=createRoomServer({enableRateLimit:false,...opts});server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
+ const server=createRoomServer({editionPath:new URL("test-fixtures/edition.json",import.meta.url),enableRateLimit:false,...opts});server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
  return{request:async(p,method='GET',data,auth)=>{const headers={};if(data!==undefined)headers['Content-Type']='application/json';if(auth)headers.Authorization='Bearer '+auth;const response=await fetch(origin+p,{method,headers,body:data===undefined?undefined:JSON.stringify(data)});return{status:response.status,data:await response.json()}},close:()=>new Promise(r=>server.close(r))};
 }
 const ms=s=>Date.parse(s);
