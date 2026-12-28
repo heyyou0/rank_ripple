@@ -7,18 +7,15 @@
   "regions": [
     {
       "id": "seoul-seongdong",
-      "anchor_week": "2026-12-20",
+      "anchor_week": "2026-12-27",
       "anchor_ids": [
         "9aa11f2c-e847-4978-afe4-29caa3cf8650",
         "294ce034-8b14-44e8-a002-3ace4b88fbec",
-        "22f281b6-d271-49c6-8e26-ca9032f4cffc",
         "7f8163eb-42c4-40ce-a881-bed8b23d015b",
-        "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
-        "7d555fbc-2523-42e7-a161-718942b17a41",
+        "22f281b6-d271-49c6-8e26-ca9032f4cffc",
+        "c256f861-869b-4a45-b99a-0b70cf47ab45",
         "993bc6af-83f3-4dcc-af0d-ffa13ea3d2f4",
-        "f6c5c929-d04a-466e-ac72-410777921070",
-        "a1d7a63a-38be-4d04-9bae-337a9cdb242e",
-        "b4864416-f831-485f-b715-e9394f8aa5c3"
+        "3c823dd9-c0a2-4957-81cc-f7fc88984f1f"
       ],
       "shops": [
         {
@@ -48,19 +45,6 @@
           "anchor_distance_m": 51.5
         },
         {
-          "record_id": "MA010120220812522575",
-          "name": "리브릭",
-          "source_name": "리브릭",
-          "branch": "",
-          "address": "서울 성동구 뚝섬로15길 29",
-          "lat": 37.53919,
-          "lon": 127.06168,
-          "industry_code": "I21201",
-          "industry": "카페",
-          "anchor_id": "22f281b6-d271-49c6-8e26-ca9032f4cffc",
-          "anchor_distance_m": 15.5
-        },
-        {
           "record_id": "MA0101202412A0054908",
           "name": "보카도버터",
           "source_name": "보카도버터",
@@ -74,30 +58,30 @@
           "anchor_distance_m": 34.3
         },
         {
-          "record_id": "MA010120220811878847",
-          "name": "업.사이드",
-          "source_name": "업.사이드",
+          "record_id": "MA010120220812522575",
+          "name": "리브릭",
+          "source_name": "리브릭",
           "branch": "",
-          "address": "서울 성동구 연무장13길 3",
-          "lat": 37.54201,
-          "lon": 127.05792,
+          "address": "서울 성동구 뚝섬로15길 29",
+          "lat": 37.53919,
+          "lon": 127.06168,
           "industry_code": "I21201",
           "industry": "카페",
-          "anchor_id": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
-          "anchor_distance_m": 44.7
+          "anchor_id": "22f281b6-d271-49c6-8e26-ca9032f4cffc",
+          "anchor_distance_m": 15.5
         },
         {
-          "record_id": "MA0101202501A0019841",
-          "name": "지크커피",
-          "source_name": "지크커피",
+          "record_id": "MA0101202512A0016118",
+          "name": "로에베퍼퓸성수부티크점",
+          "source_name": "로에베퍼퓸성수부티크점",
           "branch": "",
-          "address": "서울 성동구 연무장3길 10-1",
-          "lat": 37.54457,
-          "lon": 127.05183,
+          "address": "서울 성동구 연무장길 7",
+          "lat": 37.54408,
+          "lon": 127.0504,
           "industry_code": "I21201",
           "industry": "카페",
-          "anchor_id": "7d555fbc-2523-42e7-a161-718942b17a41",
-          "anchor_distance_m": 50.0
+          "anchor_id": "c256f861-869b-4a45-b99a-0b70cf47ab45",
+          "anchor_distance_m": 62.4
         },
         {
           "record_id": "MA010120220810406602",
@@ -113,47 +97,20 @@
           "anchor_distance_m": 34.6
         },
         {
-          "record_id": "MA0106202209A2138995",
-          "name": "마뗑킴",
-          "source_name": "마뗑킴",
+          "record_id": "MA010120220811878847",
+          "name": "업.사이드",
+          "source_name": "업.사이드",
           "branch": "",
-          "address": "서울 성동구 아차산로5길 24-33",
-          "lat": 37.54738,
-          "lon": 127.05401,
+          "address": "서울 성동구 연무장13길 3",
+          "lat": 37.54201,
+          "lon": 127.05792,
           "industry_code": "I21201",
           "industry": "카페",
-          "anchor_id": "f6c5c929-d04a-466e-ac72-410777921070",
-          "anchor_distance_m": 43.0
-        },
-        {
-          "record_id": "MA0101202602A0012685",
-          "name": "프랙티커피",
-          "source_name": "프랙티커피",
-          "branch": "",
-          "address": "서울 성동구 성덕정9가길 2",
-          "lat": 37.53946,
-          "lon": 127.0502,
-          "industry_code": "I21201",
-          "industry": "카페",
-          "anchor_id": "a1d7a63a-38be-4d04-9bae-337a9cdb242e",
-          "anchor_distance_m": 50.3
-        },
-        {
-          "record_id": "MA0101202309A0013634",
-          "name": "치즈인더스트리성수",
-          "source_name": "치즈인더스트리성수",
-          "branch": "",
-          "address": "서울 성동구 성수이로18길 37",
-          "lat": 37.54165,
-          "lon": 127.06114,
-          "industry_code": "I21201",
-          "industry": "카페",
-          "anchor_id": "b4864416-f831-485f-b715-e9394f8aa5c3",
-          "anchor_distance_m": 38.5
+          "anchor_id": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
+          "anchor_distance_m": 44.7
         }
       ],
-      "primary_locations": [],
-      "measured_locations": [
+      "primary_locations": [
         {
           "shop_id": "c256f861-869b-4a45-b99a-0b70cf47ab45",
           "region_id": "seoul-seongdong",
@@ -167,39 +124,16 @@
           "lat": 37.54464,
           "lon": 127.05031,
           "source_type": "public_csv",
-          "match_method": "unique_name_region_nearby",
+          "match_method": "unique_name_region",
           "source_batch": "2026-09-30",
           "source_record_ids": [
             "MA0101202406A0140494"
           ],
           "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
-          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
-          "anchor_id": "7d555fbc-2523-42e7-a161-718942b17a41",
-          "anchor_distance_m": 166.8
-        },
-        {
-          "shop_id": "299661d0-c216-492b-8259-b04c35f741fc",
-          "region_id": "seoul-seongdong",
-          "name": "차백도 성수점",
-          "aliases": [
-            "차백도",
-            "차백도성수점"
-          ],
-          "source_name": "차백도",
-          "address": "서울 성동구 연무장5길 14",
-          "lat": 37.54429,
-          "lon": 127.05305,
-          "source_type": "public_csv",
-          "match_method": "unique_name_region_nearby",
-          "source_batch": "2026-09-30",
-          "source_record_ids": [
-            "MA0101202604A0029700"
-          ],
-          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
-          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
-          "anchor_id": "7d555fbc-2523-42e7-a161-718942b17a41",
-          "anchor_distance_m": 83.6
-        },
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do"
+        }
+      ],
+      "measured_locations": [
         {
           "shop_id": "e38201fc-4404-4ef3-9c8b-19028cbd9c0d",
           "region_id": "seoul-seongdong",
@@ -222,6 +156,29 @@
           "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
           "anchor_id": "993bc6af-83f3-4dcc-af0d-ffa13ea3d2f4",
           "anchor_distance_m": 64.0
+        },
+        {
+          "shop_id": "299661d0-c216-492b-8259-b04c35f741fc",
+          "region_id": "seoul-seongdong",
+          "name": "차백도 성수점",
+          "aliases": [
+            "차백도",
+            "차백도성수점"
+          ],
+          "source_name": "차백도",
+          "address": "서울 성동구 연무장5길 14",
+          "lat": 37.54429,
+          "lon": 127.05305,
+          "source_type": "public_csv",
+          "match_method": "unique_name_region_nearby",
+          "source_batch": "2026-09-30",
+          "source_record_ids": [
+            "MA0101202604A0029700"
+          ],
+          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "anchor_id": "7f8163eb-42c4-40ce-a881-bed8b23d015b",
+          "anchor_distance_m": 243.3
         },
         {
           "shop_id": "eb79fe15-d04a-4176-a33e-de2c4d8b2d9c",
@@ -247,6 +204,52 @@
           "anchor_distance_m": 37.4
         },
         {
+          "shop_id": "edf7bb29-9062-4b90-a08e-2c18b7c4df7a",
+          "region_id": "seoul-seongdong",
+          "name": "커피냅로스터스 성수",
+          "aliases": [
+            "커피냅로스터스성수",
+            "커피냅로스터스성수"
+          ],
+          "source_name": "커피냅로스터스성수",
+          "address": "서울 성동구 성수일로4길 35-11",
+          "lat": 37.54226,
+          "lon": 127.05307,
+          "source_type": "public_csv",
+          "match_method": "unique_name_region_nearby",
+          "source_batch": "2026-09-30",
+          "source_record_ids": [
+            "MA0101202309A0088028"
+          ],
+          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "anchor_id": "7f8163eb-42c4-40ce-a881-bed8b23d015b",
+          "anchor_distance_m": 204.1
+        },
+        {
+          "shop_id": "05f2c69a-2d2c-4760-88a6-60d30b3900e1",
+          "region_id": "seoul-seongdong",
+          "name": "카페비앤에스",
+          "aliases": [
+            "카페비앤에스",
+            "카페비앤에스"
+          ],
+          "source_name": "카페비앤에스",
+          "address": "서울 성동구 상원길 19",
+          "lat": 37.54588,
+          "lon": 127.04877,
+          "source_type": "public_csv",
+          "match_method": "unique_name_region_nearby",
+          "source_batch": "2026-09-30",
+          "source_record_ids": [
+            "MA0101202411A0108637"
+          ],
+          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
+          "anchor_id": "c256f861-869b-4a45-b99a-0b70cf47ab45",
+          "anchor_distance_m": 193.2
+        },
+        {
           "shop_id": "3ab7d46e-e6c0-425d-8aa6-168f2dd3b810",
           "region_id": "seoul-seongdong",
           "name": "리사르커피 성수점",
@@ -266,64 +269,40 @@
           ],
           "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
           "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
-          "anchor_id": "f6c5c929-d04a-466e-ac72-410777921070",
-          "anchor_distance_m": 68.5
-        },
-        {
-          "shop_id": "3cdd14f3-46bf-439a-90b9-81a208d0a333",
-          "region_id": "seoul-seongdong",
-          "name": "퍼프아웃",
-          "aliases": [
-            "퍼프아웃",
-            "퍼프아웃"
-          ],
-          "source_name": "퍼프아웃",
-          "address": "서울 성동구 연무장길 84",
-          "lat": 37.54139,
-          "lon": 127.05852,
-          "source_type": "public_csv",
-          "match_method": "unique_name_region_nearby",
-          "source_batch": "2026-09-30",
-          "source_record_ids": [
-            "MA0101202303A0035034"
-          ],
-          "address_url": "https://www.data.go.kr/data/15083033/fileData.do",
-          "coordinate_url": "https://www.data.go.kr/data/15083033/fileData.do",
-          "anchor_id": "3c823dd9-c0a2-4957-81cc-f7fc88984f1f",
-          "anchor_distance_m": 42.4
+          "anchor_id": "993bc6af-83f3-4dcc-af0d-ffa13ea3d2f4",
+          "anchor_distance_m": 149.6
         }
       ],
-      "unmatched_primary": []
+      "unmatched_primary": [
+        {
+          "id": "75b3b0f6-6a50-4273-8a17-b0501d84c557",
+          "name": "로우키"
+        },
+        {
+          "id": "aff59425-8260-468c-96de-f323a9ecf54b",
+          "name": "본지르르"
+        },
+        {
+          "id": "80ff46db-4b96-4c30-8b0b-204678d4c2b1",
+          "name": "스탠다드브레드 성수"
+        }
+      ]
     },
     {
       "id": "seoul-gangnam",
-      "anchor_week": "2026-12-20",
+      "anchor_week": "2026-12-27",
       "anchor_ids": [
-        "c78cffef-ce7d-4dd2-a95e-983485d62ee3",
         "11cab920-ee97-4ca9-8182-badea95e5ecb",
+        "c78cffef-ce7d-4dd2-a95e-983485d62ee3",
         "d439fd3c-5f6d-46bb-9d23-d50fd3cacd36",
         "6bc5a618-20ab-4244-b168-bc3e4f5c39c3",
         "64d35328-3350-4020-8f90-8e02c67de96d",
         "b3b24e67-cc8b-48c8-9c90-5486298f045d",
-        "e0975714-8aac-41cf-a2a1-1093692a5210",
-        "9af8b1af-7e6a-4dab-bfe0-0619875f2fd5",
         "40cddba0-f09c-48f2-aa00-c866b14fb1ff",
+        "e0975714-8aac-41cf-a2a1-1093692a5210",
         "69a552d0-790e-418d-8470-1072fa891f21"
       ],
       "shops": [
-        {
-          "record_id": "MA010120220810406470",
-          "name": "중선에프앤비",
-          "source_name": "중선에프앤비",
-          "branch": "",
-          "address": "서울 강남구 강남대로102길 25",
-          "lat": 37.50272,
-          "lon": 127.02744,
-          "industry_code": "I21201",
-          "industry": "카페",
-          "anchor_id": "c78cffef-ce7d-4dd2-a95e-983485d62ee3",
-          "anchor_distance_m": 25.0
-        },
         {
           "record_id": "MA0101202210A0072054",
           "name": "더벤티 강남점",
@@ -336,6 +315,19 @@
           "industry": "카페",
           "anchor_id": "11cab920-ee97-4ca9-8182-badea95e5ecb",
           "anchor_distance_m": 20.9
+        },
+        {
+          "record_id": "MA010120220810406470",
+          "name": "중선에프앤비",
+          "source_name": "중선에프앤비",
+          "branch": "",
+          "address": "서울 강남구 강남대로102길 25",
+          "lat": 37.50272,
+          "lon": 127.02744,
+          "industry_code": "I21201",
+          "industry": "카페",
+          "anchor_id": "c78cffef-ce7d-4dd2-a95e-983485d62ee3",
+          "anchor_distance_m": 25.0
         },
         {
           "record_id": "MA0101202504A0091579",
@@ -390,32 +382,6 @@
           "anchor_distance_m": 23.2
         },
         {
-          "record_id": "MA0101202602A0004364",
-          "name": "텐퍼센트커피신논현역점",
-          "source_name": "텐퍼센트커피신논현역점",
-          "branch": "",
-          "address": "서울 강남구 강남대로110길 15",
-          "lat": 37.504,
-          "lon": 127.02617,
-          "industry_code": "I21201",
-          "industry": "카페",
-          "anchor_id": "e0975714-8aac-41cf-a2a1-1093692a5210",
-          "anchor_distance_m": 21.5
-        },
-        {
-          "record_id": "MA010120220808571596",
-          "name": "더달달",
-          "source_name": "더달달",
-          "branch": "",
-          "address": "서울 강남구 강남대로102길 38-6",
-          "lat": 37.50318,
-          "lon": 127.02843,
-          "industry_code": "I21201",
-          "industry": "카페",
-          "anchor_id": "9af8b1af-7e6a-4dab-bfe0-0619875f2fd5",
-          "anchor_distance_m": 53.2
-        },
-        {
           "record_id": "MA010120220804462200",
           "name": "크라프트카페",
           "source_name": "크라프트카페",
@@ -427,6 +393,19 @@
           "industry": "카페",
           "anchor_id": "40cddba0-f09c-48f2-aa00-c866b14fb1ff",
           "anchor_distance_m": 36.1
+        },
+        {
+          "record_id": "MA0101202602A0004364",
+          "name": "텐퍼센트커피신논현역점",
+          "source_name": "텐퍼센트커피신논현역점",
+          "branch": "",
+          "address": "서울 강남구 강남대로110길 15",
+          "lat": 37.504,
+          "lon": 127.02617,
+          "industry_code": "I21201",
+          "industry": "카페",
+          "anchor_id": "e0975714-8aac-41cf-a2a1-1093692a5210",
+          "anchor_distance_m": 21.5
         },
         {
           "record_id": "MA010120220802514515",
@@ -491,7 +470,12 @@
           "anchor_distance_m": 159.7
         }
       ],
-      "unmatched_primary": []
+      "unmatched_primary": [
+        {
+          "id": "5b801312-092a-469a-b408-79485ed71c95",
+          "name": "소나"
+        }
+      ]
     }
   ]
 }
