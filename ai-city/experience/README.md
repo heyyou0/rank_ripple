@@ -1,4 +1,4 @@
-# RankRipple Experience v0.9.0 — 주간 도시 기록
+# RankRipple Experience v0.10.0 — Cloudflare 무료 배포 지원
 동일한 실측 GenRank 회차에 고정된 그룹 실험방에서 친구들이 각자 공개 전후 카페를 선택하고, 제출된 선택 기록만 집단 도시로 집계합니다. 개인 선택의 파동과 AI 추천 샌드박스(v0.3.0)도 유지됩니다.
 
 ## 1. 검토용 HTML
@@ -158,3 +158,58 @@ git apply ai-city/experience/genrank-validate-experience.patch
 - 가상 예시의 주차 4개는 현재 카탈로그를 이용한 명시적 합성 기록입니다. 해당 과거 주차의 실제 GenRank 데이터나 참가자 기록을 복원한 것이 아니며 DB에 저장하지 않습니다.
 - `npm test` 18건: 이전 14건 및 KST·연도 경계, 첫 제출 주차별 분리와 삭제, 변경 카탈로그/보관 기간, v0.8 DB 마이그레이션. `npm run test:ui`: 320/390/1440px 모의 DOM에서 주차 전환, 가상/실제 격리, 실제 HTTP로 주차 이동·재참여·과거 집계 삭제 및 기존 기능을 검증. `node test_builder.cjs ../web`: 저장소의 web 데이터를 사용한 생성기 회귀 검증.
 - 현재 참가자 데이터는 운영 수집 전입니다. 가상 예시에서 날짜 선택과 도시 변경을 검토할 수 있습니다. 실제 브라우저 실행 파일 부재로 CSS/모의 DOM/캔버스 검토만 수행했습니다. 실제 데이터의 변화는 공동 서버 배포 및 참여 기록이 축적되어야 관측할 수 있습니다.
+
+## v0.10.0 — Cloudflare Workers + SQLite Durable Objects
+
+v0.9.0의 개인 실험, 친구 공유 실험방, 실제 집단 도시, 주간 기록과 개인정보 보호 기준을 유지합니다. Cloudflare의 새 SQLite 저장소와 기존 Node.js/SQLite 서버는 **동일한 `backend.mjs`**에서 API 및 집계를 처리하며, 각 환경에 맞는 SQL/HTTP 어댑터만 다릅니다. 기존 Node/Docker 실행도 그대로 가능합니다. 실제 측정 데이터 `edition.json`은 변경하지 않았습니다.
+
+### 무료 플랜 배포 (GitHub 연동 권장)
+
+1. [Cloudflare Dashboard](https://dash.cloudflare.com/)에서 Workers Free 플랜을 선택합니다. 유료 플랜, Containers, 외부 DB 또는 유료 도메인이 필요하지 않습니다.
+2. Workers & Pages → Create application → GitHub 연결. RankRipple 저장소를 선택합니다.
+3. 아래 설정을 입력합니다. GitHub 브랜치는 실제 커밋이 완료된 배포용 브랜치로 지정합니다.
+
+| 설정 | 값 |
+|---|---|
+| Worker 이름 | `rankripple` (wrangler.toml과 같아야 함) |
+| Repository | `heyyou0/rank_ripple` |
+| Production branch | 승인 후 Cloudflare 배포용 브랜치 |
+| Root directory | `ai-city/experience` |
+| Build command | `npm ci && npm test` |
+| Deploy command | `npm run deploy:cloudflare` |
+| Node version | 24 (`.nvmrc` 또는 Build variable `NODE_VERSION=24`) |
+
+4. Workers Builds가 `wrangler.toml`의 custom build command로 pinned GenRank 데이터를 넣은 공개 HTML을 다시 생성한 후 배포합니다. 첫 배포에서 `new_sqlite_classes` 마이그레이션으로 SQLite Durable Object가 자동 생성됩니다. D1 별도 생성, DB 연결 문자열, GenRank API 키를 Cloudflare에 추가할 필요가 없습니다. 이미 사용 중인 Worker 이름과 충돌한다면 배포하기 전에 별도 이름 및 설정을 검토하세요.
+5. 생성된 `workers.dev` HTTPS 주소로 접속합니다. 브랜치 변경은 배포 설정에서 확인하고, 링크 공유 전 다음 검증을 진행합니다:
+   - `/`과 `/api/health`가 정상 응답하고 실제 선택 실험을 완료할 수 있는지.
+   - 별도 동의한 테스트 참가자가 오류 없이 참여할 수 있는지, 테스트 기록을 실제 집계에 남기지 않도록 철회했는지.
+   - 두 기기로 초대 링크를 열고 결과 및 삭제가 정상인지.
+   - 실제 운영 기록에 영향을 주지 않는 테스트 환경에서 재배포 후 영속성 확인.
+   - Workers 및 Durable Objects 무료 한도와 API 오류 확인.
+6. 이후에는 기존 Worker 이름, Durable Object 클래스명 `RankRippleStore`, 객체 이름 `rankripple-store-v1`, 기존 마이그레이션 태그 `v1`을 변경하지 않습니다. 다른 계정·namespace·Worker 이름으로 배포하면 기존 데이터에 다시 연결되지 않습니다. 새로운 스키마 마이그레이션은 별도 검증이 필요합니다. 로컬 Node 데이터베이스는 자동 업로드하지 않습니다.
+
+CLI를 사용하는 경우 Node.js 24 이상에서 `npm ci`, `npm test`, `npm run test:cloudflare` 후 본인 계정에서 `npx wrangler login`과 `npm run deploy:cloudflare`를 실행합니다. 배포 명령은 실제 공개 Worker를 생성/갱신하므로 계정과 대상이 정확한지 먼저 확인하세요.
+
+### 구조 / 안정성
+
+- `worker.mjs`: API 경로만 같은 안정적인 Durable Object로 라우팅합니다. `node:sqlite`의 파일 DB를 Cloudflare 런타임에 쓰지 않습니다. 대신 SQLite SQL cursor를 동기적으로 소비하고, 트랜잭션을 `ctx.storage.transactionSync()`로 처리합니다.
+- `backend.mjs`: 공유 방, 집단 도시, 주간 이력, 입력 검증, 권한 해시, 중복 방지, 보관 및 집계를 Node와 Worker 모두 동일하게 처리합니다. Node 기존 DB의 v0.8→v0.9 마이그레이션은 보존합니다. Cloudflare의 첫 저장소는 현재 스키마로 생성됩니다.
+- 정적 자산은 `cf-public/`에 생성된 HTML 두 파일만 제공합니다. 원본 소스, JSON 데이터 파일, 비밀키 파일, SQLite 원본은 웹에서 직접 접근할 수 없습니다. HTML에는 공개 GenRank 데이터가 기존 방식대로 포함됩니다. CSP·referrer·nosniff 헤더를 설정하고 API 응답은 브라우저에 캐시하지 않습니다.
+- 공개 도시·이력 집계는 짧은 15초의 인스턴스 메모리 캐시를 사용합니다. 참여자별 제출 여부는 캐시하지 않고, 신규 제출·철회·청소 시 공개 통계의 캐시를 무효화합니다. 무료 SQL 읽기 사용량을 줄이기 위한 설계입니다.
+- Cloudflare에서는 일시적으로 처리한 CF-Connecting-IP만 요청 제한 키로 사용하며 운영 DB에 IP를 저장하지 않습니다. 외부에서 위조한 내부 헤더는 덮어씁니다. 기존 35 쓰기/180 읽기(분당·IP당) 한도는 유지하고, 오브젝트 재시작 시 메모리 제한 카운터는 초기화됩니다. 대규모 공격에 대한 완전한 방어를 제공하지는 않습니다.
+- 요청이 없어도 Durable Object Alarm으로 매시간 정상 만료 청소를 수행합니다. API에서는 만료된 기록을 즉시 집계에서 제외합니다. 장애나 알람 지연 시 물리적 청소는 늦춰질 수 있습니다. 서비스 DB에서 참여 철회는 즉시 반영됩니다.
+- Cloudflare의 SQLite PITR 기능은 과거 30일의 DB 상태 복구를 지원합니다. 운영 DB 삭제 후에도 복구용 기록이 최대 30일 더 남을 수 있다는 내용을 도시와 방 참여 동의 화면에 표시합니다. 서비스 운영 중 삭제 기록을 복원하지 않는 정책을 적용해야 합니다. 자세한 내용: https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api
+- 무료 계획은 제한을 초과하면 서비스가 오류를 반환할 수 있습니다. Workers 요청 한도와 Durable Objects 요청·실행시간·SQL 행 읽기/쓰기 한도를 모두 확인해야 합니다. 현재 후보 카탈로그 및 최대 10,000 기록·200방 정책으로 초기 공모전 규모를 목표로 하며 요청 한도만으로 10만 참가자를 보장하지 않습니다. 실제 트래픽에 맞춰 경량화하거나 이용 한도를 조정해야 합니다.
+- 기존 GenRank 데이터 갱신 워크플로는 이번 변경에서 수정하지 않았습니다. 자동 배포는 `edition.json`이 업데이트된 동일 배포용 브랜치에 새 커밋이 들어올 때 수행되도록 설정해야 합니다.
+
+### 검증
+
+- `npm test`: 기존 Node 서버 테스트 18개.
+- `npm run test:ui`: 모바일 320/390px 및 데스크톱 1440px 모의 DOM, 캔버스 렌더링, 기존 실제 HTTP UI 흐름.
+- `npm run test:cloudflare`: Wrangler dry-run 번들을 Miniflare의 실제 로컬 workerd와 SQLite Durable Object에서 실행하는 종합 테스트. 정적 HTML과 보안 헤더, API 오류, 동의, 중복 경쟁 요청, 권한 분리, 방과 도시 기록 분리, 저장소 재시작, 새 카탈로그 배포, 과거 데이터 삭제·캐시 일관성, 위조 내부 헤더 차단을 확인합니다.
+- 참고: 이 환경에서 `wrangler dev` 자체는 네트워크 인터페이스 열람 오류(uv_interface_addresses)로 실행되지 않았으나, 동일 번들을 실제 workerd 런타임으로 실행하는 Miniflare 테스트는 수행했습니다. 아직 외부 Cloudflare 계정의 운영 배포는 진행하지 않았습니다.
+
+공식 문서:
+- https://developers.cloudflare.com/workers/ci-cd/builds/
+- https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/
+- https://developers.cloudflare.com/durable-objects/platform/pricing/

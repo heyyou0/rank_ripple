@@ -1,0 +1,24 @@
+name = "rankripple"
+main = "worker.mjs"
+compatibility_date = "2026-12-17"
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "node build_cloudflare.mjs"
+
+[assets]
+directory = "./cf-public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[durable_objects.bindings]]
+name = "RANKRIPPLE_STORE"
+class_name = "RankRippleStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RankRippleStore"]
+
+[observability]
+enabled = false

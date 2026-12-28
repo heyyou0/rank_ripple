@@ -14,7 +14,7 @@ function stopGroupPoll(){if(groupState.poll!==null){clearTimeout(groupState.poll
 function openGroup(){groupState.error="";groupState.notice="";if(!groupState.localRegion||groupState.localRegion.edition!==edition().edition)loadLocal(edition());setPage("group");if(groupState.mode==="live"&&groupState.online===null)probeGroupServer().then(ok=>{if(!ok&&state.page==="group"&&groupState.mode==="live"&&!groupState.joinInput&&!groupState.room){groupState.mode="local";groupState.notice="공유 서버에 연결할 수 없어 기기 내 모아보기로 전환했어요.";rerenderGroup()}});}
 function rerenderGroup(){if(state.page==="group")render()}
 function setGroupMode(mode){groupState.mode=mode;groupState.error="";groupState.notice="";groupState.round=-1;groupState.after=true;if(mode==="local"&&(!groupState.localRegion||groupState.localRegion.edition!==edition().edition))loadLocal(edition());rerenderGroup();if(mode==="live"&&groupState.online===null)probeGroupServer()}
-const groupErrors={SUBMISSION_REQUIRED:"내 선택을 제출한 뒤 비교 참여 여부를 정할 수 있어요.",ROOM_NOT_FOUND:"존재하지 않거나 14일 보관 기간이 지난 방이에요.",MEMBER_REQUIRED:"참여 권한이 없거나 이미 탈퇴한 방이에요.",CONSENT_REQUIRED:"참여 동의를 먼저 확인해 주세요.",ROOM_FULL:"이 방은 최대 참여 인원에 도달했어요.",ROOM_LIMIT:"현재 생성 가능한 방이 가득 찼어요.",EDITION_MISMATCH:"실험 회차 또는 매장 조합이 다릅니다. 방에 지정된 조합으로 다시 참여해 주세요.",INVALID_CHOICES:"완료된 선택 기록이 올바르지 않아요.",ALREADY_SUBMITTED:"이미 제출한 기록입니다. 한 참여 권한으로는 한 번만 제출할 수 있어요.",RATE_LIMIT:"요청이 많습니다. 잠시 뒤 다시 시도해 주세요.",BAD_ROOM:"방 코드는 12자리 영문 A–F 또는 숫자입니다.",NETWORK:"공유 서버에 연결할 수 없습니다. 연결 상태를 확인하거나 기기 내 모아보기를 이용하세요."};
+const groupErrors={SUBMISSION_REQUIRED:"내 선택을 제출한 뒤 비교 참여 여부를 정할 수 있어요.",ROOM_NOT_FOUND:"존재하지 않거나 14일 보관 기간이 지난 방이에요.",MEMBER_REQUIRED:"참여 권한이 없거나 이미 탈퇴한 방이에요.",CONSENT_REQUIRED:"참여 동의를 먼저 확인해 주세요.",ROOM_FULL:"이 방은 최대 참여 인원에 도달했어요.",ROOM_LIMIT:"현재 생성 가능한 방이 가득 찼어요.",EDITION_MISMATCH:"실험 회차 또는 매장 조합이 다릅니다. 방에 지정된 조합으로 다시 참여해 주세요.",INVALID_CHOICES:"완료된 선택 기록이 올바르지 않아요.",ALREADY_SUBMITTED:"이미 제출한 기록입니다. 한 참여 권한으로는 한 번만 제출할 수 있어요.",RATE_LIMIT:"요청이 많습니다. 잠시 뒤 다시 시도해 주세요.",BAD_ROOM:"방 코드는 12자리 영문 A–F 또는 숫자입니다.",STORAGE_UNAVAILABLE:"공유 저장소가 잠시 응답하지 않아요. 잠시 후 다시 시도해 주세요.",NETWORK:"공유 서버에 연결할 수 없습니다. 연결 상태를 확인하거나 기기 내 모아보기를 이용하세요."};
 async function roomAPI(url,options={}){
  const headers={Accept:"application/json"};if(options.body!==undefined)headers["Content-Type"]="application/json";if(options.token)headers.Authorization="Bearer "+options.token;
  let controller=typeof AbortController!=="undefined"?new AbortController():null,timer=controller?setTimeout(()=>controller.abort(),8000):null;
@@ -85,7 +85,7 @@ function leaveRoom(){return groupAction(async()=>{
  const r=groupState.room;if(!r)return;
  await roomAPI("/api/rooms/"+r.code+"/member",{method:"DELETE",token:groupState.token});
  storeDel(tokenKey(r.code));if(storeGet("rankripple.room.last")===r.code)storeDel("rankripple.room.last");
- groupState.room=null;groupState.token="";groupState.invite=null;groupState.notice="내 참여 기록을 서버에서 삭제했습니다.";
+ groupState.room=null;groupState.token="";groupState.invite=null;groupState.notice="내 참여 기록을 운영 DB에서 삭제했습니다.";
  })}
 function beginGroupExperiment(r){rememberChallenge(r);state.experimentRegion=r;state.regionId=r.id;resetChoices();state.recordEdition=r.edition;setPage("mission")}
 function localAdd(value){
@@ -98,7 +98,7 @@ function localAdd(value){
 }
 function demoRecords(region){return Array.from({length:4},(_,i)=>region.rounds.map((r,j)=>({before:r.options[(i+j)%3],after:r.options[i%2===0?(i+j+1)%3:(i+j)%3]})))}
 function localAggregate(){const r=groupState.localRegion;return GroupCore.aggregate(r,groupState.demo?demoRecords(r):groupState.codes.map(c=>GroupCore.decode(r,c)))}
-function roomConsent(){return `<label class="group-consent"><input type="checkbox" id="roomConsent"><span>선택 전후의 매장 ID·실험 회차와 참여 권한을 저장하고, 완료한 방 참여자에게 집계 결과를 공유하는 데 동의합니다. 방은 생성 후 최대 14일 보관되며, 탈퇴하면 내 기록이 삭제됩니다. 이름·연락처는 받지 않지만 소규모 방에서는 다른 사람의 선택을 추론할 수 있습니다.</span></label>`}
+function roomConsent(){return `<label class="group-consent"><input type="checkbox" id="roomConsent"><span>선택 전후의 매장 ID·실험 회차와 참여 권한을 저장하고, 완료한 방 참여자에게 집계 결과를 공유하는 데 동의합니다. 운영 DB에서 방은 생성 후 14일간 이용할 수 있으며 만료 시 집계에서 제외되고 이후 주기적으로 삭제됩니다. 탈퇴하면 내 기록이 삭제됩니다. Cloudflare 배포 시 삭제된 기록도 복구용 기록에 최대 30일 추가로 남을 수 있습니다. 이름·연락처는 받지 않지만 소규모 방에서는 다른 사람의 선택을 추론할 수 있습니다.</span></label>`}
 function groupStatus(){return `<div class="group-status" role="status">${groupState.error?`<div class="group-error">${esc(groupState.error)}</div>`:""}${groupState.notice?`<div class="group-notice">${esc(groupState.notice)}</div>`:""}${groupState.storageOK?"":'<div class="group-notice">이 브라우저의 저장소가 제한되어 새로고침하면 참여 권한 또는 로컬 기록을 잃을 수 있어요.</div>'}</div>`}
 function inviteLink(code){try{const u=new URL(window.location.href);u.search="";u.hash="";u.searchParams.set("room",code);return u.href}catch{return ""}}
 const communityMetrics=[["changed","목적지를 바꾼 비율"],["toward","더 많은 언급 매장으로 변경"],["away","더 적은 언급 매장으로 변경"],["outsideAfter","최종 상위 10위 밖 후보 선택"]];
@@ -114,7 +114,7 @@ function communityPanel(room){
  const safety='<p class="meta">다른 방 비율은 5%p 단위로 반올림합니다. 참여 권한별 기록이며 고유 인원이나 전체 소비자의 행동을 뜻하지 않습니다. 반복 조회에 따른 추론 가능성이 있습니다.</p>';
  let content;
  if(!room.communityOptIn){
-  content=`<p class="sub">친구들과의 선택 변화를 같은 회차에 참여한 다른 방과 비교해 보세요.</p><label class="group-consent"><input id="communityConsent" type="checkbox"><span>별도로 동의합니다. 내 방 제출 기록을 다른 방과의 비교 집계에 포함합니다. 다른 방에는 개별 기록이 아닌 합산 비율과 표본 규모만 표시되며, 언제든 철회할 수 있습니다. 방 생성 후 최대 14일 보관됩니다. 반복 조회 시 집계 변화를 통해 일부 선택을 추론할 가능성이 있습니다.</span></label><button class="btn primary" id="communityOptIn">동의 후 비교</button>`;
+  content=`<p class="sub">친구들과의 선택 변화를 같은 회차에 참여한 다른 방과 비교해 보세요.</p><label class="group-consent"><input id="communityConsent" type="checkbox"><span>별도로 동의합니다. 내 방 제출 기록을 다른 방과의 비교 집계에 포함합니다. 다른 방에는 개별 기록이 아닌 합산 비율과 표본 규모만 표시되며, 언제든 철회할 수 있습니다. 운영 DB 기준 방 생성 후 최대 14일이며, Cloudflare 복구용 기록은 삭제 후 최대 30일 추가 보관될 수 있습니다. 반복 조회 시 집계 변화를 통해 일부 선택을 추론할 가능성이 있습니다.</span></label><button class="btn primary" id="communityOptIn">동의 후 비교</button>`;
  }else{
   const body=c.status==="ready"?`<div class="community-count"><b>${c.records}개</b> 비교 기록 · 다른 방 ${c.rooms}개</div>${benchmarkRows(room.region,room.aggregate,c.rates)}${safety}`:c.status==="waiting_room"?'<div class="community-wait"><strong>우리 방 제출을 기다리고 있어요</strong><p>우리 방에 2개 이상의 제출 기록이 생기면 비교를 시작할 수 있어요.</p></div>':`<div class="community-wait"><strong>다른 방의 참여 기록이 모이고 있어요</strong><p>같은 지역·회차에서 현재 방을 제외한 ${c.minimumRooms}개 이상의 방, 별도 동의 기록 ${c.minimumRecords}개 이상이 필요합니다. 조건을 충족하면 자동으로 열려요.</p></div>`;
   content=body+'<button class="small-btn" id="communityOptOut">비교 동의 철회</button>';

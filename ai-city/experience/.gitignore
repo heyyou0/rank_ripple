@@ -4,3 +4,7 @@ data/
 *.sqlite-shm
 *.sqlite-wal
 .env
+.wrangler/
+cf-public/
+.dev.vars
+.dev.vars.*
