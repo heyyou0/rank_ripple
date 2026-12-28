@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {mkdtempSync,rmSync,readFileSync,writeFileSync,copyFileSync,mkdirSync} from 'node:fs';
+import {mkdtempSync,rmSync,readFileSync,writeFileSync,copyFileSync,mkdirSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -15,7 +15,7 @@ const body=(r,kind)=>({regionId:r.id,edition:r.edition,consent:true,records:choi
 const route=r=>'/api/city?regionId='+r.id+'&datasetEdition='+r.edition,history=r=>'/api/city/history?regionId='+r.id;
 const url='https://rankripple.test';
 const CLI=path.join(HERE,'node_modules','wrangler','bin','wrangler.js');
-const sourceFiles=['worker.mjs','backend.mjs','group_core.cjs','city_core.cjs','edition.json','wrangler.toml','package.json','build_cloudflare.mjs','build_experience.mjs','template.html','experience.js','group_ui.js','journal.js','city_ui.js','review_ratings.json'];
+const sourceFiles=['worker.mjs','backend.mjs','group_core.cjs','city_core.cjs','edition.json','wrangler.toml','package.json','build_cloudflare.mjs','build_experience.mjs','seo.mjs','template.html','experience.js','group_ui.js','journal.js','city_ui.js','review_ratings.json'];
 function build(root,out){
  const output=execFileSync(process.execPath,[CLI,'deploy','--dry-run','--outdir',out],{cwd:root,encoding:'utf8',env:{...process.env,WRANGLER_SEND_METRICS:'false',WRANGLER_HIDE_BANNER:'true'}});
  assert.match(output,/dry-run: exiting/);assert.match(output,/Durable Object/);
@@ -40,11 +40,24 @@ test('Cloudflare compiled Worker + actual local workerd SQLite Durable Object: a
  const dir=mkdtempSync(path.join(tmpdir(),'rr-cf-test-')),out=path.join(dir,'build'),db=path.join(dir,'storage'),initial=path.join(dir,'initial'),revision=path.join(dir,'revision'),out2=path.join(dir,'build2');let mf;
  try{
   mkdirSync(initial);
+  symlinkSync(path.join(HERE,"node_modules"),path.join(initial,"node_modules"),"junction");
   for(const f of sourceFiles)copyFileSync(path.join(HERE,f),path.join(initial,f));
   copyFileSync(path.join(HERE,'test-fixtures','edition.json'),path.join(initial,'edition.json'));
   build(initial,out);
   mf=runtime(initial,out,db);let req=client(mf);
   const html=await mf.dispatchFetch(url+'/');assert.equal(html.status,200);assert.match(html.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(html.headers.get('x-content-type-options'),'nosniff');assert.equal(await html.text(),readFileSync(path.join(initial,'cf-public','index.html'),'utf8'));
+  // Crawl all public URLs through the actual asset server (not a fake static router).
+  const robots=await mf.dispatchFetch(url+'/robots.txt');assert.equal(robots.status,200);assert.match(await robots.text(),/Sitemap:/);
+  const map=await mf.dispatchFetch(url+'/sitemap.xml');assert.equal(map.status,200);
+  const pages=[...(await map.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>new URL(m[1]).pathname);
+  assert.ok(pages.length>4);
+  for(const p of pages){
+   const response=await mf.dispatchFetch(url+p,{redirect:'manual'});assert.equal(response.status,200,p);
+   const content=await response.text();assert.match(content,/<h1>/);assert.match(content,/property="og:image"/);
+   const image=new URL(content.match(/property="og:image" content="([^"]+)"/)[1]).pathname;
+   const graphic=await mf.dispatchFetch(url+image);assert.equal(graphic.status,200,image);assert.match(graphic.headers.get('content-type'),/image\/png/);
+  }
+  assert.equal((await mf.dispatchFetch(url+'/cafes/not-a-region/')).status,404);
   const release=await mf.dispatchFetch(url+'/release.json');assert.equal(release.status,200);
   const metadata=await release.json();assert.equal(metadata.editionSha256,createHash('sha256').update(readFileSync(path.join(initial,'edition.json'))).digest('hex'));
   assert.deepEqual(metadata.regions.map(r=>r.week),bundle.regions.map(r=>r.week));
@@ -80,6 +93,7 @@ test('Cloudflare compiled Worker + actual local workerd SQLite Durable Object: a
   assert.equal((await req(route(base))).data.records,11);assert.equal((await req(p,'GET',undefined,auth)).data.aggregate.members,2);
   // Build a new catalog in isolation; retain the same worker/class name and persisted database.
   mkdirSync(revision);
+  symlinkSync(path.join(HERE,"node_modules"),path.join(revision,"node_modules"),"junction");
   for(const f of sourceFiles)copyFileSync(path.join(HERE,f),path.join(revision,f));
   writeFileSync(path.join(revision,'edition.json'),JSON.stringify({...bundle,challenges:bundle.challenges.filter(r=>r.edition!==variant.edition)}));
   build(revision,out2);

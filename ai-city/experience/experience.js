@@ -366,5 +366,7 @@ size();
  function stop(){stopped=true;observer?.disconnect();if(!observer)window.removeEventListener?.("resize",size);if(frame)cancelAnimationFrame(frame);frame=0}
  anims.push(stop);return{update:start,setChanged:a=>{changed=[...a];drawNow()},replayFrom,refresh:size,stop};
 }
+// A public question page can open the correct region, without revealing AI data in the experiment.
+try{if(window.location?.href){const requested=new URL(window.location.href).searchParams.get("region");if(VALID.some(r=>r.id===requested))state.regionId=requested}}catch{}
 render();
 initGroupEntry();

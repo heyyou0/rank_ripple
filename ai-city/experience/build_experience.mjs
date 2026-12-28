@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import GroupCore from './group_core.cjs';
+import {metadata,homeMeta,homeMarkup} from './seo.mjs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {pathToFileURL,fileURLToPath} from 'node:url';
@@ -7,8 +8,8 @@ const dir=path.dirname(fileURLToPath(import.meta.url));
 const [sourceRoot=path.join(dir,'../web'),output=path.join(dir,'preview.html'),pinnedFile=path.join(dir,'edition.json')]=process.argv.slice(2);
 function renderPreview(bundle,output){
 const template=fs.readFileSync(path.join(dir,'template.html'),'utf8'),js=['group_core.cjs','city_core.cjs','group_ui.js','journal.js','city_ui.js','experience.js'].map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n');
-const html=template.replace('__BUNDLE__',JSON.stringify(bundle).replace(/</g,'\\u003c')).replace('__SCRIPT__',()=>js);
-if(html.includes('__BUNDLE__')||html.includes('__SCRIPT__'))throw Error('치환 실패');
+const html=template.replace('__SEO_META__',()=>metadata(homeMeta)).replace('__STATIC_HOME__',()=>homeMarkup(bundle)).replace('__BUNDLE__',JSON.stringify(bundle).replace(/</g,'\\u003c')).replace('__SCRIPT__',()=>js);
+if(html.includes('__BUNDLE__')||html.includes('__SCRIPT__')||html.includes('__SEO_META__')||html.includes('__STATIC_HOME__'))throw Error('치환 실패');
 fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output+'.tmp',html);fs.renameSync(output+'.tmp',output);
 console.log('Saved',output,Buffer.byteLength(html));
 }

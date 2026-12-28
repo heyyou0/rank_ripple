@@ -355,4 +355,13 @@ async function liveUI(){
   console.log('PASS live UI real HTTP: create, invite, independent browser join, gated aggregate, exact submission, persisted resume, community consent/threshold/rates/withdrawal, room withdrawal');
  }finally{await new Promise(resolve=>server.close(resolve))}
 }
+// Crawlable region question pages link to a valid first-screen region, without pre-revealing AI evidence.
+for(const w of [320,390,1440]){
+ const direct=boot(w,code,true,{location:{href:"https://rankripple.test/?region=seoul-gangnam",protocol:"https:"}});
+ assert.equal(direct.run('edition().id'),'seoul-gangnam');
+ direct.click('start');assert.equal(classes.length,3);assert.doesNotMatch(DOM.main.innerHTML,/role-chip|model-pill/);
+ const invalid=boot(w,code,true,{location:{href:"https://rankripple.test/?region=invalid",protocol:"https:"}});
+ assert.equal(invalid.run('edition().id'),'seoul-seongdong');
+}
+console.log("PASS direct question links: valid region selection, invalid fallback and hidden first-round evidence");
 liveUI().catch(e=>{console.error(e);process.exitCode=1});

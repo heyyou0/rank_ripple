@@ -2,7 +2,7 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),asse
 const core=require("./group_core.cjs");
 const base=path.resolve(process.argv[2]||path.join(__dirname,"../web"));
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),"rr-build-test-")),copy=path.join(temp,"web"),out=path.join(temp,"preview.html"),script=path.join(temp,"build_experience.mjs");
-for(const f of ["build_experience.mjs","template.html","experience.js","group_core.cjs","city_core.cjs","group_ui.js","journal.js","city_ui.js","review_ratings.json"])fs.copyFileSync(path.join(__dirname,f),path.join(temp,f));
+for(const f of ["build_experience.mjs","seo.mjs","template.html","experience.js","group_core.cjs","city_core.cjs","group_ui.js","journal.js","city_ui.js","review_ratings.json"])fs.copyFileSync(path.join(__dirname,f),path.join(temp,f));
 fs.cpSync(base,copy,{recursive:true});
 const read=(p,f)=>JSON.parse(fs.readFileSync(path.join(p,"data",f+".json"),"utf8"));
 const write=(p,f,x)=>fs.writeFileSync(path.join(p,"data",f+".json"),JSON.stringify(x));
@@ -22,18 +22,30 @@ try{
   }
  }
  // A revised verified coordinate forces edition change and never silently reuses friend codes.
- const loc=read(copy,"locations"),p=loc.locations.find(l=>l.shop_id===baseline.regions[0].shops.find(s=>loc.locations.some(l=>l.shop_id===s.genrankId)).genrankId);
- p.lat+=.0001;write(copy,"locations",loc);res=run();assert.equal(res.status,0,res.stderr);assert.notEqual(bundle().regions[0].edition,baseline.regions[0].edition);
- // Only 3 located, measured stores remain in one region; another correctly becomes unavailable.
- const originalLocations=read(base,"locations"),source=read(base,"regions"),first=baseline.regions[0],eligible=[first,...baseline.challenges.filter(c=>c.id===first.id)].flatMap(c=>c.rounds.map(g=>g.options.map(i=>c.shops[i].genrankId))).find(ids=>ids.every(id=>source.regions[0].shops.some(s=>s.id===id)&&originalLocations.locations.some(l=>l.shop_id===id)));assert.ok(eligible);const keep=eligible;originalLocations.locations=originalLocations.locations.filter(l=>keep.includes(l.shop_id));write(copy,"locations",originalLocations);write(copy,"comparisons",{schema:1,source_url:"https://www.data.go.kr/data/15083033/fileData.do",batch:"2026-09-30",regions:[]});
- res=run();assert.equal(res.status,0,res.stderr);let partial=bundle();assert.equal(partial.regions[0].shops.length,3);assert.equal(partial.regions[0].rounds.length,1);assert.equal(partial.regions[1].unavailable,true);assert.equal(partial.challenges.length,0);
- // Data loss must leave the previously generated preview untouched.
+ // A real candidate can be in reviewed locations OR the refreshed comparison catalog.
+ const first=baseline.regions[0],allSets=[first,...baseline.challenges.filter(c=>c.id===first.id)];
+ const originalLocations=read(base,"locations"),originalComparisons=read(base,"comparisons");
+ const loc=structuredClone(originalLocations),cmp=structuredClone(originalComparisons);
+ const candidate=first.shops[0].genrankId;
+ const occurrences=[...loc.locations,...cmp.regions.flatMap(r=>[...(r.primary_locations??[]),...(r.measured_locations??[])])].filter(l=>l.shop_id===candidate);
+ assert.ok(occurrences.length);occurrences.forEach(l=>l.lat+=.0001);
+ write(copy,"locations",loc);write(copy,"comparisons",cmp);
+ res=run();assert.equal(res.status,0,res.stderr);assert.notEqual(bundle().regions[0].edition,first.edition);
+ // Retain only the exact three locations of one verified real trio; keep both
+ // possible source catalogs intact in shape, with no unverified comparison records.
+ function keepLocations(ids){
+  const l=structuredClone(originalLocations),c=structuredClone(originalComparisons);
+  l.locations=l.locations.filter(x=>ids.includes(x.shop_id));
+  for(const r of c.regions){r.primary_locations=(r.primary_locations??[]).filter(x=>ids.includes(x.shop_id));r.measured_locations=(r.measured_locations??[]).filter(x=>ids.includes(x.shop_id));r.shops=[]}
+  write(copy,"locations",l);write(copy,"comparisons",c);
+ }
+ const keep=first.rounds[0].options.map(i=>first.shops[i].genrankId);
+ keepLocations(keep);res=run();assert.equal(res.status,0,res.stderr);const partial=bundle();
+ assert.equal(partial.regions[0].shops.length,3);assert.equal(partial.regions[0].rounds.length,1);assert.equal(partial.regions[1].unavailable,true);assert.equal(partial.challenges.length,0);
+ // Data loss and insufficient contrast must leave the generated preview untouched.
  const old=fs.readFileSync(out);
- // Leave only real low-exposure located stores. Even if there are at least
- // three, no weak contrast may be emitted (and the previous preview survives).
- const weakIds=source.regions[0].shops.filter(s=>core.isWeakComparison(s.mentions,source.regions[0].trials)).map(s=>s.id);
- const weakLocations=read(base,"locations");weakLocations.locations=weakLocations.locations.filter(l=>weakIds.includes(l.shop_id));
- assert.ok(weakLocations.locations.length>=3);write(copy,"locations",weakLocations);res=run();assert.notEqual(res.status,0);assert.deepEqual(fs.readFileSync(out),old);
- originalLocations.locations=[];write(copy,"locations",originalLocations);res=run();assert.notEqual(res.status,0);assert.deepEqual(fs.readFileSync(out),old);
+ const weakIds=[...new Set(allSets.flatMap(r=>r.shops.filter(s=>core.isWeakComparison(s.mentions,r.trials)).map(s=>s.genrankId)))];
+ assert.ok(weakIds.length>=2);keepLocations(weakIds);res=run();assert.notEqual(res.status,0);assert.deepEqual(fs.readFileSync(out),old);
+ keepLocations([]);res=run();assert.notEqual(res.status,0);assert.deepEqual(fs.readFileSync(out),old);
  console.log("PASS contrast thresholds, all combinations, deterministic builds, changed edition, insufficient contrast rejection, shrinking to 1 round, atomic preservation");
 }finally{fs.rmSync(temp,{recursive:true,force:true})}

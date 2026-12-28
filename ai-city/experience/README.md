@@ -1,3 +1,44 @@
+# RankRipple Experience — 현재 운영 및 개발 안내
+
+**v0.11.0 · [공개 서비스](https://rankripple.sooinkim2084.workers.dev/) · [프로젝트 개요](../../README.md)**
+
+현재 제출 기능은 개인 선택 실험, 가상 도시 실험, 같은 후보 조합의 친구 공유, 그룹방, 개인 일지, 동의 기반 실제 도시와 주간 기록입니다. 이전 개발 이력은 아래에 보존합니다.
+
+## 빠른 실행과 배포
+
+Node.js 24 이상. 이 폴더(`ai-city/experience`)에서:
+
+```bash
+npm ci
+npm run build
+npm test
+npm start
+```
+
+- http://localhost:8000 : Node HTTP + SQLite 서버. 개인 체험과 공유 API를 검증합니다.
+- `preview.html` : 서버 없이 개인 실험과 가상 기록을 검토합니다.
+- `npm run build:cloudflare` : `cf-public/`에 공개 HTML, 측정 자료 페이지, sitemap, robots, OG PNG 및 release.json을 재생성합니다.
+- `npm run dev:cloudflare` : 로컬 Worker (Wrangler).
+- 운영 Cloudflare Workers Builds: **main**, root `ai-city/experience`, build `npm ci && npm test`, deploy `npm run deploy:cloudflare`. 기존 Worker와 SQLite Durable Object의 이름·마이그레이션을 유지합니다.
+- GenRank 데이터의 자동 갱신은 [main 워크플로](../../.github/workflows/genrank-refresh-deploy.yml)에서만 수행합니다. [공개 release.json](https://rankripple.sooinkim2084.workers.dev/release.json) / [검증 성공 실행](https://github.com/heyyou0/rank_ripple/actions/runs/52282044766).
+
+## 검증 및 데이터 범위
+
+```bash
+npm test
+npm run test:ui
+node test_builder.cjs ../web
+npm run test:cloudflare
+```
+
+정적 자료 페이지는 최신 검증 edition의 전체 실험 조합에서 실제로 등장하는 매장을 중복 제거해 생성합니다. 검색 노출 주소는 카테고리, 지역 질문, GenRank 매장 ID 기준으로 유지됩니다. 다음 회차에서 사라진 후보는 새 sitemap에서 제외되며, 이전에 있던 개별 주소는 404로 응답합니다(0건으로 지어내지 않음). 공개 자료 페이지는 참가자 선택 기록을 포함하지 않습니다.
+
+실제 도시 집계는 같은 지역·후보 카탈로그·한국 시간 제출 주차의 별도 동의 기록만 사용하며, 최소 10개 브라우저 제출 기록 및 매장별 10회 제시 기준을 적용합니다. 그룹방은 분리 운영하며 개인 일지는 기기 내 저장입니다. 실제 참여 기록에는 철회와 30일 만료 정책이 적용됩니다. 가상 예시는 저장된 실제 기록이 아닙니다. 아래의 이전 개발 기록에 상세 정의와 제한이 있습니다.
+
+## 개발 이력 (참고용)
+
+아래에는 당시의 구현·검증 및 미배포 상태에 대한 기록이 포함되어 있습니다. 현재 운영 방식은 위 안내와 v0.11.0 절을 우선합니다.
+
 # RankRipple Experience v0.10.0 — Cloudflare 무료 배포 지원
 동일한 실측 GenRank 회차에 고정된 그룹 실험방에서 친구들이 각자 공개 전후 카페를 선택하고, 제출된 선택 기록만 집단 도시로 집계합니다. 개인 선택의 파동과 AI 추천 샌드박스(v0.3.0)도 유지됩니다.
 

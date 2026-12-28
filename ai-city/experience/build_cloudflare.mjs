@@ -3,6 +3,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {writeSeo} from './seo.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const out=path.join(here,'cf-public');
 rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true});
@@ -11,6 +12,7 @@ execFileSync(process.execPath,[path.join(here,'build_experience.mjs'),'--pinned'
 copyFileSync(path.join(out,'index.html'),path.join(out,'preview.html'));
 const editionBytes=readFileSync(path.join(here,'edition.json'));
 const edition=JSON.parse(editionBytes);
+await writeSeo(out,edition);
 writeFileSync(path.join(out,'release.json'),JSON.stringify({
  version:JSON.parse(readFileSync(path.join(here,'package.json'),'utf8')).version,
  editionSha256:createHash('sha256').update(editionBytes).digest('hex'),

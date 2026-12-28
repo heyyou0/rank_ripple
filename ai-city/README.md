@@ -1,3 +1,20 @@
+# RankRipple 개발 문서
+
+현재 공모전 제출본은 **[RankRipple Experience](experience/README.md)** 입니다. [공개 서비스](https://rankripple.sooinkim2084.workers.dev/) · [최상위 README](../README.md)
+
+```bash
+cd ai-city/experience
+npm ci
+npm run build
+npm test
+npm start
+```
+
+아래 내용은 초기 상권 시뮬레이터의 기술 기록입니다. 이전 버전의 실행·측정·수동 갱신 설명은 현재 운영 설정이 아닙니다.
+
+<details>
+<summary>이전 상권 시뮬레이터 문서 (v0.6.1)</summary>
+
 # RankRipple — 100명의 손님이 AI를 켜면
 GenRank.com 개발·영상 공모전 2027 개발 트랙 | 프로토타입 0.6.1 (2026-12-27)
 
@@ -145,3 +162,5 @@ JS 46개 + Python 30개 테스트 통과(현 저장 에디션 및 장애 모의 
 | 1/6–11 | 재심사·검수·최종 제출 |
 
 현 단계는 실제 GenRank 데이터 수집 검증 및 모델별 및 실제 위치 기반 가상 실험을 구현한 프로토타입이다. 실제 도로망·경로, 실제 소비 데이터, 검증된 접근성, 개별 매장 URL, 배포 자동화, 실측 기반 원인 분석, 시연 영상은 미완료. 공모전 예선 점수나 입상은 보장할 수 없다.
+
+</details>

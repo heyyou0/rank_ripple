@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node server.mjs",
     "build": "node build_experience.mjs --pinned preview.html",
-    "test": "node --test test_rooms.mjs test_community.mjs test_city.mjs test_weekly.mjs test_release.mjs",
+    "test": "node --test test_rooms.mjs test_community.mjs test_city.mjs test_weekly.mjs test_release.mjs test_seo.mjs",
     "test:ui": "node build_experience.mjs --pinned .test-preview.html test-fixtures/edition.json && node test_mock.cjs .test-preview.html",
     "build:cloudflare": "node build_cloudflare.mjs",
     "dev:cloudflare": "wrangler dev --local",
