@@ -31,7 +31,7 @@ test('exposure-normalized pooled city conserves decisions and excludes low expos
 });
 test('explicit opt-in, one first result across variants, threshold, region isolation, withdrawal',async()=>{
  const c=await open();try{
-  assert.deepEqual((await c.request(route(base))).data,{regionId:base.id,datasetEdition:base.edition,retentionDays:30,submitted:false,minimumRecords:10,minimumExposures:10,status:'waiting'});
+  assert.deepEqual((await c.request(route(base))).data,{regionId:base.id,datasetEdition:base.edition,weekStart:CityCore.weekStart(Date.now()),retentionDays:30,submitted:false,minimumRecords:10,minimumExposures:10,status:'waiting'});
   assert.equal((await c.request('/api/city','POST',body(base),undefined)).status,401);
   assert.equal((await c.request('/api/city','POST',{...body(base),consent:false},token(1))).status,400);
   assert.equal((await c.request('/api/city','POST',{...body(base),edition:'000000000000'},token(1))).status,409);

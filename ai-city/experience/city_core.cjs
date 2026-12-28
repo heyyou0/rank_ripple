@@ -2,6 +2,12 @@
 const CityCore=(()=>{
  const Core=typeof module!=="undefined"&&module.exports?require("./group_core.cjs"):GroupCore;
  const MIN_RECORDS=10,MIN_EXPOSURES=10,MAX_RECORDS=10000,RETENTION_DAYS=30,ROUND_STEP=5;
+ const DAY=86400000, KST=9*3600000;
+ // Monday 00:00 Asia/Seoul; do not confuse participation weeks with GenRank measurement weeks.
+ function weekStart(now){const d=new Date(now+KST);const day=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());return new Date(day-((d.getUTCDay()+6)%7)*DAY).toISOString().slice(0,10)}
+ function weekEpoch(key){return /^\d{4}-\d{2}-\d{2}$/.test(key||"")?Date.parse(key+"T00:00:00+09:00"):NaN}
+ function validWeek(key){const n=weekEpoch(key);return Number.isFinite(n)&&weekStart(n)===key}
+ function retainedWeeks(now){const first=weekEpoch(weekStart(now)),result=[];for(let n=first;n>=now-RETENTION_DAYS*DAY;n-=7*DAY)result.push(weekStart(n));return result}
  const percent=(n,d)=>d>0?Math.max(0,Math.min(100,Math.round(n/d*100/ROUND_STEP)*ROUND_STEP)):null;
  const empty=()=>({before:0,after:0,n:0});
  const reviewValid=r=>r&&Number.isFinite(r.rating)&&r.rating>=1&&r.rating<=5&&Number.isInteger(r.count)&&r.count>0;
@@ -44,6 +50,6 @@ const CityCore=(()=>{
    shops:[...shops.values()].filter(s=>s.exposures>=MIN_EXPOSURES).sort((a,b)=>a.id.localeCompare(b.id)).map(s=>({id:s.id,name:s.name,exposures:s.exposures,before:percent(s.before,s.exposures),after:percent(s.after,s.exposures)})),
    hiddenShops:[...shops.values()].filter(s=>s.exposures<MIN_EXPOSURES).length};
  }
- return Object.freeze({MIN_RECORDS,MIN_EXPOSURES,MAX_RECORDS,RETENTION_DAYS,ROUND_STEP,summarize});
+ return Object.freeze({MIN_RECORDS,MIN_EXPOSURES,MAX_RECORDS,RETENTION_DAYS,ROUND_STEP,DAY,weekStart,weekEpoch,validWeek,retainedWeeks,summarize});
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=CityCore;

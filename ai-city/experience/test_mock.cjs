@@ -265,6 +265,11 @@ for(const width of [320,390,1440]){
  ui.click('openCityHome');assert.match(DOM.main.innerHTML,/공유 서버가 연결되지 않은 검토본/);assert.doesNotMatch(DOM.main.innerHTML,/실제 동의 제출 집계/);assert.equal(DOM.citySubmit,undefined);
  ui.click('cityDemo');assert.match(DOM.main.innerHTML,/가상 예시 모드/);assert.match(DOM.main.innerHTML,/48개 기록이 만든 도시/);assert.ok(DOM.cityBefore&&DOM.cityAfter&&DOM.publicCityMap);assert.ok(DOM.publicCityMap.width>10);assert.equal(DOM.citySubmit,undefined);
  ui.click('cityBefore');assert.equal(ui.run('cityState.phase'),'before');ui.click('cityAfter');assert.equal(ui.run('cityState.phase'),'after');
+ ui.click('cityWeeklyView');assert.match(DOM.main.innerHTML,/주간 도시 기록/);assert.match(DOM.main.innerHTML,/직전 주 동일 후보 카탈로그/);assert.ok(DOM.cityWeek0&&DOM.cityWeek3&&DOM.publicCityMap);assert.equal(ui.run('cityState.view'),'weekly');
+ const firstWeek=ui.run('cityState.week'),firstRate=ui.run('activeHistory(demoHistory(cityState.base)).d.factors.ai.after');
+ ui.click('cityWeek3');assert.notEqual(ui.run('cityState.week'),firstWeek);assert.match(DOM.main.innerHTML,/변화량은 비교하지 않습니다/);assert.ok(ui.run('activeHistory(demoHistory(cityState.base)).d.factors.ai.after')<firstRate);
+ ui.click('cityWeek0');assert.equal(ui.run('cityState.week'),firstWeek);ui.click('cityBefore');assert.equal(ui.run('cityState.phase'),'before');assert.ok(DOM.publicCityMap);
+ ui.click('cityCurrentView');assert.equal(ui.run('cityState.view'),'current');
  ui.click('cityRegion1');assert.equal(ui.run('cityState.base.name'),'강남');assert.equal(ui.run('cityState.demo'),true);
  ui.click('cityReal');assert.doesNotMatch(DOM.main.innerHTML,/48개 기록이 만든 도시/);
  ui.click('cityStart');chooseThrough(ui,true);assert.ok(DOM.openCityResult);ui.click('openCityResult');assert.ok(DOM.cityBack);assert.equal(DOM.citySubmit,undefined);
@@ -278,7 +283,7 @@ for(const width of [320,390,1440]){
  console.log('PASS public city real raster changes with observed rate phase');
 }
 async function liveUI(){
- const {createRoomServer}=await import('./server.mjs'),{once}=require('node:events');const server=createRoomServer({enableRateLimit:false});server.listen(0,'127.0.0.1');await once(server,'listening');
+ const {createRoomServer}=await import('./server.mjs'),{once}=require('node:events');let now=Date.parse('2026-12-27T23:30:00+09:00');const server=createRoomServer({enableRateLimit:false,clock:()=>now});server.listen(0,'127.0.0.1');await once(server,'listening');
  const origin='http://127.0.0.1:'+server.address().port;
  const mk=storage=>({storage,crypto:require('node:crypto').webcrypto,location:new URL(origin+'/'),fetch:(url,opts)=>fetch(new URL(url,origin),opts)});
  const owner=memoryStorage(),friend=memoryStorage();
@@ -320,15 +325,24 @@ async function liveUI(){
   ui.click('start');chooseThrough(ui,true);await ui.click('openCityResult');
   assert.equal(ui.run('cityState.data.status'),'waiting');assert.ok(DOM.citySubmit);
   await ui.click('citySubmit');assert.match(DOM.main.innerHTML,/동의를 먼저/);assert.equal(cityStorage.getItem('rankripple.public.city.token.v1'),null);
-  DOM.cityConsent.checked=true;await ui.click('citySubmit');assert.equal(ui.run('cityState.data.submitted'),true);assert.match(DOM.main.innerHTML,/이번 회차에 참여했어요/);const cityToken=cityStorage.getItem('rankripple.public.city.token.v1');assert.match(cityToken,/^[a-f0-9]{64}$/);
+  DOM.cityConsent.checked=true;await ui.click('citySubmit');assert.equal(ui.run('cityState.data.submitted'),true);assert.match(DOM.main.innerHTML,/이번 주에 참여했어요/);const cityToken=cityStorage.getItem('rankripple.public.city.token.v1');assert.match(cityToken,/^[a-f0-9]{64}$/);
   const cityRegion=JSON.parse(JSON.stringify(ui.run('cityState.base'))),cityChoices=cityRegion.rounds.map(g=>({before:g.options.find(id=>id!==g.aiOption),after:g.aiOption}));
   for(let i=0;i<9;i++)await post('/api/city',{regionId:cityRegion.id,edition:cityRegion.edition,consent:true,records:cityChoices},require('node:crypto').randomBytes(32).toString('hex'));
   await ui.click('cityRefresh');assert.equal(ui.run('cityState.data.records'),10);assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.match(DOM.main.innerHTML,/실제 동의 제출 집계/);assert.ok(DOM.publicCityMap.width>10);
   ui.click('cityBefore');assert.equal(ui.run('cityState.phase'),'before');ui.click('cityDemo');assert.match(DOM.main.innerHTML,/가상 예시 모드/);
   await ui.click('cityReal');assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.doesNotMatch(DOM.main.innerHTML,/48개 기록이 만든 도시/);
+  await ui.click('cityWeeklyView');assert.equal(ui.run('cityState.history.weeks[0].status'),'ready');assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.equal(DOM.citySubmit,undefined);assert.match(DOM.main.innerHTML,/변화량은 비교하지 않습니다/);
+  now+=3600000;await ui.click('cityRefresh');assert.equal(ui.run('cityState.history.weeks[0].status'),'waiting');assert.equal(ui.run('cityState.history.weeks[1].status'),'ready');ui.click('cityWeek0');assert.doesNotMatch(DOM.main.innerHTML,/10개 기록이 만든 도시/);
+  const weekChoices=cityRegion.rounds.map(g=>({before:g.options.find(id=>id!==g.aiOption),after:g.options.find(id=>id!==g.aiOption)}));
+  await post('/api/city',{regionId:cityRegion.id,edition:cityRegion.edition,consent:true,records:weekChoices},cityToken);
+  for(let i=0;i<9;i++)await post('/api/city',{regionId:cityRegion.id,edition:cityRegion.edition,consent:true,records:weekChoices},require('node:crypto').randomBytes(32).toString('hex'));
+  await ui.click('cityRefresh');ui.click('cityWeek0');assert.match(DOM.main.innerHTML,/직전 주 동일 후보 카탈로그/);assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.equal(ui.run('cityState.history.weeks[0].studies[0].factors.ai.after'),0);
+  ui.click('cityWeek1');assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.ok(ui.run('cityState.history.weeks[1].studies[0].factors.ai.after')>0);
+  ui.click('cityDemo');assert.match(DOM.main.innerHTML,/48개 기록이 만든 도시/);await ui.click('cityReal');assert.doesNotMatch(DOM.main.innerHTML,/48개 기록이 만든 도시/);
   ui=boot(320,code,true,mk(cityStorage));await ui.click('openCityHome');assert.equal(ui.run('cityState.data.submitted'),true);
   assert.ok(DOM.cityWithdraw);await ui.run('withdrawCity()');assert.equal(ui.run('cityState.data.status'),'waiting');assert.equal(ui.run('cityState.data.submitted'),false);
   assert.doesNotMatch(DOM.main.innerHTML,/10개 기록이 만든 도시/);
+  await ui.click('cityWeeklyView');assert.ok(ui.run('cityState.history.weeks.slice(0,2).every(w=>w.status==="waiting")'));await ui.click('cityCurrentView');
   // Storage must succeed before any submission so the deletion key is not lost.
   const blocked={getItem:()=>null,setItem:()=>{throw Error("blocked")},removeItem(){}};
   ui=boot(390,code,true,mk(blocked));ui.click('start');chooseThrough(ui,true);await ui.click('openCityResult');DOM.cityConsent.checked=true;await ui.click('citySubmit');assert.match(DOM.main.innerHTML,/참여 권한을 저장할 수 없어/);

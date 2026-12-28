@@ -44,15 +44,31 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
  CREATE INDEX IF NOT EXISTS room_expiry ON rooms(expires);
  CREATE TABLE IF NOT EXISTS city_choices(
   token_hash TEXT NOT NULL, study_id TEXT NOT NULL, edition TEXT NOT NULL,
-  submission TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL,
-  PRIMARY KEY(token_hash,study_id)
+  submission TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, week_start TEXT NOT NULL,
+  PRIMARY KEY(token_hash,study_id,week_start)
  );
- CREATE INDEX IF NOT EXISTS city_study ON city_choices(study_id);
- CREATE INDEX IF NOT EXISTS city_expiry ON city_choices(expires);
+ CREATE TABLE IF NOT EXISTS city_studies(study_id TEXT PRIMARY KEY,region_id TEXT NOT NULL,snapshot TEXT NOT NULL);
+ 
  `);
+ // v0.8 had a first-record-per-catalog key. Preserve every row and derive its original KST submission week.
+ if(!db.prepare("PRAGMA table_info(city_choices)").all().some(c=>c.name==="week_start")){
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   db.exec('ALTER TABLE city_choices RENAME TO city_choices_v08; CREATE TABLE city_choices(token_hash TEXT NOT NULL, study_id TEXT NOT NULL, edition TEXT NOT NULL, submission TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, week_start TEXT NOT NULL, PRIMARY KEY(token_hash,study_id,week_start));');
+   const add=db.prepare('INSERT INTO city_choices VALUES(?,?,?,?,?,?,?)');
+   for(const row of db.prepare('SELECT * FROM city_choices_v08').all())add.run(row.token_hash,row.study_id,row.edition,row.submission,row.created,row.expires,CityCore.weekStart(row.created));
+   db.exec('DROP TABLE city_choices_v08; COMMIT');
+  }catch(e){db.exec('ROLLBACK');throw e}
+ }
+ db.exec('CREATE INDEX IF NOT EXISTS city_study ON city_choices(study_id,week_start); CREATE INDEX IF NOT EXISTS city_expiry ON city_choices(expires); CREATE INDEX IF NOT EXISTS city_week ON city_choices(week_start,study_id); CREATE INDEX IF NOT EXISTS city_study_region ON city_studies(region_id);');
+ // Keep catalog definitions for retained choices across deployments. No new user data is copied to snapshots.
+ for(const study of studies)db.prepare('INSERT INTO city_studies VALUES(?,?,?) ON CONFLICT(study_id) DO NOTHING').run(study.id,study.base.id,JSON.stringify({base:study.base,regions:study.regions}));
  if(!db.prepare("PRAGMA table_info(members)").all().some(c=>c.name==="community_opt_in"))db.exec("ALTER TABLE members ADD COLUMN community_opt_in INTEGER NOT NULL DEFAULT 0");
  db.exec("CREATE INDEX IF NOT EXISTS community_rooms ON rooms(region_id,edition);");
- const clean=()=>{const now=clock();db.prepare('DELETE FROM rooms WHERE expires<=?').run(now);db.prepare('DELETE FROM city_choices WHERE expires<=?').run(now)};
+ const clean=()=>{const now=clock();db.prepare('DELETE FROM rooms WHERE expires<=?').run(now);db.prepare('DELETE FROM city_choices WHERE expires<=?').run(now);
+  const activeIds=new Set(studies.map(s=>s.id));
+  for(const row of db.prepare('SELECT study_id FROM city_studies WHERE NOT EXISTS (SELECT 1 FROM city_choices WHERE city_choices.study_id=city_studies.study_id)').all())if(!activeIds.has(row.study_id))db.prepare('DELETE FROM city_studies WHERE study_id=?').run(row.study_id);
+ };
  clean();const timer=setInterval(clean,60*60*1000);timer.unref();
  const rate=new Map();
  const limiter=(req,kind)=>{
@@ -111,11 +127,33 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
   const study=studies.find(s=>s.base.id===regionId&&s.base.edition===baseEdition);
   if(!study)problem(409,'EDITION_MISMATCH');return study;
  }
- function cityState(study,tokenHash){
-  const rows=db.prepare('SELECT edition,submission FROM city_choices WHERE study_id=? AND expires>?').all(study.id,clock());
-  const submitted=!!tokenHash&&!!db.prepare('SELECT 1 FROM city_choices WHERE token_hash=? AND study_id=? AND expires>?').get(tokenHash,study.id,clock());
+ function cityState(study,tokenHash,now=clock()){
+  const weekStart=CityCore.weekStart(now);
+  const rows=db.prepare('SELECT edition,submission FROM city_choices WHERE study_id=? AND week_start=? AND expires>?').all(study.id,weekStart,now);
+  const submitted=!!tokenHash&&!!db.prepare('SELECT 1 FROM city_choices WHERE token_hash=? AND study_id=? AND week_start=? AND expires>?').get(tokenHash,study.id,weekStart,now);
   const result=CityCore.summarize(study.regions,rows.map(r=>({edition:r.edition,records:JSON.parse(r.submission)})));
-  return {regionId:study.base.id,datasetEdition:study.base.edition,retentionDays:CityCore.RETENTION_DAYS,submitted,...result};
+  return {regionId:study.base.id,datasetEdition:study.base.edition,weekStart,retentionDays:CityCore.RETENTION_DAYS,submitted,...result};
+ }
+ function cityHistory(regionId){
+  if(!bases.some(b=>b.id===regionId))problem(404,'REGION_NOT_FOUND');
+  const now=clock(),weeks=CityCore.retainedWeeks(now),currentWeek=weeks[0];
+  const out={regionId,currentWeek,retentionDays:CityCore.RETENTION_DAYS,weeks:weeks.map(weekStart=>({weekStart,status:'waiting',studies:[],omitted:false}))};
+  // A week with partially expired data is intentionally not reported. Each distinct candidate catalog is separate.
+  const groups=db.prepare(`SELECT c.week_start,c.study_id,COUNT(*) AS n,MAX(c.created) AS latest
+   FROM city_choices c JOIN city_studies s ON s.study_id=c.study_id WHERE s.region_id=? AND c.expires>?
+   AND c.week_start>=? AND c.week_start<=? GROUP BY c.week_start,c.study_id HAVING COUNT(*)>=?
+   ORDER BY c.week_start DESC,latest DESC,c.study_id`).all(regionId,now,weeks.at(-1),currentWeek,CityCore.MIN_RECORDS);
+  for(const g of groups){
+   const w=out.weeks.find(w=>w.weekStart===g.week_start);if(!w)continue;
+   if(w.studies.length>=8){w.omitted=true;continue}
+   const stored=db.prepare('SELECT snapshot FROM city_studies WHERE study_id=?').get(g.study_id);if(!stored)continue;
+   const {base,regions}=JSON.parse(stored.snapshot);
+   const rows=db.prepare('SELECT edition,submission FROM city_choices WHERE study_id=? AND week_start=? AND expires>?').all(g.study_id,g.week_start,now);
+   const summary=CityCore.summarize(regions,rows.map(r=>({edition:r.edition,records:JSON.parse(r.submission)})));
+   if(summary.status!=='ready')continue;
+   w.studies.push({studyId:g.study_id,datasetEdition:base.edition,datasetWeek:base.week,fromWeek:base.from_week,...summary});w.status='ready';
+  }
+  return out;
  }
  const server=http.createServer(async(req,res)=>{
   try{
@@ -126,6 +164,7 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
    if(!url.pathname.startsWith('/api/')){send(res,404,{error:'NOT_FOUND'});return}
    limiter(req,method==='GET'?'read':'write');clean();
    if(method==='GET'&&url.pathname==='/api/health'){send(res,200,{service:'rankripple-rooms',version:2});return}
+   if(method==='GET'&&url.pathname==='/api/city/history'){send(res,200,cityHistory(url.searchParams.get('regionId')));return}
    if(url.pathname==='/api/city'){
     if(method==='GET'){
      const study=cityStudy(url.searchParams.get('regionId'),url.searchParams.get('datasetEdition'));
@@ -139,14 +178,15 @@ export function createRoomServer({database=':memory:',editionPath=path.join(HERE
      if(!GroupCore.validRecords(region,body.records))problem(400,'INVALID_CHOICES');
      const submission=JSON.stringify(GroupCore.normalizeRecords(region,body.records));
      const result=atomic(()=>{
-      const existing=db.prepare('SELECT edition,submission FROM city_choices WHERE token_hash=? AND study_id=?').get(tokenHash,study.id);
+      const now=clock(),weekStart=CityCore.weekStart(now);
+      const existing=db.prepare('SELECT edition,submission FROM city_choices WHERE token_hash=? AND study_id=? AND week_start=? AND expires>?').get(tokenHash,study.id,weekStart,now);
       if(existing){
        if(existing.edition!==region.edition||existing.submission!==submission)problem(409,'CITY_ALREADY_SUBMITTED');
-       return cityState(study,tokenHash); // identical retry does not increment counts
+       return cityState(study,tokenHash,now); // identical retry does not increment counts
       }
       if(db.prepare('SELECT COUNT(*) AS n FROM city_choices').get().n>=CityCore.MAX_RECORDS)problem(503,'CITY_LIMIT');
-      const now=clock();db.prepare('INSERT INTO city_choices VALUES(?,?,?,?,?,?)').run(tokenHash,study.id,region.edition,submission,now,now+CityCore.RETENTION_DAYS*24*3600*1000);
-      return cityState(study,tokenHash);
+      db.prepare('INSERT INTO city_choices VALUES(?,?,?,?,?,?,?)').run(tokenHash,study.id,region.edition,submission,now,now+CityCore.RETENTION_DAYS*CityCore.DAY,weekStart);
+      return cityState(study,tokenHash,now);
      });send(res,200,result);return;
     }
     if(method==='DELETE'){
