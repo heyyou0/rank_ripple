@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 from urllib.request import Request, urlopen
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,14 +18,44 @@ def expected():
     return (json.loads((experience / 'package.json').read_text())['version'],
             hashlib.sha256((experience / 'edition.json').read_bytes()).hexdigest())
 
-def matches(version, digest):
+def probe(version, digest, url, headers, label):
+    """Log sanitized evidence for every attempt; never log the response body."""
     try:
-        req = Request(URL + '?check=' + str(time.time_ns()), headers={'Cache-Control': 'no-cache'})
+        req = Request(url, headers=headers)
         with urlopen(req, timeout=10) as res:
             data = json.load(res)
-        return isinstance(data, dict) and data.get('version') == version and data.get('editionSha256') == digest
-    except (URLError, TimeoutError, ValueError, OSError):
-        return False
+        if isinstance(data, dict) and data.get('version') == version and data.get('editionSha256') == digest:
+            print(f'[{label}] 배포 지문 일치: {version} {digest[:12]}', flush=True)
+            return True
+        actual = data.get('editionSha256') if isinstance(data, dict) else None
+        prefix = actual[:12] if isinstance(actual, str) and re.fullmatch(r'[0-9a-f]{64}', actual) else '(invalid)'
+        print(f'[{label}] 지문 불일치: 기대 {digest[:12]}, 관측 {prefix}', flush=True)
+    except HTTPError as exc:
+        print(f'[{label}] HTTP 오류: {exc.code}', flush=True)
+    except URLError as exc:
+        # Log only the exception type and errno, not possibly credential-bearing URLs.
+        print(f'[{label}] 연결 오류: {type(exc.reason).__name__}, errno={getattr(exc.reason, "errno", None)}', flush=True)
+    except TimeoutError:
+        print(f'[{label}] 요청 시간 초과', flush=True)
+    except (ValueError, OSError) as exc:
+        print(f'[{label}] 응답 오류: {type(exc).__name__}', flush=True)
+    return False
+
+def matches(version, digest):
+    # The asset already carries Cache-Control: no-cache. Never accept a stale digest.
+    return probe(version, digest, URL,
+                 {'Cache-Control': 'no-cache', 'Accept': 'application/json',
+                  'User-Agent': 'RankRipple-Release-Verification/1.0'},
+                 '공개 주소')
+
+def diagnose(version, digest):
+    """Compare the previous check with the fixed check without changing data."""
+    old_headers = {'Cache-Control': 'no-cache'}
+    previous = probe(version, digest, URL + '?check=' + str(time.time_ns()), old_headers, '이전 요청 (쿼리 추가)')
+    canonical = probe(version, digest, URL, old_headers, '쿼리 없는 요청 (동일 헤더)')
+    fixed = matches(version, digest)
+    print(f'진단 결과: previous={previous}, canonical={canonical}, fixed={fixed}', flush=True)
+    return fixed
 
 def poll(version, digest, attempts):
     for i in range(attempts):
@@ -54,6 +84,10 @@ def trigger(hook):
 
 if __name__ == '__main__':
     version, digest = expected()
+    if sys.argv[1:] == ['--diagnose']:
+        sys.exit(0 if diagnose(version, digest) else 1)
+    if sys.argv[1:]:
+        sys.exit('지원하지 않는 실행 옵션')
     if poll(version, digest, 7):
         sys.exit(0)
     hook = os.environ.get('CLOUDFLARE_DEPLOY_HOOK', '').strip()

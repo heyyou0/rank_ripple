@@ -4,7 +4,7 @@ import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import verify_cloudflare_release as verify
 
@@ -19,6 +19,27 @@ class DeploymentTest(unittest.TestCase):
             self.assertFalse(verify.matches('0.11.0','abc'))
         with patch.object(verify, 'urlopen', side_effect=URLError('offline')):
             self.assertFalse(verify.matches('0.11.0','abc'))
+
+        with patch.object(verify, 'urlopen', return_value=response({'version':'0.11.0','editionSha256':'abc'})) as mock:
+            self.assertTrue(verify.matches('0.11.0','abc'))
+            req=mock.call_args.args[0]
+            self.assertEqual(req.full_url,verify.URL)
+            self.assertEqual(req.get_header('Cache-control'),'no-cache')
+        with patch.object(verify, 'urlopen', side_effect=HTTPError(verify.URL,403,'Forbidden',None,None)):
+            with patch('builtins.print') as log:
+                self.assertFalse(verify.matches('0.11.0','abc'))
+                self.assertIn('403', log.call_args.args[0])
+
+    def test_diagnose_compares_query_and_canonical(self):
+        with patch.object(verify, 'probe', side_effect=[False, True, True]) as mock:
+            self.assertTrue(verify.diagnose('0.11.0', 'abc'))
+            calls = mock.call_args_list
+            self.assertTrue(calls[0].args[2].startswith(verify.URL+'?check='))
+            self.assertEqual(calls[1].args[2],verify.URL)
+            self.assertEqual(calls[0].args[3],calls[1].args[3])
+            self.assertEqual(calls[2].args[2],verify.URL)
+        with patch.object(verify, 'probe', side_effect=[True,True,False]):
+            self.assertFalse(verify.diagnose('0.11.0','abc'))
 
     def test_hook_target(self):
         hook='https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/fake-test'
