@@ -7,6 +7,11 @@ on:
     # Mon–Sat 09:17 KST. Skip the Sunday measurement day.
     - cron: '17 0 * * 1-6'
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: 'Verify the public release without fetching or publishing GenRank data'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -29,21 +34,27 @@ jobs:
         with:
           python-version: '3.12'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: ${{ github.event_name != 'push' && !inputs.verify_only }}
         with:
           node-version: '24'
       - name: Install locked dependencies
+        if: ${{ github.event_name != 'push' && !inputs.verify_only }}
         run: npm ci --prefix ai-city/experience
       - name: Test source validation
+        if: ${{ github.event_name != 'push' && !inputs.verify_only }}
         run: python -m unittest discover -s ai-city/tests -p 'test_*.py'
       - name: Fetch and stage measured data
+        if: ${{ github.event_name != 'push' && !inputs.verify_only }}
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: python ai-city/scripts/refresh_release.py
       - name: Validate current experimental release
+        if: ${{ github.event_name != 'push' && !inputs.verify_only }}
         run: |
           npm test --prefix ai-city/experience
           npm run test:ui --prefix ai-city/experience
       - name: Publish only verified changes
+        if: ${{ github.event_name != 'push' && !inputs.verify_only }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -58,6 +69,13 @@ jobs:
           gh auth setup-git
           git push origin HEAD:refs/heads/feature/cloudflare-deploy
       - name: Verify public deployment (hook fallback)
+        if: ${{ github.event_name != 'push' && !inputs.verify_only }}
         env:
           CLOUDFLARE_DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
         run: python ai-city/scripts/verify_cloudflare_release.py
+
+      - name: Diagnose public deployment (read only)
+        if: ${{ github.event_name == 'push' || inputs.verify_only }}
+        run: |
+          python -m unittest discover -s ai-city/tests -p 'test_verify_cloudflare_release.py'
+          python ai-city/scripts/verify_cloudflare_release.py --diagnose
