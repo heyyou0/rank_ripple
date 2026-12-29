@@ -219,6 +219,90 @@ __SEO_META__
 @media(max-width:620px){.public-map canvas{aspect-ratio:1.23}.public-map .city-overlay{font-size:10px;padding:6px 8px}.public-blocks{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.public-neighborhood-head{flex-direction:column;gap:9px}.city-toggle{width:100%}.city-toggle button{flex:1}.public-participate .btn{width:100%}.city-change b{font-size:21px}.public-summary-top{gap:7px}.city-factor{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}.city-factor-line{grid-template-columns:12px minmax(0,1fr) 52px;gap:4px;font-size:11px}.shop-scene{height:94px}.shop-house{transform:scale(.85);transform-origin:left bottom;left:15px}.public-shop h4{font-size:13px}.public-mode .small-btn{font-size:12px}.public-toolbar{gap:7px}}
 @media(prefers-reduced-motion:reduce){.shop-pulse i{transition:none}}
 </style>
+
+<style>
+/* Final review: preserve the existing visual identity, strengthen hierarchy and mobile readability. */
+.screen{animation:appear .22s ease-out}
+@keyframes appear{from{transform:translateY(4px)}to{transform:translateY(0)}}
+.hero{gap:38px;min-height:610px}
+.hero-copy{gap:17px}
+.hero-copy .sub{max-width:480px}
+.hero-data{line-height:1.65}
+.home-extras{display:grid;gap:8px;width:100%}
+.home-extras .group-home-cta,.home-extras .journal-home-cta{min-height:58px;padding:11px 14px}
+.hero-actions .btn{white-space:nowrap}
+.challenge-home{width:100%;gap:6px 12px}
+.challenge-home .small-btn{min-height:44px;padding:8px 0}
+.steps .on{font-weight:850}
+.mission-head{padding:18px 0 17px}
+.reveal-banner{padding:11px 14px;margin-bottom:12px}
+.choice{border:1px solid #cbd5ca}
+.choice.selected{border:1px solid var(--teal);box-shadow:0 0 0 2px var(--teal)}
+.choice .geo-visual{height:122px}
+.choice-copy .address{line-height:1.4}
+.choice-copy{gap:7px}
+.choice-grid.has-signal .choice .signal{margin-top:0}
+.first-choice-mark{min-height:22px}
+.signal-top strong{font-variant-numeric:tabular-nums}
+.choice .signal{padding:10px;gap:6px}
+.model-pill{padding:5px 6px;gap:3px}
+.signal-summary{font-size:12px}
+.role-chip.role-ai{font-weight:850}
+.mission-footer{position:sticky;bottom:0;z-index:15;background:#f5f3ecf5;backdrop-filter:blur(12px);box-shadow:0 -6px 18px #173c3609}
+.result-next{flex-shrink:0;white-space:nowrap}
+.result-hero .result-breakdown span{color:#c7dbd0}
+.result-hero .result-direction{max-width:44ch}
+.result-detail .round-row{gap:6px}
+.share-layout a{color:var(--teal);font-weight:750;text-underline-offset:2px}
+.group-consent>span{min-width:0}.group-consent .consent-detail{display:block;margin-top:6px}.group-consent b{color:var(--ink);font-weight:750}.group-consent{color:#4d6057;font-size:13px!important;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+.public-summary .meta,.journal-footnote,.group-footnote{word-break:keep-all;overflow-wrap:anywhere}
+.dialog{max-height:calc(100dvh - 40px);overflow-y:auto}
+.btn,.small-btn,.segmented button{word-break:keep-all}
+@media(min-width:901px){
+ .choice-name-row{min-height:2.6em}
+ .choice-copy .address{min-height:2.8em}
+ .choice .facts.distance{margin-top:0}
+ .choice-top{flex:1}
+ .hero-art{align-self:center}
+}
+@media(max-width:900px){
+ .hero{gap:23px;min-height:0}
+ .hero-copy{gap:15px}
+ .choice .geo-visual{height:115px}
+ .choice .signal{padding:8px}
+ .model-pill{padding:5px}
+}
+@media(max-width:620px){
+ .hero{gap:20px;padding-top:24px}
+ .hero-copy{gap:14px}
+ .hero-actions{gap:8px}
+ .home-extras{gap:8px}
+ .home-extras .group-home-cta,.home-extras .journal-home-cta{padding:11px}
+ .hero-copy .sub{font-size:15px;line-height:1.65}
+ .challenge-home{flex-direction:row;align-items:center}
+ .choice .geo-visual{height:90px}
+ .choice-copy{gap:5px}
+ .choice .signal{padding:10px}
+ .first-choice-mark{min-height:0}
+ .first-choice-mark[aria-hidden="true"]{display:none}
+ .choice .facts.distance{margin-top:0}
+ .mission-head{padding:14px 0 13px}
+ .signal-summary{font-size:11px}
+ .mission-footer{margin-top:10px}
+ .result-next{min-height:48px;width:100%}
+ .section-head:has(.result-next){flex-direction:column;align-items:stretch}
+ .group-consent{font-size:12px!important}
+ .public-mode .small-btn,.public-region-pick .small-btn{min-height:44px}
+}
+@media(max-width:360px){
+ .choice .geo-visual{height:79px}
+ .hero-copy .sub{font-size:14px}
+ .challenge-home .small-btn{font-size:11px}
+ .model-pill .model-name{font-size:9px}
+ .btn{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.screen{animation:none}}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -228,7 +312,7 @@ __SEO_META__
  <div class="head-right"><button type="button" class="navlink" id="aboutBtn">실험 안내</button><button type="button" class="navlink" id="homeBtn">처음으로</button></div>
 </header>
 <main id="main" aria-live="polite">__STATIC_HOME__</main>
-<footer class="foot"><div>RankRipple · 사용자 선택 실험</div><div>실제 응답 스냅샷 · <a href="https://www.genrank.com/ko-kr/" target="_blank" rel="noopener">출처: GenRank.com</a> · <a href="https://www.data.go.kr/data/15083033/fileData.do" target="_blank" rel="noopener">상가 위치 자료</a> · <a href="https://rankripple.sooinkim2084.workers.dev/cafes/">측정 자료 (실험 후)</a></div></footer>
+<footer class="foot"><div>RankRipple · 사용자 선택 실험</div><div>실제 AI 응답 · <a href="https://www.genrank.com/ko-kr/" target="_blank" rel="noopener">출처: GenRank.com</a> · <a href="https://www.data.go.kr/data/15083033/fileData.do" target="_blank" rel="noopener">상가 위치 자료</a> · <a href="https://rankripple.sooinkim2084.workers.dev/cafes/">AI 측정 자료 (실험 후)</a></div></footer>
 </div>
 <div id="modalRoot"></div><div id="toast" class="toast hidden" role="status"></div>
 <script>
