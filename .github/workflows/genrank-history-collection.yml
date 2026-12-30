@@ -1,0 +1,110 @@
+name: RankRipple historical GenRank collection
+on:
+  push:
+    branches: [data/genrank-history-20261230]
+    paths: ['.github/workflows/genrank-history-collection.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  collect:
+    if: github.repository == 'heyyou0/rank_ripple' && github.ref == 'refs/heads/data/genrank-history-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Collect published historical editions (read only)
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, json, time
+          from pathlib import Path
+          from datetime import date, timedelta, datetime, timezone
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from urllib.parse import urlencode
+          from urllib.error import HTTPError, URLError
+          
+          key = os.environ.get('GENRANK_API_KEY','').strip()
+          if not key:
+              raise SystemExit('GENRANK_API_KEY is not configured in Actions secrets.')
+          base = 'https://www.genrank.com/api/v2'
+          out = Path('genrank-history')
+          out.mkdir(exist_ok=True)
+          summary = {'source':'GenRank.com','retrieved_at':datetime.now(timezone.utc).isoformat(),'region_results':[],'history':[]}
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener = build_opener(NoRedirect())
+          def get(path, params):
+              time.sleep(2.2)
+              req = Request(base+path+'?'+urlencode(params), headers={'Authorization':'Bearer '+key,'Accept':'application/json','User-Agent':'RankRipple-history/1'})
+              for attempt in range(2):
+                  try:
+                      with opener.open(req, timeout=18) as response:
+                          if response.headers.get('X-GenRank-Stale'): return None,'stale'
+                          return json.load(response),'ok'
+                  except HTTPError as exc:
+                      if exc.code in (429,503) and attempt == 0:
+                          time.sleep(8)
+                          continue
+                      return None,'http_'+str(exc.code)
+                  except (URLError,TimeoutError,ValueError):
+                      if attempt == 0:
+                          time.sleep(3)
+                          continue
+                      return None,'network_or_invalid_json'
+          def save(name, data):
+              (out/name).write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n', encoding='utf-8')
+          registry, status = get('/models',{'language':'ko','scope':'regional'})
+          if status == 'ok':
+              save('regional-models.json',{k:registry[k] for k in ('models','retired') if k in registry})
+          else:
+              print('Model registry:',status)
+          if status in ('http_401','http_403'):
+              raise SystemExit('GenRank API authentication or permissions failed.')
+          for rid in ('seoul-seongdong','seoul-gangnam'):
+              slug='places-cafes--'+rid
+              qp={'language':'ko','region_id':rid}
+              history,hs=get('/questions/'+slug+'/history',{**qp,'weeks':104})
+              valid_history=hs=='ok' and isinstance(history,dict) and history.get('question',{}).get('slug')==slug and isinstance(history.get('points'),list)
+              if valid_history:
+                  save(rid+'-history.json',{k:history[k] for k in ('question','entities','points') if k in history})
+                  weeks=sorted({p.get('week_start') for p in history['points'] if isinstance(p.get('week_start'),str)})
+                  summary['history'].append({'region':rid,'status':'ok','weeks':weeks,'points':len(history['points'])})
+                  print('HISTORY',rid,'weeks',weeks,'points',len(history['points']))
+              else:
+                  summary['history'].append({'region':rid,'status':hs if hs!='ok' else 'invalid'})
+                  print('HISTORY',rid,hs)
+              week=date(2026,10,25)
+              while week <= date(2026,12,27):
+                  ds=week.isoformat()
+                  data,status=get('/questions/'+slug+'/results',{**qp,'week':ds})
+                  row={'region':rid,'week':ds,'status':status}
+                  if status=='ok':
+                      if not isinstance(data,dict) or data.get('week_start')!=ds or data.get('question',{}).get('slug')!=slug:
+                          row['status']='week_or_question_mismatch'
+                      else:
+                          # Keep published response evidence and source citations; never persist request headers or key.
+                          data={k:data[k] for k in ('question','week_start','methodology_version','models','responses','cells_4w','entities') if k in data}
+                          responses=data.get('responses') or []
+                          cells=data.get('cells_4w') or {}
+                          row.update({'models':len(data.get('models') or []),'responses':len(responses),'ok_responses':sum(x.get('status')=='ok' for x in responses),'citations':sum(len(x.get('citations') or []) for x in responses),'entities':len(data.get('entities') or []),'cells':len(cells.get('cells') or []),'from_week':cells.get('from_week'),'to_week':cells.get('to_week'),'methodology_version':data.get('methodology_version')})
+                          if responses or cells.get('cells'):
+                              save(rid+'-'+ds+'.json',data)
+                          else:
+                              row['status']='empty_results'
+                  print('RESULT',json.dumps(row,ensure_ascii=False))
+                  summary['region_results'].append(row)
+                  week+=timedelta(days=7)
+          save('manifest.json',summary)
+          ok=[x for x in summary['region_results'] if x['status']=='ok']
+          print('TOTAL valid region-week results',len(ok),'responses',sum(x.get('responses',0) for x in ok),'citations',sum(x.get('citations',0) for x in ok))
+          if not ok: raise SystemExit('No verified regional results returned')
+          PY
+      - name: Preserve collected data as artifact (no repository or deployment changes)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rankripple-genrank-history-20261230
+          path: genrank-history/
+          if-no-files-found: warn
+          retention-days: 30
