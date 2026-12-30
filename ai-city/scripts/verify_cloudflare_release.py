@@ -11,7 +11,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = 'https://rankripple.sooinkim2084.workers.dev/release.json'
+URL = (os.environ.get('RANKRIPPLE_PUBLIC_URL') or 'https://rankripple.sooinkim2084.workers.dev').rstrip('/') + '/release.json'
 
 def expected():
     experience = ROOT / 'experience'

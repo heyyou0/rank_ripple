@@ -20,7 +20,7 @@ class E{
 function boot(width,script=code,reduced=true,opts={}){let time=1000,frameId=0,frames=new Map();vw=width;DOM={};classes=[];regions=[];canvasPaths=[];for(const k of ['main','steps','homeBtn','aboutBtn','modalRoot','toast'])DOM[k]=new E(k);const document={querySelector:s=>DOM[s.slice(1)]||null,querySelectorAll:s=>s==='.choice'?classes:s==='.region-option'?regions:[],addEventListener(){},createElement:t=>new E('',t),execCommand:()=>true};const cx={console,document,matchMedia:()=>({matches:reduced}),ResizeObserver:class{observe(){}disconnect(){}},performance:{now:()=>time},requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId},cancelAnimationFrame:id=>frames.delete(id),window:{devicePixelRatio:1,scrollTo(){},isSecureContext:false,location:opts.location,localStorage:opts.storage,crypto:opts.crypto},navigator:{},setTimeout:()=>0,clearTimeout:()=>{},Math,Array,Number,JSON,Set,Map,URL,AbortController,fetch:opts.fetch};vm.createContext(cx);vm.runInContext(script,cx);return{run:s=>vm.runInContext(s,cx),click:id=>(DOM[id].onclick||DOM[id].events.click)(),flush:(ms=100)=>{time+=ms;let batch=[...frames.entries()];for(let [id,f] of batch)if(frames.delete(id))f(time)},pending:()=>frames.size}}
 function journey(width,region){let {run,click,flush}=boot(width);if(region===1)regions[1].onclick();assert.equal(run('edition().name'),region?'강남':'성수');assert.ok(run('edition().selectionComparison')>=0);
  
- click('start');assert.equal(DOM.next.disabled,true);
+ click('start');assert.equal(DOM.next.disabled,true);assert.match(DOM.main.innerHTML,/scenario-context/);
  for(let i=0;i<3;i++){
    assert.equal(classes.length,3);assert.equal((DOM.main.innerHTML.match(/class="review-fact/g)||[]).length,3);assert.ok(!DOM.main.innerHTML.includes('role-chip'));assert.ok(!DOM.main.innerHTML.includes('model-pill'));assert.ok(!DOM.main.innerHTML.includes('/24회'));assert.ok(DOM.main.innerHTML.includes('직선거리'));assert.equal((DOM.main.innerHTML.match(/class="facts distance"/g)||[]).length,3);assert.match(DOM.main.innerHTML,/<span>직선거리<\/span><b>(약 [0-9,]+m|10m 미만)<\/b>/);assert.ok(!DOM.main.innerHTML.includes('직선거리 약</span>'));assert.equal(run('distanceLabel(100)'),'직선거리 약 100m');assert.equal(run('distanceLabel(0)'),'직선거리 10m 미만');
    const order=JSON.parse(run('JSON.stringify([...scenarios()[state.round].options].sort((a,b)=>getShops()[a].mentions-getShops()[b].mentions))'));const before=order[0],after=i===0?order[order.length-1]:before;classes.find(b=>Number(b.dataset.id)===before).onclick();assert.equal(DOM.next.disabled,false);assert.match(DOM.selectionStatus.textContent,/선택한 카페:/);click('next');assert.equal(DOM.next.disabled,true);
@@ -38,7 +38,7 @@ function journey(width,region){let {run,click,flush}=boot(width);if(region===1)r
  assert.equal(run('state.lastLab.a.reduce((a,b)=>a+b,0)'),120);assert.equal(run('state.lastLab.b.reduce((a,b)=>a+b,0)'),120);assert.equal(run('state.lastLab.using'),72);assert.ok(DOM.cityAfter.width>10);assert.equal(DOM.cityBase.width,width<=620?10:360);
  DOM.adoption.oninput({target:{value:'0'}});flush();assert.equal(run('state.lastLab.changed'),0);
  DOM.adoption.oninput({target:{value:'100'}});flush();assert.equal(run('state.lastLab.using'),120);
- DOM.removed.onchange({target:{value:'1'}});flush();assert.ok(DOM.intervention.innerHTML.includes('어디로 이동할까'));
+ DOM.removed.onchange({target:{value:String(run('edition().rounds[0].aiOption'))}});flush();assert.ok(DOM.intervention.innerHTML.includes('어디로 이동할까'));if(run('state.lastLab.interventionMoves')>0)assert.match(DOM.intervention.innerHTML,/class="flow-arrow"/);assert.match(DOM.compareRows.innerHTML,/width:100%/);assert.match(DOM.main.innerHTML,/실제 매장 위치/);
  DOM.model.onchange({target:{value:'2'}});flush();assert.equal(run('state.lastLab.trials'),run('edition().models[2].trials'));
  DOM.scope.onchange({target:{value:'scenario'}});flush();assert.ok(run('state.lastLab.after.every((id,i)=>edition().rounds[i%countRounds()].options.includes(id))'));
  click('mobileBase');assert.ok(DOM.cityBase.width>10);click('mobileAfter');assert.ok(DOM.cityAfter.width>10);click('replayLab');assert.match(DOM.labAnimationNote.textContent,/추천 없는 도시/);
@@ -145,7 +145,7 @@ function chooseThrough(ui,change=false){
 for(const width of [1440,390,320]){
  const storage=memoryStorage();let ui=boot(width,code,true,{storage});let {run,click}=ui;
  click('openGroupHome');assert.match(DOM.main.innerHTML,/기기 내 모아보기/);
- click('toggleGroupDemo');assert.match(DOM.main.innerHTML,/가상 예시 응답 · 실제 제출 아님/);assert.match(DOM.main.innerHTML,/가상 비교 예시 · 실제 데이터 아님/);assert.equal(run('localAggregate().members'),4);assert.equal(run('groupState.codes.length'),0);assert.ok(DOM.groupCity.width>10);
+ click('toggleGroupDemo');assert.match(DOM.main.innerHTML,/가상 예시 응답 · 실제 제출 아님/);assert.doesNotMatch(DOM.main.innerHTML,/가상 비교 예시 · 실제 데이터 아님/);assert.match(DOM.main.innerHTML,/공통 눈금 0 – 2회/);assert.match(DOM.main.innerHTML,/width:100%/);assert.match(DOM.main.innerHTML,/실제 매장 위치/);assert.equal(run('localAggregate().members'),4);assert.equal(run('groupState.codes.length'),0);assert.ok(DOM.groupCity.width>10);
  click('toggleGroupDemo');assert.equal(run('localAggregate().members'),0);
  click('groupLocalStart');chooseThrough(ui,true);click('openGroupResult');click('addOwnGroup');
  assert.equal(run('localAggregate().members'),1);assert.equal(run('groupState.demo'),false);assert.doesNotMatch(DOM.main.innerHTML,/가상 비교 예시/);
@@ -262,8 +262,8 @@ for(const width of [1440,390,320]){
 }
 for(const width of [320,390,1440]){
  const ui=boot(width,code,true,{storage:memoryStorage()});
- ui.click('openCityHome');assert.match(DOM.main.innerHTML,/공유 서버가 연결되지 않은 검토본/);assert.doesNotMatch(DOM.main.innerHTML,/실제 동의 제출 집계/);assert.equal(DOM.citySubmit,undefined);
- ui.click('cityDemo');assert.match(DOM.main.innerHTML,/가상 예시 모드/);assert.match(DOM.main.innerHTML,/48개 기록이 만든 도시/);assert.ok(DOM.cityBefore&&DOM.cityAfter&&DOM.publicCityMap);assert.ok(DOM.publicCityMap.width>10);assert.equal(DOM.citySubmit,undefined);
+ ui.click('openCityHome');assert.match(DOM.main.innerHTML,/공유 서버가 연결되지 않은 검토본/);assert.doesNotMatch(DOM.main.innerHTML,/실제 동의 제출 집계/);assert.match(DOM.main.innerHTML,/48개 가상 기록이 만든 도시/);assert.equal(ui.run('cityState.demo'),false);assert.equal(ui.run('cityState.displayDemo'),true);assert.equal(DOM.citySubmit,undefined);
+ ui.click('cityDemo');assert.match(DOM.main.innerHTML,/가상 예시 모드/);assert.match(DOM.main.innerHTML,/48개 가상 기록이 만든 도시/);assert.ok(DOM.cityBefore&&DOM.cityAfter&&DOM.publicCityMap);assert.ok(DOM.publicCityMap.width>10);assert.equal(DOM.citySubmit,undefined);
  ui.click('cityBefore');assert.equal(ui.run('cityState.phase'),'before');ui.click('cityAfter');assert.equal(ui.run('cityState.phase'),'after');
  ui.click('cityWeeklyView');assert.match(DOM.main.innerHTML,/주간 도시 기록/);assert.match(DOM.main.innerHTML,/직전 주 동일 후보 카탈로그/);assert.ok(DOM.cityWeek0&&DOM.cityWeek3&&DOM.publicCityMap);assert.equal(ui.run('cityState.view'),'weekly');
  assert.equal(ui.run('demoHistory(cityState.base,Date.parse("2026-12-27T23:59:59+09:00")).currentWeek'),'2026-12-21');
@@ -275,7 +275,7 @@ for(const width of [320,390,1440]){
  ui.click('cityWeek0');assert.equal(ui.run('cityState.week'),firstWeek);ui.click('cityBefore');assert.equal(ui.run('cityState.phase'),'before');assert.ok(DOM.publicCityMap);
  ui.click('cityCurrentView');assert.equal(ui.run('cityState.view'),'current');
  ui.click('cityRegion1');assert.equal(ui.run('cityState.base.name'),'강남');assert.equal(ui.run('cityState.demo'),true);
- ui.click('cityReal');assert.doesNotMatch(DOM.main.innerHTML,/48개 기록이 만든 도시/);
+ ui.click('cityReal');assert.doesNotMatch(DOM.main.innerHTML,/48개 가상 기록이 만든 도시/);
  ui.click('cityStart');chooseThrough(ui,true);assert.ok(DOM.openCityResult);ui.click('openCityResult');assert.ok(DOM.cityBack);assert.equal(DOM.citySubmit,undefined);
  assert.equal(ui.run('readCityToken()'),null);
  console.log('PASS public city offline/demo isolation',width,'px');
@@ -327,14 +327,14 @@ async function liveUI(){
   // repeated choices across challenge variants cannot increment the count.
   const cityStorage=memoryStorage();ui=boot(390,code,true,mk(cityStorage));
   ui.click('start');chooseThrough(ui,true);await ui.click('openCityResult');
-  assert.equal(ui.run('cityState.data.status'),'waiting');assert.ok(DOM.citySubmit);
+  assert.equal(ui.run('cityState.data.status'),'waiting');assert.ok(DOM.citySubmit);assert.match(DOM.main.innerHTML,/48개 가상 기록이 만든 도시/);
   await ui.click('citySubmit');assert.match(DOM.main.innerHTML,/동의를 먼저/);assert.equal(cityStorage.getItem('rankripple.public.city.token.v1'),null);
   DOM.cityConsent.checked=true;await ui.click('citySubmit');assert.equal(ui.run('cityState.data.submitted'),true);assert.match(DOM.main.innerHTML,/이번 주에 참여했어요/);const cityToken=cityStorage.getItem('rankripple.public.city.token.v1');assert.match(cityToken,/^[a-f0-9]{64}$/);
   const cityRegion=JSON.parse(JSON.stringify(ui.run('cityState.base'))),cityChoices=cityRegion.rounds.map(g=>({before:g.options.find(id=>id!==g.aiOption),after:g.aiOption}));
   for(let i=0;i<9;i++)await post('/api/city',{regionId:cityRegion.id,edition:cityRegion.edition,consent:true,records:cityChoices},require('node:crypto').randomBytes(32).toString('hex'));
-  await ui.click('cityRefresh');assert.equal(ui.run('cityState.data.records'),10);assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.match(DOM.main.innerHTML,/실제 동의 제출 집계/);assert.ok(DOM.publicCityMap.width>10);
+  await ui.click('cityRefresh');assert.equal(ui.run('cityState.data.records'),10);assert.equal(ui.run('cityState.displayDemo'),false);assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.match(DOM.main.innerHTML,/실제 동의 제출 집계/);assert.ok(DOM.publicCityMap.width>10);
   ui.click('cityBefore');assert.equal(ui.run('cityState.phase'),'before');ui.click('cityDemo');assert.match(DOM.main.innerHTML,/가상 예시 모드/);
-  await ui.click('cityReal');assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.doesNotMatch(DOM.main.innerHTML,/48개 기록이 만든 도시/);
+  await ui.click('cityReal');assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.doesNotMatch(DOM.main.innerHTML,/48개 가상 기록이 만든 도시/);
   await ui.click('cityWeeklyView');assert.equal(ui.run('cityState.history.weeks[0].status'),'ready');assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.equal(DOM.citySubmit,undefined);assert.match(DOM.main.innerHTML,/변화량은 비교하지 않습니다/);
   now+=3600000;await ui.click('cityRefresh');assert.equal(ui.run('cityState.history.weeks[0].status'),'waiting');assert.equal(ui.run('cityState.history.weeks[1].status'),'ready');ui.click('cityWeek0');assert.doesNotMatch(DOM.main.innerHTML,/10개 기록이 만든 도시/);
   const weekChoices=cityRegion.rounds.map(g=>({before:g.options.find(id=>id!==g.aiOption),after:g.options.find(id=>id!==g.aiOption)}));
@@ -342,7 +342,7 @@ async function liveUI(){
   for(let i=0;i<9;i++)await post('/api/city',{regionId:cityRegion.id,edition:cityRegion.edition,consent:true,records:weekChoices},require('node:crypto').randomBytes(32).toString('hex'));
   await ui.click('cityRefresh');ui.click('cityWeek0');assert.match(DOM.main.innerHTML,/직전 주 동일 후보 카탈로그/);assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.equal(ui.run('cityState.history.weeks[0].studies[0].factors.ai.after'),0);
   ui.click('cityWeek1');assert.match(DOM.main.innerHTML,/10개 기록이 만든 도시/);assert.ok(ui.run('cityState.history.weeks[1].studies[0].factors.ai.after')>0);
-  ui.click('cityDemo');assert.match(DOM.main.innerHTML,/48개 기록이 만든 도시/);await ui.click('cityReal');assert.doesNotMatch(DOM.main.innerHTML,/48개 기록이 만든 도시/);
+  ui.click('cityDemo');assert.match(DOM.main.innerHTML,/48개 가상 기록이 만든 도시/);await ui.click('cityReal');assert.doesNotMatch(DOM.main.innerHTML,/48개 가상 기록이 만든 도시/);
   ui=boot(320,code,true,mk(cityStorage));await ui.click('openCityHome');assert.equal(ui.run('cityState.data.submitted'),true);
   assert.ok(DOM.cityWithdraw);await ui.run('withdrawCity()');assert.equal(ui.run('cityState.data.status'),'waiting');assert.equal(ui.run('cityState.data.submitted'),false);
   assert.doesNotMatch(DOM.main.innerHTML,/10개 기록이 만든 도시/);
@@ -364,4 +364,33 @@ for(const w of [320,390,1440]){
  assert.equal(invalid.run('edition().id'),'seoul-seongdong');
 }
 console.log("PASS direct question links: valid region selection, invalid fallback and hidden first-round evidence");
+// Run the actual current release separately from the deliberately stable old fixture.
+const releaseCode=fs.readFileSync(path.join(__dirname,'preview.html'),'utf8').match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+for(const width of [320,390,1440])for(const region of [0,1]){
+ const ui=boot(width,releaseCode,true,{storage:memoryStorage()});
+ if(region)regions[region].onclick();
+ assert.match(DOM.main.innerHTML,/friend-start-btn/);
+ ui.click('start');
+ const n=ui.run('countRounds()');
+ for(let i=0;i<n;i++){
+  const focus=['distance','review','balance'][i];
+  assert.match(DOM.main.innerHTML,new RegExp('focus-'+focus));
+  assert.match(DOM.main.innerHTML,/scenario-focus/);
+  const question=ui.run('scenarios()[state.round].question');
+  assert.ok(DOM.main.innerHTML.includes(question));
+  classes[0].onclick();ui.click('next');
+  assert.ok(DOM.main.innerHTML.includes(question));
+  assert.match(DOM.main.innerHTML,new RegExp('focus-'+focus));
+  classes[1].onclick();ui.click('next');
+ }
+ assert.equal(ui.run('complete()'),true);
+ ui.click('toLab');assert.match(DOM.main.innerHTML,/실제 매장 위치/);
+ assert.match(DOM.compareRows.innerHTML,/공통 눈금/);
+ assert.match(DOM.compareRows.innerHTML,/width:100%/);
+ ui.click('homeBtn');assert.equal(ui.run('state.page'),'home');
+ ui.click('openCityHome');assert.match(DOM.main.innerHTML,/48개 가상 기록이 만든 도시/);
+ ui.click('cityWeeklyView');assert.match(DOM.main.innerHTML,/week-paired/);
+ assert.equal(ui.run('cityState.displayDemo'),true);
+}
+console.log('PASS actual release v0.12.0: 320/390/1440 mock widths, both regions, scenario emphasis preserved before/after, home, maps, scaled charts, auto-demo weekly view');
 liveUI().catch(e=>{console.error(e);process.exitCode=1});

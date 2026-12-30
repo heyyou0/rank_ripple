@@ -19,6 +19,11 @@ test('current edition: both regions, actual measured period, independently valid
   assert.equal(new Date(r.week+'T00:00:00Z').getUTCDay(),0);
   assert.equal(Date.parse(r.week)-Date.parse(r.from_week),21*86400000);
   assert.ok(r.rounds.length>=1&&r.rounds.length<=3);
+  assert.match(r.rounds[0].question,/시간이 촉박/);
+  assert.deepEqual(r.rounds.map(x=>x.focus),["distance","review","balance"].slice(0,r.rounds.length));
+  if(r.rounds.length>1)assert.match(r.rounds[1].question,/이동 거리에 조금 여유/);
+  if(r.rounds.length>2)assert.match(r.rounds[2].question,/처음 방문하는 골목/);
+  assert.equal(new Set(r.rounds.map(x=>x.question)).size,r.rounds.length);
   assert.equal(r.models.reduce((a,m)=>a+m.trials,0),r.trials);
   assert.ok(r.shops.every(s=>s.modelMentions.reduce((a,m)=>a+m,0)===s.mentions));
   if(r.datasetEdition){

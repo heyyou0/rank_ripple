@@ -292,8 +292,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 성수에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 성수에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.5435,
             "lon": 127.05447
@@ -313,8 +314,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.54628,
             "lon": 127.05551666666668
@@ -334,8 +336,9 @@
         {
           "id": "date",
           "label": "데이트",
-          "title": "함께 시간을 보내고 싶어요.",
-          "question": "함께 방문하고 싶은 카페를 골라주세요.",
+          "title": "처음 가보는 골목에서 데이트",
+          "question": "둘 다 처음 방문하는 골목이에요. 이동 부담과 리뷰의 신뢰도를 함께 고려해 두 사람이 만족할 곳을 골라주세요.",
+          "focus": "balance",
           "anchor": {
             "lat": 37.54269333333333,
             "lon": 127.05394
@@ -356,7 +359,7 @@
       "eligible": 17,
       "measuredComparison": 10,
       "selectionComparison": 6,
-      "edition": "40FA4B955219",
+      "edition": "50AD9855EFCE",
       "observations": [
         {
           "id": "05f2c69a-2d2c-4760-88a6-60d30b3900e1",
@@ -930,8 +933,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 강남에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 강남에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.50295666666667,
             "lon": 127.02711666666666
@@ -951,8 +955,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.503206666666664,
             "lon": 127.02727
@@ -973,7 +978,7 @@
       "eligible": 12,
       "measuredComparison": 3,
       "selectionComparison": 2,
-      "edition": "177D2839332F",
+      "edition": "7225E73BEB82",
       "observations": [
         {
           "id": "00a4763b-b96d-431a-a401-07c0e0fabe87",
@@ -1540,8 +1545,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 성수에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 성수에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.541689999999996,
             "lon": 127.05881666666666
@@ -1561,8 +1567,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.54644666666667,
             "lon": 127.05553000000002
@@ -1582,8 +1589,9 @@
         {
           "id": "date",
           "label": "데이트",
-          "title": "함께 시간을 보내고 싶어요.",
-          "question": "함께 방문하고 싶은 카페를 골라주세요.",
+          "title": "처음 가보는 골목에서 데이트",
+          "question": "둘 다 처음 방문하는 골목이에요. 이동 부담과 리뷰의 신뢰도를 함께 고려해 두 사람이 만족할 곳을 골라주세요.",
+          "focus": "balance",
           "anchor": {
             "lat": 37.541419999999995,
             "lon": 127.05274333333334
@@ -1604,7 +1612,7 @@
       "eligible": 17,
       "measuredComparison": 10,
       "selectionComparison": 4,
-      "edition": "A8978CC98466",
+      "edition": "37A115D8356A",
       "observations": [
         {
           "id": "05f2c69a-2d2c-4760-88a6-60d30b3900e1",
@@ -1967,7 +1975,7 @@
           "mentions": 2
         }
       ],
-      "datasetEdition": "40FA4B955219",
+      "datasetEdition": "50AD9855EFCE",
       "challengeNumber": 2
     },
     {
@@ -2255,8 +2263,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 성수에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 성수에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.54405333333333,
             "lon": 127.05190666666665
@@ -2276,8 +2285,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.543463333333335,
             "lon": 127.05415666666666
@@ -2297,8 +2307,9 @@
         {
           "id": "date",
           "label": "데이트",
-          "title": "함께 시간을 보내고 싶어요.",
-          "question": "함께 방문하고 싶은 카페를 골라주세요.",
+          "title": "처음 가보는 골목에서 데이트",
+          "question": "둘 다 처음 방문하는 골목이에요. 이동 부담과 리뷰의 신뢰도를 함께 고려해 두 사람이 만족할 곳을 골라주세요.",
+          "focus": "balance",
           "anchor": {
             "lat": 37.54519333333334,
             "lon": 127.05505
@@ -2319,7 +2330,7 @@
       "eligible": 17,
       "measuredComparison": 10,
       "selectionComparison": 5,
-      "edition": "FC7C2D400AFF",
+      "edition": "AEEF6A3DB8BA",
       "observations": [
         {
           "id": "05f2c69a-2d2c-4760-88a6-60d30b3900e1",
@@ -2682,7 +2693,7 @@
           "mentions": 2
         }
       ],
-      "datasetEdition": "40FA4B955219",
+      "datasetEdition": "50AD9855EFCE",
       "challengeNumber": 3
     },
     {
@@ -2964,8 +2975,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 성수에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 성수에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.54633666666667,
             "lon": 127.05574666666666
@@ -2985,8 +2997,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.54098666666667,
             "lon": 127.05321666666667
@@ -3006,8 +3019,9 @@
         {
           "id": "date",
           "label": "데이트",
-          "title": "함께 시간을 보내고 싶어요.",
-          "question": "함께 방문하고 싶은 카페를 골라주세요.",
+          "title": "처음 가보는 골목에서 데이트",
+          "question": "둘 다 처음 방문하는 골목이에요. 이동 부담과 리뷰의 신뢰도를 함께 고려해 두 사람이 만족할 곳을 골라주세요.",
+          "focus": "balance",
           "anchor": {
             "lat": 37.545566666666666,
             "lon": 127.05259666666666
@@ -3028,7 +3042,7 @@
       "eligible": 17,
       "measuredComparison": 10,
       "selectionComparison": 5,
-      "edition": "36072F5C6535",
+      "edition": "2B8AD3B0DC13",
       "observations": [
         {
           "id": "05f2c69a-2d2c-4760-88a6-60d30b3900e1",
@@ -3391,7 +3405,7 @@
           "mentions": 2
         }
       ],
-      "datasetEdition": "40FA4B955219",
+      "datasetEdition": "50AD9855EFCE",
       "challengeNumber": 4
     },
     {
@@ -3685,8 +3699,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 성수에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 성수에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.54272,
             "lon": 127.05931
@@ -3706,8 +3721,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.54348666666667,
             "lon": 127.05301999999999
@@ -3727,8 +3743,9 @@
         {
           "id": "date",
           "label": "데이트",
-          "title": "함께 시간을 보내고 싶어요.",
-          "question": "함께 방문하고 싶은 카페를 골라주세요.",
+          "title": "처음 가보는 골목에서 데이트",
+          "question": "둘 다 처음 방문하는 골목이에요. 이동 부담과 리뷰의 신뢰도를 함께 고려해 두 사람이 만족할 곳을 골라주세요.",
+          "focus": "balance",
           "anchor": {
             "lat": 37.54425666666666,
             "lon": 127.05478
@@ -3749,7 +3766,7 @@
       "eligible": 17,
       "measuredComparison": 10,
       "selectionComparison": 4,
-      "edition": "EA86995F3A0B",
+      "edition": "C703D17D520C",
       "observations": [
         {
           "id": "05f2c69a-2d2c-4760-88a6-60d30b3900e1",
@@ -4112,7 +4129,7 @@
           "mentions": 2
         }
       ],
-      "datasetEdition": "40FA4B955219",
+      "datasetEdition": "50AD9855EFCE",
       "challengeNumber": 5
     },
     {
@@ -4394,8 +4411,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 성수에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 성수에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.54492666666667,
             "lon": 127.05424
@@ -4415,8 +4433,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.543506666666666,
             "lon": 127.05424333333333
@@ -4436,8 +4455,9 @@
         {
           "id": "date",
           "label": "데이트",
-          "title": "함께 시간을 보내고 싶어요.",
-          "question": "함께 방문하고 싶은 카페를 골라주세요.",
+          "title": "처음 가보는 골목에서 데이트",
+          "question": "둘 다 처음 방문하는 골목이에요. 이동 부담과 리뷰의 신뢰도를 함께 고려해 두 사람이 만족할 곳을 골라주세요.",
+          "focus": "balance",
           "anchor": {
             "lat": 37.54513333333333,
             "lon": 127.05307
@@ -4458,7 +4478,7 @@
       "eligible": 17,
       "measuredComparison": 10,
       "selectionComparison": 5,
-      "edition": "EACFDB51EF5E",
+      "edition": "9D38914119ED",
       "observations": [
         {
           "id": "05f2c69a-2d2c-4760-88a6-60d30b3900e1",
@@ -4821,7 +4841,7 @@
           "mentions": 2
         }
       ],
-      "datasetEdition": "40FA4B955219",
+      "datasetEdition": "50AD9855EFCE",
       "challengeNumber": 6
     },
     {
@@ -5115,8 +5135,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 성수에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 성수에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.54323333333334,
             "lon": 127.05717
@@ -5136,8 +5157,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.54284666666667,
             "lon": 127.05333999999999
@@ -5157,8 +5179,9 @@
         {
           "id": "date",
           "label": "데이트",
-          "title": "함께 시간을 보내고 싶어요.",
-          "question": "함께 방문하고 싶은 카페를 골라주세요.",
+          "title": "처음 가보는 골목에서 데이트",
+          "question": "둘 다 처음 방문하는 골목이에요. 이동 부담과 리뷰의 신뢰도를 함께 고려해 두 사람이 만족할 곳을 골라주세요.",
+          "focus": "balance",
           "anchor": {
             "lat": 37.54456,
             "lon": 127.05376999999999
@@ -5179,7 +5202,7 @@
       "eligible": 17,
       "measuredComparison": 10,
       "selectionComparison": 4,
-      "edition": "1CE55426F6AA",
+      "edition": "5C9D100497BD",
       "observations": [
         {
           "id": "05f2c69a-2d2c-4760-88a6-60d30b3900e1",
@@ -5542,7 +5565,7 @@
           "mentions": 2
         }
       ],
-      "datasetEdition": "40FA4B955219",
+      "datasetEdition": "50AD9855EFCE",
       "challengeNumber": 7
     },
     {
@@ -5824,8 +5847,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 성수에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 성수에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.545523333333335,
             "lon": 127.05520666666666
@@ -5845,8 +5869,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.54219333333334,
             "lon": 127.05178333333333
@@ -5866,8 +5891,9 @@
         {
           "id": "date",
           "label": "데이트",
-          "title": "함께 시간을 보내고 싶어요.",
-          "question": "함께 방문하고 싶은 카페를 골라주세요.",
+          "title": "처음 가보는 골목에서 데이트",
+          "question": "둘 다 처음 방문하는 골목이에요. 이동 부담과 리뷰의 신뢰도를 함께 고려해 두 사람이 만족할 곳을 골라주세요.",
+          "focus": "balance",
           "anchor": {
             "lat": 37.54469666666666,
             "lon": 127.05472000000002
@@ -5888,7 +5914,7 @@
       "eligible": 17,
       "measuredComparison": 10,
       "selectionComparison": 6,
-      "edition": "AFB4393CD852",
+      "edition": "F7E862EFC224",
       "observations": [
         {
           "id": "05f2c69a-2d2c-4760-88a6-60d30b3900e1",
@@ -6251,7 +6277,7 @@
           "mentions": 2
         }
       ],
-      "datasetEdition": "40FA4B955219",
+      "datasetEdition": "50AD9855EFCE",
       "challengeNumber": 8
     },
     {
@@ -6464,8 +6490,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 강남에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 강남에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.502990000000004,
             "lon": 127.02714666666667
@@ -6485,8 +6512,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.501043333333335,
             "lon": 127.02825666666666
@@ -6507,7 +6535,7 @@
       "eligible": 12,
       "measuredComparison": 3,
       "selectionComparison": 2,
-      "edition": "9D3AB74921B4",
+      "edition": "666D28986224",
       "observations": [
         {
           "id": "00a4763b-b96d-431a-a401-07c0e0fabe87",
@@ -6786,7 +6814,7 @@
           "mentions": 2
         }
       ],
-      "datasetEdition": "177D2839332F",
+      "datasetEdition": "7225E73BEB82",
       "challengeNumber": 2
     },
     {
@@ -6999,8 +7027,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 강남에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 강남에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.502963333333334,
             "lon": 127.02753
@@ -7020,8 +7049,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.503233333333334,
             "lon": 127.02688666666667
@@ -7042,7 +7072,7 @@
       "eligible": 12,
       "measuredComparison": 3,
       "selectionComparison": 2,
-      "edition": "838535AF2CAA",
+      "edition": "567FCD61B791",
       "observations": [
         {
           "id": "00a4763b-b96d-431a-a401-07c0e0fabe87",
@@ -7321,7 +7351,7 @@
           "mentions": 2
         }
       ],
-      "datasetEdition": "177D2839332F",
+      "datasetEdition": "7225E73BEB82",
       "challengeNumber": 3
     },
     {
@@ -7534,8 +7564,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 강남에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 강남에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.5032,
             "lon": 127.02685666666667
@@ -7555,8 +7586,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.500800000000005,
             "lon": 127.02851666666668
@@ -7577,7 +7609,7 @@
       "eligible": 12,
       "measuredComparison": 3,
       "selectionComparison": 2,
-      "edition": "BF8D225DCD3D",
+      "edition": "8660F94CF485",
       "observations": [
         {
           "id": "00a4763b-b96d-431a-a401-07c0e0fabe87",
@@ -7856,7 +7888,7 @@
           "mentions": 2
         }
       ],
-      "datasetEdition": "177D2839332F",
+      "datasetEdition": "7225E73BEB82",
       "challengeNumber": 4
     },
     {
@@ -8069,8 +8101,9 @@
         {
           "id": "meet",
           "label": "친구와의 약속",
-          "title": "친구와 강남에서 만나요.",
-          "question": "세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.",
+          "title": "약속 시간까지 10분!",
+          "question": "친구와 강남에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.",
+          "focus": "distance",
           "anchor": {
             "lat": 37.50333666666666,
             "lon": 127.02686333333334
@@ -8090,8 +8123,9 @@
         {
           "id": "alone",
           "label": "혼자 보내는 오후",
-          "title": "혼자만의 오후가 생겼어요.",
-          "question": "잠시 쉬어갈 곳을 골라주세요.",
+          "title": "시간 여유가 생긴 오후",
+          "question": "혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.",
+          "focus": "review",
           "anchor": {
             "lat": 37.50064666666666,
             "lon": 127.02858666666667
@@ -8112,7 +8146,7 @@
       "eligible": 12,
       "measuredComparison": 3,
       "selectionComparison": 2,
-      "edition": "50E08131DFDB",
+      "edition": "F197E800E8B0",
       "observations": [
         {
           "id": "00a4763b-b96d-431a-a401-07c0e0fabe87",
@@ -8391,7 +8425,7 @@
           "mentions": 2
         }
       ],
-      "datasetEdition": "177D2839332F",
+      "datasetEdition": "7225E73BEB82",
       "challengeNumber": 5
     }
   ]

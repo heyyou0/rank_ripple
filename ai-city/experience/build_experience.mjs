@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import GroupCore from './group_core.cjs';
-import {metadata,homeMeta,homeMarkup} from './seo.mjs';
+import {metadata,homeMeta,homeMarkup,ORIGIN} from './seo.mjs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {pathToFileURL,fileURLToPath} from 'node:url';
@@ -8,7 +8,7 @@ const dir=path.dirname(fileURLToPath(import.meta.url));
 const [sourceRoot=path.join(dir,'../web'),output=path.join(dir,'preview.html'),pinnedFile=path.join(dir,'edition.json')]=process.argv.slice(2);
 function renderPreview(bundle,output){
 const template=fs.readFileSync(path.join(dir,'template.html'),'utf8'),js=['group_core.cjs','city_core.cjs','group_ui.js','journal.js','city_ui.js','experience.js'].map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n');
-const html=template.replace('__SEO_META__',()=>metadata(homeMeta)).replace('__STATIC_HOME__',()=>homeMarkup(bundle)).replace('__BUNDLE__',JSON.stringify(bundle).replace(/</g,'\\u003c')).replace('__SCRIPT__',()=>js);
+const html=template.replace('__SEO_META__',()=>metadata(homeMeta)).replace('__STATIC_HOME__',()=>homeMarkup(bundle)).replace('__BUNDLE__',JSON.stringify(bundle).replace(/</g,'\\u003c')).replace('__SCRIPT__',()=>js).replaceAll('__PUBLIC_ORIGIN__',ORIGIN);
 if(html.includes('__BUNDLE__')||html.includes('__SCRIPT__')||html.includes('__SEO_META__')||html.includes('__STATIC_HOME__'))throw Error('치환 실패');
 fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output+'.tmp',html);fs.renameSync(output+'.tmp',output);
 console.log('Saved',output,Buffer.byteLength(html));
@@ -27,9 +27,9 @@ const distance=(a,b)=>111195*Math.hypot(a.lat-b.lat,(a.lon-b.lon)*Math.cos((a.la
 const enc=s=>JSON.stringify(s);
 function canonical(s){return createHash('sha256').update(enc(s)).digest('hex').slice(0,12).toUpperCase();}
 const titles=[
- ['meet','친구와의 약속','친구와 {region}에서 만나요.','세 후보 중 함께 이야기하고 싶은 카페를 골라주세요.'],
- ['alone','혼자 보내는 오후','혼자만의 오후가 생겼어요.','잠시 쉬어갈 곳을 골라주세요.'],
- ['date','데이트','함께 시간을 보내고 싶어요.','함께 방문하고 싶은 카페를 골라주세요.']
+ ['meet','친구와의 약속','약속 시간까지 10분!','친구와 {region}에서 만나기로 했어요. 시간이 촉박한 상황에서 이동 거리와 리뷰를 보고 세 후보 중 골라주세요.'],
+ ['alone','혼자 보내는 오후','시간 여유가 생긴 오후','혼자 여유롭게 쉬고 싶어요. 이동 거리에 조금 여유가 있으니 리뷰의 평점과 평가 수까지 고려해 골라주세요.'],
+ ['date','데이트','처음 가보는 골목에서 데이트','둘 다 처음 방문하는 골목이에요. 이동 부담과 리뷰의 신뢰도를 함께 고려해 두 사람이 만족할 곳을 골라주세요.']
 ];
 const challenges=[];
 const ratingFile=path.join(dir,'review_ratings.json');
@@ -118,7 +118,7 @@ function makeRegion(r){
  const rounds=best.map((group,i)=>{
    const [id,label,title,question]=titles[i],anchor=anchorOf(group);
    const options=group.map(s=>index.get(s.id)).sort((a,b)=>canonical([r.id,r.week,id,shops[a].genrankId]).localeCompare(canonical([r.id,r.week,id,shops[b].genrankId])));
-   return {id,label,title:title.replace('{region}',r.name),question,anchor,options,aiOption:index.get(group[0].id),distance:options.map(id=>roundedDistance(anchor,shops[id]))};
+   return {id,label,title:title.replace('{region}',r.name),question:question.replace('{region}',r.name),focus:['distance','review','balance'][i],anchor,options,aiOption:index.get(group[0].id),distance:options.map(id=>roundedDistance(anchor,shops[id]))};
  });
  const entry={protocol:"ai-distance-review-v1",selectionPolicy:GroupCore.CONTRAST_POLICY,id:r.id,name:r.name,week:r.week,from_week:r.from_week,source_url:r.source_url,question_url:r.question_url,trials:r.trials,models,shops,rounds,eligible:available,measuredComparison:located.filter(s=>s.group==='comparison').length,selectionComparison:shops.filter(s=>s.group==='comparison').length};
  if(!GroupCore.validSelectionPolicy(entry))throw Error("추천 대비 조건 검증 실패");

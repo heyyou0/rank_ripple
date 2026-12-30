@@ -2,7 +2,9 @@
 // No private choice records, response text, simulated numbers or extra API requests.
 import {mkdirSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
-export const ORIGIN='https://rankripple.sooinkim2084.workers.dev';
+const publicUrl=new URL(process.env.RANKRIPPLE_PUBLIC_URL||'https://rankripple.sooinkim2084.workers.dev');
+if(publicUrl.protocol!=='https:'||publicUrl.username||publicUrl.password||publicUrl.pathname!=='/'||publicUrl.search||publicUrl.hash)throw Error('RANKRIPPLE_PUBLIC_URL must be an HTTPS origin');
+export const ORIGIN=publicUrl.origin;
 const CATEGORY='/cafes/';
 const shopId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const regionId=/^[a-z0-9-]+$/;
@@ -104,7 +106,7 @@ export async function writeSeo(out,bundle){
   ctx.fillStyle='#186a58';ctx.font='bold 32px sans-serif';ctx.fillText(p.label,63,196);
   ctx.fillStyle='#173c36';ctx.font='bold 42px sans-serif';ctx.fillText(p.stat||'AI + YOUR CHOICE',63,268);
   ctx.fillStyle='#60736b';ctx.font='26px sans-serif';ctx.fillText('GenRank data / Choice experiment',63,334);
-  ctx.fillStyle='#173c36';ctx.fillRect(60,480,540,3);ctx.font='24px sans-serif';ctx.fillText('rankripple.sooinkim2084.workers.dev',63,523);
+  ctx.fillStyle='#173c36';ctx.fillRect(60,480,540,3);ctx.font='24px sans-serif';ctx.fillText(new URL(ORIGIN).hostname,63,523);
   const raw=p.counts?.length?p.counts:[.24,.47,.72,.38,.85,.56],series=raw.slice(0,8),width=Math.min(63,Math.floor(430/series.length)-7);
   series.forEach((v,i)=>{const x=720+i*(width+7),h=80+v*306,y=540-h;ctx.fillStyle=i%2?'#186a58':'#9eb76c';ctx.fillRect(x,y,width,h);ctx.fillStyle='#cde77d';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+width/2,y-23);ctx.lineTo(x+width,y);ctx.fill();ctx.fillStyle='#f5f3ec';for(let j=y+30;j<520;j+=33)ctx.fillRect(x+12,j,Math.max(8,width-24),10)});
   put(picture(p.meta.url).slice(1),c.toBuffer('image/png'));
